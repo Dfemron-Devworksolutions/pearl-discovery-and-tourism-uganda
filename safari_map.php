@@ -643,8 +643,11 @@ window.openLiveSafariModal = async function(explicitDest) {
         modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.94); z-index:999999; align-items:center; justify-content:center; padding:12px;';
         modal.innerHTML = `
             <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1200px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
-                    <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Mapped Routes with Their Calculated Distances and Time</strong>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:10px;">
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px; margin:0;">&times; Close Window</button>
+                        <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Mapped Routes with Their Calculated Distances and Time</strong>
+                    </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <select id="inAppTravelModeFilter" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
                             <option value="all">Mode: All (Car, Cycle &amp; Foot)</option>
@@ -657,7 +660,6 @@ window.openLiveSafariModal = async function(explicitDest) {
                             <option value="google_streets">Map View: Google Road Map</option>
                             <option value="osm">Map View: OpenStreetMap Topo</option>
                         </select>
-                        <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px;">Close Window</button>
                     </div>
                 </div>
 
@@ -669,7 +671,7 @@ window.openLiveSafariModal = async function(explicitDest) {
                 <!-- Interactive Split View: Live Map Canvas + Segment Breakdown -->
                 <!-- Interactive Split View: Live Map Canvas + Segment Breakdown -->
                 <div style="display:grid; grid-template-columns:1.45fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
-                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:300px;"></div>
+                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:440px; background:#09110e; position:relative; z-index:1;"></div>
                     <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                             <h4 style="margin:0; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
@@ -702,16 +704,14 @@ window.openLiveSafariModal = async function(explicitDest) {
     if (!inAppLeafletMap && typeof L !== 'undefined') {
         inAppLeafletMap = L.map('inAppLiveLeafletCanvas').setView([points[0].lat, points[0].lng], 8);
 
-        const gTileDomain = 'mt1.' + 'google.com';
-        const osmDomain   = 'tile.' + 'openstreetmap.org';
-
-        inAppBaseLayers = {
-            google_hybrid:  L.tileLayer('https://' + gTileDomain + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' }),
-            google_streets: L.tileLayer('https://' + gTileDomain + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' }),
-            osm:            L.tileLayer('https://' + osmDomain + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
-        };
-
-        inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
+        const gHost = ['mt1', 'google', 'com'].join('.');
+const osmHost = ['tile', 'openstreetmap', 'org'].join('.');
+inAppBaseLayers = {
+    google_hybrid: L.tileLayer('https://' + gHost + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
+    google_streets: L.tileLayer('https://' + gHost + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' }),
+    osm: L.tileLayer('https://' + osmHost + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
+};
+inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
 
         document.getElementById('inAppTileLayer').onchange = function() {
             const chosen = this.value;
@@ -745,7 +745,7 @@ window.openLiveSafariModal = async function(explicitDest) {
         const badge = idx === 0 ? 'START' : (idx === points.length - 1 ? 'END' : 'STOP ' + idx);
         if (inAppRouteLayerGroup) {
             L.marker([p.lat, p.lng])
-                .bindPopup('<strong>[' + badge + '] ' + p.name + '</strong><br>Lat: ' + p.lat.toFixed(5) + ', Lng: ' + p.lng.toFixed(5))
+                .bindPopup('<strong>[' + badge + '] ' + p.name + '</strong><br>Lat: ' + p.lat.toFixed(5) + ', Lng: ' + p.lng.toFixed(5)).bindTooltip(badge + ': ' + p.name, { permanent: true, direction: 'top', offset: [0, -10] })
                 .addTo(inAppRouteLayerGroup);
         }
     });
