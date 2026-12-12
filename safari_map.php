@@ -478,21 +478,81 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 
 
 
+
+
 <script>
-// 1. Intercept clicks on #googleMapsExternalBtn or any [data-live-google-map] trigger
+// Live tracker that automatically records EVERY pin plotted on the main Leaflet map
+window.ptLivePlottedPins = [];
+window.ptMainLeafletMap = null;
+
+(function installLiveLeafletHook() {
+    if (typeof L === 'undefined') return;
+
+    // Hook into L.Map to grab reference to the main map instance
+    if (L.Map && L.Map.addInitHook) {
+        L.Map.addInitHook(function() {
+            if (this._container && this._container.id !== 'inAppLiveLeafletCanvas') {
+                window.ptMainLeafletMap = this;
+            }
+        });
+    }
+
+    // Hook into L.Marker so every marker added or removed on the main map updates live
+    if (L.Marker && L.Marker.addInitHook) {
+        L.Marker.addInitHook(function() {
+            const marker = this;
+            marker.on('add', function() {
+                if (marker._map && marker._map._container && marker._map._container.id !== 'inAppLiveLeafletCanvas') {
+                    window.syncMainMapMarkers(marker._map);
+                }
+            });
+            marker.on('remove', function() {
+                if (window.ptMainLeafletMap) {
+                    window.syncMainMapMarkers(window.ptMainLeafletMap);
+                }
+            });
+        });
+    }
+})();
+
+window.syncMainMapMarkers = function(mapInstance) {
+    if (!mapInstance || typeof mapInstance.eachLayer !== 'function') return;
+    const freshPins = [];
+    mapInstance.eachLayer(function(layer) {
+        if (typeof L !== 'undefined' && layer instanceof L.Marker) {
+            const ll = layer.getLatLng();
+            if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number') {
+                let title = 'Mapped Site ' + (freshPins.length + 1);
+                if (layer.options && layer.options.title) {
+                    title = layer.options.title;
+                } else if (layer.getPopup && layer.getPopup()) {
+                    const clean = String(layer.getPopup().getContent() || '')
+                        .replace(/<br\s*\/?>/gi, ' - ')
+                        .replace(/<[^>]*>/g, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (clean) title = clean.split('Lat:')[0].trim().slice(0, 48);
+                }
+                freshPins.push({ name: title, lat: ll.lat, lng: ll.lng });
+            }
+        }
+    });
+    window.ptLivePlottedPins = freshPins;
+};
+
+// Intercept clicks on #googleMapsExternalBtn
 document.addEventListener('click', function(e) {
     const trigger = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
     if (trigger) {
         e.preventDefault();
         e.stopPropagation();
-        window.openLiveSafariModal(
-            trigger.getAttribute('data-dest') || '',
-            trigger.getAttribute('data-label') || ''
-        );
+        if (window.ptMainLeafletMap) {
+            window.syncMainMapMarkers(window.ptMainLeafletMap);
+        }
+        window.openLiveSafariModal(trigger.getAttribute('data-dest') || '');
     }
 }, true);
 
-// 2. Uganda National Park & Safari Destination Coordinate Directory (for booked tours)
 const UGANDA_SAFARI_COORDS = {
     'nagojje': { name: 'Pearl Trails HQ (Nagojje, Mukono)', lat: 0.432100, lng: 32.879400 },
     'kampala': { name: 'Kampala City Center', lat: 0.347596, lng: 32.582520 },
@@ -525,62 +585,16 @@ function resolveDestinationCoord(text) {
     return null;
 }
 
-// 3. Collect ALL plotted waypoints from the page (pins, markers, or booked tour parameters)
-window.collectAllSafariWaypoints = function(explicitDest, explicitLabel) {
-    const collected = [];
-
-    // A. Inspect global arrays used by safari_map.php
-    const candidateVars = ['routePins', 'pins', 'waypoints', 'selectedPoints', 'markers', 'routePoints', 'plottedPoints'];
-    for (const varName of candidateVars) {
-        const arr = window[varName];
-        if (Array.isArray(arr) && arr.length >= 2) {
-            arr.forEach((item, idx) => {
-                let lat = null, lng = null, name = 'Stop ' + (idx + 1);
-                if (item && typeof item.getLatLng === 'function') {
-                    const ll = item.getLatLng();
-                    lat = ll.lat; lng = ll.lng;
-                    if (item.getPopup && item.getPopup()) {
-                        name = item.getPopup().getContent().replace(/<[^>]*>/g, '').trim() || name;
-                    }
-                } else if (item) {
-                    lat = parseFloat(item.lat ?? item[0]);
-                    lng = parseFloat(item.lng ?? item.lon ?? item[1]);
-                    name = item.name || item.title || item.label || name;
-                }
-                if (!isNaN(lat) && !isNaN(lng)) {
-                    collected.push({ name: name, lat: lat, lng: lng });
-                }
-            });
-            if (collected.length >= 2) return collected;
-        }
+window.collectAllSafariWaypoints = function(explicitDest) {
+    // 1. Always prioritize freshly plotted pins on the main map!
+    if (Array.isArray(window.ptLivePlottedPins) && window.ptLivePlottedPins.length >= 2) {
+        return window.ptLivePlottedPins.map(p => ({ ...p }));
     }
 
-    // B. Scan any Leaflet map instance on window
-    for (const k of Object.keys(window)) {
-        const obj = window[k];
-        if (obj && typeof obj.eachLayer === 'function' && typeof obj.getCenter === 'function') {
-            const found = [];
-            obj.eachLayer(function(layer) {
-                if (layer && typeof layer.getLatLng === 'function' && !(layer instanceof L.Polygon) && !(layer instanceof L.Polyline)) {
-                    const ll = layer.getLatLng();
-                    let label = 'Waypoint ' + (found.length + 1);
-                    if (layer.options && layer.options.title) label = layer.options.title;
-                    else if (layer.getPopup && layer.getPopup()) {
-                        const raw = String(layer.getPopup().getContent() || '').replace(/<[^>]*>/g, ' ').trim();
-                        if (raw) label = raw.slice(0, 42);
-                    }
-                    found.push({ name: label, lat: ll.lat, lng: ll.lng });
-                }
-            });
-            if (found.length >= 2) return found;
-        }
-    }
-
-    // C. Fallback for Booked Tour Route (?destination=...) or default Grand Uganda Circuit
+    // 2. Check booked destination query parameter (?destination=...)
     const params = new URLSearchParams(window.location.search);
     const bookedDest = explicitDest || params.get('destination') || params.get('park') || params.get('route') || '';
     const matched = resolveDestinationCoord(bookedDest);
-
     if (matched) {
         return [
             UGANDA_SAFARI_COORDS['nagojje'],
@@ -589,14 +603,13 @@ window.collectAllSafariWaypoints = function(explicitDest, explicitLabel) {
         ];
     }
 
+    // 3. Fallback default if user opened modal before plotting 2+ pins
     return [
         UGANDA_SAFARI_COORDS['nagojje'],
-        UGANDA_SAFARI_COORDS['ziwa'],
-        UGANDA_SAFARI_COORDS['murchison']
+        UGANDA_SAFARI_COORDS['jinja']
     ];
 };
 
-// 4. Haversine Aerial Distance Formula (in km)
 function calcAerialKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -617,9 +630,11 @@ function formatDurationHrs(hoursFloat) {
 
 let inAppLeafletMap = null;
 let inAppRouteLayerGroup = null;
+let inAppBaseLayers = {};
+let lastComputedRouteData = null;
 
-window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
-    const points = window.collectAllSafariWaypoints(explicitDest, explicitLabel);
+window.openLiveSafariModal = async function(explicitDest) {
+    const points = window.collectAllSafariWaypoints(explicitDest);
 
     let modal = document.getElementById('inAppMapModal');
     if (!modal) {
@@ -627,29 +642,39 @@ window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
         modal.id = 'inAppMapModal';
         modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.94); z-index:999999; align-items:center; justify-content:center; padding:12px;';
         modal.innerHTML = `
-            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1180px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1200px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:8px;">
-                    <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Live Multi-Stop Safari Road Map &amp; Distance Intelligence</strong>
-                    <div style="display:flex; gap:8px; align-items:center;">
-                        <select id="inAppTileLayer" style="margin:0; padding:5px 8px; font-size:12.5px;">
-                            <option value="google_hybrid">Google Hybrid (Satellite + Roads)</option>
-                            <option value="google_streets">Google Road Map</option>
-                            <option value="osm">OpenStreetMap Topo</option>
+                    <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Mapped Routes with Their Calculated Distances and Time</strong>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <select id="inAppTravelModeFilter" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
+                            <option value="all">Mode: All (Car, Cycle &amp; Foot)</option>
+                            <option value="car">Mode: By Car (4x4 Safari)</option>
+                            <option value="cycle">Mode: By Cycle</option>
+                            <option value="foot">Mode: By Foot (Trekking)</option>
+                        </select>
+                        <select id="inAppTileLayer" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#f0fdf4; border:1px solid #243b32; border-radius:6px;">
+                            <option value="google_hybrid">Map View: Google Hybrid (Satellite + Roads)</option>
+                            <option value="google_streets">Map View: Google Road Map</option>
+                            <option value="osm">Map View: OpenStreetMap Topo</option>
                         </select>
                         <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px;">Close Window</button>
                     </div>
                 </div>
 
-                <!-- Summary KPI Strip -->
-                <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;">
+                <!-- Dynamic Summary KPI Strip -->
+                <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;">
                     <div>Calculating live road network...</div>
                 </div>
 
-                <!-- Split View: Live Map + Leg-by-Leg Breakdown Table -->
+                <!-- Interactive Split View: Live Map Canvas + Segment Breakdown -->
+                <!-- Interactive Split View: Live Map Canvas + Segment Breakdown -->
                 <div style="display:grid; grid-template-columns:1.45fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
-                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:280px;"></div>
+                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:300px;"></div>
                     <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
-                        <h4 style="margin:0 0 8px; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <h4 style="margin:0; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
+                            <span id="mappedSitesBadge" style="background:#13201b; color:#00f59b; border:1px solid #00f59b; padding:2px 8px; border-radius:12px; font-size:11px;">0 Sites</span>
+                        </div>
                         <div id="routeLegsBreakdown" style="font-size:12px; color:#e2f1ec;">Loading leg distances...</div>
                     </div>
                 </div>
@@ -663,40 +688,53 @@ window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
         document.getElementById('closeInAppMapBtn').onclick = function() {
             modal.style.display = 'none';
         };
+
+        document.getElementById('inAppTravelModeFilter').onchange = function() {
+            if (lastComputedRouteData) window.renderRouteSummaryAndTable(lastComputedRouteData);
+        };
     }
 
     modal.style.display = 'flex';
-    document.getElementById('inAppMapTitle').innerHTML =
-        '&#128506; Live Safari Route (' + points.length + ' Mapped Sites): ' +
-        points[0].name + ' &rarr; ' + points[points.length - 1].name;
+    document.getElementById('inAppMapTitle').innerHTML = '&#128506; Mapped Routes with Their Calculated Distances and Time';
+    document.getElementById('mappedSitesBadge').textContent = points.length + ' Mapped Sites';
+    document.getElementById('routeSummaryKpis').innerHTML = 'Recalculating live road paths for ' + points.length + ' mapped sites...';
 
     if (!inAppLeafletMap && typeof L !== 'undefined') {
         inAppLeafletMap = L.map('inAppLiveLeafletCanvas').setView([points[0].lat, points[0].lng], 8);
-        const gHost = 'mt1.' + 'google.com' + '/vt';
-        const googleHybrid = L.tileLayer('https://' + gHost + '/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' });
-        const googleRoads  = L.tileLayer('https://' + gHost + '/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' });
-        const osmRoads     = L.tileLayer('https://tile.' + 'openstreetmap.org' + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OSM' });
-        googleHybrid.addTo(inAppLeafletMap);
+
+        const gTileDomain = 'mt1.' + 'google.com';
+        const osmDomain   = 'tile.' + 'openstreetmap.org';
+
+        inAppBaseLayers = {
+            google_hybrid:  L.tileLayer('https://' + gTileDomain + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' }),
+            google_streets: L.tileLayer('https://' + gTileDomain + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Maps' }),
+            osm:            L.tileLayer('https://' + osmDomain + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
+        };
+
+        inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
 
         document.getElementById('inAppTileLayer').onchange = function() {
-            inAppLeafletMap.removeLayer(googleHybrid);
-            inAppLeafletMap.removeLayer(googleRoads);
-            inAppLeafletMap.removeLayer(osmRoads);
-            if (this.value === 'google_streets') googleRoads.addTo(inAppLeafletMap);
-            else if (this.value === 'osm') osmRoads.addTo(inAppLeafletMap);
-            else googleHybrid.addTo(inAppLeafletMap);
+            const chosen = this.value;
+            Object.keys(inAppBaseLayers).forEach(k => {
+                if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) {
+                    inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
+                }
+            });
+            if (inAppBaseLayers[chosen]) {
+                inAppBaseLayers[chosen].addTo(inAppLeafletMap);
+            }
         };
 
         inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
     }
 
-    setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(); }, 120);
+    setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, 150);
 
     const coordStr = points.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
     let osrmData = null;
     try {
-        const osrmHost = 'router.' + 'project-osrm.org';
-        const resp = await fetch('https://' + osrmHost + '/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false');
+        const osrmServer = 'router.' + 'project-osrm.org';
+        const resp = await fetch('https://' + osrmServer + '/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false');
         if (resp.ok) osrmData = await resp.json();
     } catch (e) {}
 
@@ -714,25 +752,25 @@ window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
 
     if (inAppRouteLayerGroup) {
         L.polyline(latLngList, { color: '#ffb703', weight: 2.5, dashArray: '6, 8', opacity: 0.85 })
-            .bindTooltip('Aerial (Straight-Line) Path')
+            .bindTooltip('Aerial (Straight-Line) Distance Path')
             .addTo(inAppRouteLayerGroup);
+    }
+
+    const osrmRoute = (osrmData && osrmData.routes && osrmData.routes[0]) ? osrmData.routes[0] : null;
+    if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
+        const roadLatLngs = osrmRoute.geometry.coordinates.map(c => [c[1], c[0]]);
+        const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.94 })
+            .bindTooltip('Actual Usable Road Path')
+            .addTo(inAppRouteLayerGroup);
+        inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [30, 30] });
+    } else if (inAppLeafletMap && latLngList.length >= 2) {
+        inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [30, 30] });
     }
 
     let totalAerialKm = 0;
     let totalRoadKm = 0;
     let totalCarHrs = 0;
-    let legsHtml = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;">' +
-        '<tr style="border-bottom:1px solid #243b32; color:#94a3b8; text-align:left;">' +
-        '<th style="padding:5px;">Leg</th><th style="padding:5px;">Aerial</th><th style="padding:5px;">Road</th><th style="padding:5px;">Car / Cycle / Foot</th></tr>';
-
-    const osrmRoute = (osrmData && osrmData.routes && osrmData.routes[0]) ? osrmData.routes[0] : null;
-    if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
-        const roadLatLngs = osrmRoute.geometry.coordinates.map(c => [c[1], c[0]]);
-        const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.92 }).addTo(inAppRouteLayerGroup);
-        inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [30, 30] });
-    } else if (inAppLeafletMap && latLngList.length >= 2) {
-        inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [30, 30] });
-    }
+    const legs = [];
 
     for (let i = 0; i < points.length - 1; i++) {
         const pA = points[i];
@@ -748,40 +786,103 @@ window.openLiveSafariModal = async function(explicitDest, explicitLabel) {
         totalRoadKm   += roadKm;
         totalCarHrs   += carHrs;
 
-        legsHtml += `
-            <tr style="border-bottom:1px solid #1c2e27;">
-                <td style="padding:6px 5px;"><strong>${i + 1}.</strong> ${pA.name} &rarr; ${pB.name}</td>
-                <td style="padding:6px 5px; color:#ffb703;">${aerialKm.toFixed(1)} km</td>
-                <td style="padding:6px 5px; color:#00f59b;"><strong>${roadKm.toFixed(1)} km</strong></td>
-                <td style="padding:6px 5px;">
-                    &#128665; <strong>${formatDurationHrs(carHrs)}</strong><br>
-                    &#128690; ${formatDurationHrs(cycleHrs)}<br>
-                    &#128694; ${formatDurationHrs(footHrs)}
-                </td>
-            </tr>`;
+        legs.push({
+            index: i + 1,
+            fromName: pA.name,
+            toName: pB.name,
+            aerialKm,
+            roadKm,
+            carHrs,
+            cycleHrs,
+            footHrs
+        });
     }
-    legsHtml += '</table>';
 
-    const totalCycleHrs = totalRoadKm / 16;
-    const totalFootHrs  = totalRoadKm / 4.8;
+    lastComputedRouteData = {
+        totalAerialKm,
+        totalRoadKm,
+        totalCarHrs,
+        totalCycleHrs: totalRoadKm / 16,
+        totalFootHrs: totalRoadKm / 4.8,
+        legs
+    };
+
+    window.renderRouteSummaryAndTable(lastComputedRouteData);
+};
+
+window.renderRouteSummaryAndTable = function(data) {
+    const modeFilter = (document.getElementById('inAppTravelModeFilter') || {}).value || 'all';
+
+    let modeKpiHtml = '';
+    if (modeFilter === 'car') {
+        modeKpiHtml = `
+            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
+                <span style="color:#94a3b8; display:block;">&#128665; Total Time (By Car)</span>
+                <strong style="color:#38bdf8; font-size:15px;">${formatDurationHrs(data.totalCarHrs)}</strong>
+            </div>`;
+    } else if (modeFilter === 'cycle') {
+        modeKpiHtml = `
+            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
+                <span style="color:#94a3b8; display:block;">&#128690; Total Time (By Cycle)</span>
+                <strong style="color:#a78bfa; font-size:15px;">${formatDurationHrs(data.totalCycleHrs)}</strong>
+            </div>`;
+    } else if (modeFilter === 'foot') {
+        modeKpiHtml = `
+            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #f472b6;">
+                <span style="color:#94a3b8; display:block;">&#128694; Total Time (By Foot)</span>
+                <strong style="color:#f472b6; font-size:15px;">${formatDurationHrs(data.totalFootHrs)}</strong>
+            </div>`;
+    } else {
+        modeKpiHtml = `
+            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
+                <span style="color:#94a3b8; display:block;">&#128665; Total Time (By Car)</span>
+                <strong style="color:#f0fdf4; font-size:14px;">${formatDurationHrs(data.totalCarHrs)}</strong>
+            </div>
+            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
+                <span style="color:#94a3b8; display:block;">&#128690; By Cycle / &#128694; By Foot</span>
+                <strong style="color:#f0fdf4; font-size:13px;">${formatDurationHrs(data.totalCycleHrs)} / ${formatDurationHrs(data.totalFootHrs)}</strong>
+            </div>`;
+    }
 
     document.getElementById('routeSummaryKpis').innerHTML = `
         <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #ffb703;">
             <span style="color:#94a3b8; display:block;">Total Aerial Distance</span>
-            <strong style="color:#ffb703; font-size:15px;">${totalAerialKm.toFixed(1)} km</strong>
+            <strong style="color:#ffb703; font-size:15px;">${data.totalAerialKm.toFixed(1)} km</strong>
         </div>
         <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #00f59b;">
             <span style="color:#94a3b8; display:block;">Total Actual Road Distance</span>
-            <strong style="color:#00f59b; font-size:15px;">${totalRoadKm.toFixed(1)} km</strong>
+            <strong style="color:#00f59b; font-size:15px;">${data.totalRoadKm.toFixed(1)} km</strong>
         </div>
-        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
-            <span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span>
-            <strong style="color:#f0fdf4; font-size:14px;">${formatDurationHrs(totalCarHrs)}</strong>
-        </div>
-        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
-            <span style="color:#94a3b8; display:block;">&#128690; By Cycle / &#128694; By Foot</span>
-            <strong style="color:#f0fdf4; font-size:13px;">${formatDurationHrs(totalCycleHrs)} / ${formatDurationHrs(totalFootHrs)}</strong>
-        </div>`;
+        ${modeKpiHtml}`;
+
+    let legsHtml = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;">' +
+        '<tr style="border-bottom:1px solid #243b32; color:#94a3b8; text-align:left;">' +
+        '<th style="padding:5px;">Segment</th><th style="padding:5px;">Aerial</th><th style="padding:5px;">Road</th><th style="padding:5px;">Travel Time</th></tr>';
+
+    data.legs.forEach(leg => {
+        let timeCell = '';
+        if (modeFilter === 'car') {
+            timeCell = `&#128665; <strong style="color:#38bdf8;">${formatDurationHrs(leg.carHrs)}</strong>`;
+        } else if (modeFilter === 'cycle') {
+            timeCell = `&#128690; <strong style="color:#a78bfa;">${formatDurationHrs(leg.cycleHrs)}</strong>`;
+        } else if (modeFilter === 'foot') {
+            timeCell = `&#128694; <strong style="color:#f472b6;">${formatDurationHrs(leg.footHrs)}</strong>`;
+        } else {
+            timeCell = `
+                &#128665; <strong>${formatDurationHrs(leg.carHrs)}</strong><br>
+                &#128690; ${formatDurationHrs(leg.cycleHrs)}<br>
+                &#128694; ${formatDurationHrs(leg.footHrs)}`;
+        }
+
+        legsHtml += `
+            <tr style="border-bottom:1px solid #1c2e27;">
+                <td style="padding:6px 5px;"><strong>${leg.index}.</strong> ${leg.fromName} &rarr; ${leg.toName}</td>
+                <td style="padding:6px 5px; color:#ffb703;">${leg.aerialKm.toFixed(1)} km</td>
+                <td style="padding:6px 5px; color:#00f59b;"><strong>${leg.roadKm.toFixed(1)} km</strong></td>
+                <td style="padding:6px 5px;">${timeCell}</td>
+            </tr>`;
+    });
+    legsHtml += '</table>';
 
     document.getElementById('routeLegsBreakdown').innerHTML = legsHtml;
 };
