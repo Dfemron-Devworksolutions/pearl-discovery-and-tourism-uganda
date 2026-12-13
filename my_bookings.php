@@ -104,7 +104,9 @@ $bookings = $stmt->fetchAll();
                             <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="text-align:center; padding:6px 10px;">
                                 <?= $balanceUsd > 0.01 ? '💳 Pay Deposit / Full' : '🧾 View Receipts' ?>
                             </a>
-
+                            <a href="safari_map.php?booked_dest=<?= urlencode($b['destination'] ?? $b['package_title'] ?? '') ?>" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
+                            &#128506; Live Route Map
+                            </a>
                             <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="text-align:center; padding:6px 10px;">
                             🎟️ E-Ticket / Voucher
                             </a>

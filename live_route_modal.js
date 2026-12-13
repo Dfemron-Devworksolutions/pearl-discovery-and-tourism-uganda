@@ -320,4 +320,106 @@ window.renderRouteSummaryAndTable = function (data) {
   });
   document.getElementById("routeLegsBreakdown").innerHTML =
     legsHtml + "</table>";
+  const BOOKED_ROUTE_DESTINATIONS = {
+    bwindi: {
+      name: "Bwindi Impenetrable National Park (Buhoma)",
+      lat: -0.9852,
+      lng: 29.6156,
+    },
+    buhoma: { name: "Buhoma Lodge (Bwindi)", lat: -0.9852, lng: 29.6156 },
+    murchison: {
+      name: "Murchison Falls National Park (Paraa)",
+      lat: 2.2756,
+      lng: 31.5714,
+    },
+    paraa: {
+      name: "Paraa Safari Lodge (Murchison Falls)",
+      lat: 2.2756,
+      lng: 31.5714,
+    },
+    "queen elizabeth": {
+      name: "Queen Elizabeth National Park (Mweya)",
+      lat: -0.1932,
+      lng: 29.8986,
+    },
+    mweya: {
+      name: "Mweya Safari Lodge (Queen Elizabeth)",
+      lat: -0.1932,
+      lng: 29.8986,
+    },
+    kibale: {
+      name: "Kibale Forest National Park (Kanyanchu)",
+      lat: 0.4866,
+      lng: 30.3905,
+    },
+    "lake mburo": {
+      name: "Lake Mburo National Park",
+      lat: -0.6067,
+      lng: 30.9469,
+    },
+    kidepo: {
+      name: "Kidepo Valley National Park (Apoka)",
+      lat: 3.8965,
+      lng: 33.7885,
+    },
+    jinja: {
+      name: "Source of the Nile (Jinja)",
+      lat: 0.44786,
+      lng: 33.20261,
+    },
+    sipi: { name: "Sipi Falls (Kapchorwa)", lat: 1.3364, lng: 34.3742 },
+    bunyonyi: { name: "Lake Bunyonyi (Kabale)", lat: -1.2925, lng: 29.9142 },
+    rwenzori: {
+      name: "Rwenzori Mountains National Park",
+      lat: 0.386,
+      lng: 29.871,
+    },
+    ziwa: {
+      name: "Ziwa Rhino Sanctuary (Nakasongola)",
+      lat: 1.4742,
+      lng: 32.0919,
+    },
+    semuliki: { name: "Semuliki National Park", lat: 0.84, lng: 30.16 },
+    mgahinga: {
+      name: "Mgahinga Gorilla National Park",
+      lat: -1.3736,
+      lng: 29.6275,
+    },
+    entebbe: {
+      name: "Entebbe International Airport",
+      lat: 0.04236,
+      lng: 32.4435,
+    },
+    kampala: { name: "Kampala City Center", lat: 0.347596, lng: 32.58252 },
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const params = new URLSearchParams(window.location.search);
+    const bookedDest = (params.get("booked_dest") || "").trim();
+    if (!bookedDest) return;
+
+    const lower = bookedDest.toLowerCase();
+    let matchedSite = null;
+    for (const key of Object.keys(BOOKED_ROUTE_DESTINATIONS)) {
+      if (lower.includes(key)) {
+        matchedSite = BOOKED_ROUTE_DESTINATIONS[key];
+        break;
+      }
+    }
+
+    if (matchedSite) {
+      window.ptActiveRoutePins = [
+        {
+          name: "Pearl Trails HQ (Nagojje, Mukono)",
+          lat: 0.4321,
+          lng: 32.8794,
+        },
+        { name: "Kampala City Center", lat: 0.347596, lng: 32.58252 },
+        matchedSite,
+      ];
+      setTimeout(function () {
+        window.openLiveSafariModal();
+      }, 350);
+    }
+  });
 };
