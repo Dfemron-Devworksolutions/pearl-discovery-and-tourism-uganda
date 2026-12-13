@@ -192,7 +192,6 @@ window.renderRouteSummaryAndTable = function (data) {
     const modeFilter = (document.getElementById('inAppTravelModeFilter') || {}).value || 'all';
     let modeKpiHtml = '';
     if (modeFilter === 'car') {
-    if (modeFilter === 'car') {
         modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;"><span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span><strong style="color:#38bdf8; font-size:15px;">${formatDurationHrs(data.totalCarHrs)}</strong></div>`;
     } else if (modeFilter === 'cycle') {
         modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;"><span style="color:#94a3b8; display:block;">&#128690; Total Tour Time (By Cycle)</span><strong style="color:#a78bfa; font-size:15px;">${formatDurationHrs(data.totalCycleHrs)}</strong></div>`;
