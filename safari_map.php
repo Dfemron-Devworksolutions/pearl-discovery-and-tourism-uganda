@@ -470,4 +470,30 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 <?php include 'footer.php'; ?>
 </body>
 </html>
+<?php
+$preloadedRouteJson = 'null';
+$reqBookingId = (int)($_GET['booking_id'] ?? 0);
+if ($reqBookingId > 0 && isset($pdo)) {
+    $rStmt = $pdo->prepare("SELECT saved_route_json FROM bookings WHERE booking_id = ?");
+    $rStmt->execute([$reqBookingId]);
+    $savedJson = $rStmt->fetchColumn();
+    if ($savedJson) $preloadedRouteJson = $savedJson;
+} elseif (!empty($_SESSION['pending_saved_route'])) {
+    $preloadedRouteJson = $_SESSION['pending_saved_route'];
+}
+?>
+<script>
+window.ptSavedBookingRoute = <?= $preloadedRouteJson ?>;
+if (Array.isArray(window.ptSavedBookingRoute) && window.ptSavedBookingRoute.length >= 2) {
+    window.ptActiveRoutePins = window.ptSavedBookingRoute;
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            if (typeof window.openLiveSafariModal === 'function') {
+                window.openLiveSafariModal();
+            }
+        }, 300);
+    });
+}
+</script>
+
 <script src="live_route_modal.js?v=29"></script>

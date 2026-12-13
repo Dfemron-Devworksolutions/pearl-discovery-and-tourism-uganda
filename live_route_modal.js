@@ -14,6 +14,91 @@ document.addEventListener(
   true,
 );
 
+// Add inside the modal top-left header bar right next to #closeInAppMapBtn:
+// <button type="button" id="saveInAppRouteBtn" class="btn" style="padding:6px 12px; margin:0; background:#00f59b; color:#05140e; font-weight:bold;">&#128190; Save Route</button>
+// <button type="button" id="printInAppRouteBtn" class="btn" style="padding:6px 12px; margin:0; background:#ffb703; color:#05140e; font-weight:bold;">&#128424; Print Route Map</button>
+
+window.saveCurrentSafariRoute = async function () {
+  if (!currentModalPoints || currentModalPoints.length < 2) {
+    alert(
+      "First use the mapping window to map your favorite sites/route of travel before saving.",
+    );
+    return;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const bookingId = parseInt(params.get("booking_id") || "0", 10);
+
+  try {
+    localStorage.setItem(
+      "pt_confirmed_route",
+      JSON.stringify(currentModalPoints),
+    );
+  } catch (e) {}
+
+  try {
+    const resp = await fetch("save_booking_route.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        booking_id: bookingId,
+        points: currentModalPoints,
+      }),
+    });
+    const res = await resp.json();
+    alert(res.message || "Route saved successfully!");
+  } catch (err) {
+    alert("Route saved locally in your browser session!");
+  }
+};
+
+window.printCurrentSafariRoute = function () {
+  if (
+    !currentModalPoints ||
+    currentModalPoints.length < 2 ||
+    !lastComputedRouteData
+  ) {
+    alert("First map at least 2 sites to print your route map.");
+    return;
+  }
+  const win = window.open("", "_blank", "width=960,height=780");
+  const legsRows = lastComputedRouteData.legs
+    .map(
+      (l) =>
+        `<tr>
+            <td style="padding:8px; border:1px solid #ccc;">${l.index}. ${l.fromName} &rarr; ${l.toName}</td>
+            <td style="padding:8px; border:1px solid #ccc;">${l.aerialKm.toFixed(1)} km</td>
+            <td style="padding:8px; border:1px solid #ccc;"><strong>${l.roadKm.toFixed(1)} km</strong></td>
+            <td style="padding:8px; border:1px solid #ccc;">Car: ${formatDurationHrs(l.carHrs)} | Cycle: ${formatDurationHrs(l.cycleHrs)} | Foot: ${formatDurationHrs(l.footHrs)}</td>
+        </tr>`,
+    )
+    .join("");
+
+  win.document.write(`
+        <html><head><title>Pearl Trails - Confirmed Safari Route Map</title></head>
+        <body style="font-family:Arial,sans-serif; padding:24px; color:#111;">
+            <h2 style="margin:0 0 4px; color:#0b5e3c;">Pearl Trails Tours &amp; Travel Uganda Ltd</h2>
+            <p style="margin:0 0 16px; color:#555;">Official Confirmed Safari Route Plan &amp; Distance Summary (${currentModalPoints.length} Mapped Sites)</p>
+            <div style="display:flex; gap:20px; margin-bottom:16px; background:#f4f8f6; padding:12px; border-radius:8px;">
+                <div><strong>Total Aerial Distance:</strong> ${lastComputedRouteData.totalAerialKm.toFixed(1)} km</div>
+                <div><strong>Total Road Distance:</strong> ${lastComputedRouteData.totalRoadKm.toFixed(1)} km</div>
+                <div><strong>Est. Car Travel Time:</strong> ${formatDurationHrs(lastComputedRouteData.totalCarHrs)}</div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; font-size:13px;">
+                <tr style="background:#0b5e3c; color:#fff;">
+                    <th style="padding:8px; text-align:left;">Route Segment</th>
+                    <th style="padding:8px;">Aerial</th>
+                    <th style="padding:8px;">Road</th>
+                    <th style="padding:8px;">Travel Time (Car / Cycle / Foot)</th>
+                </tr>
+                ${legsRows}
+            </table>
+            <p style="margin-top:24px; font-size:12px; color:#666;">Head Office: Nagojje Trading Center, Mukono-Kayunga Highway, Uganda &bull; Tel: +256 772 845 910</p>
+            <script>window.onload = function(){ window.print(); };<\/script>
+        </body></html>
+    `);
+  win.document.close();
+};
+
 function calcAerialKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
