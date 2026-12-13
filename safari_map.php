@@ -382,7 +382,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Fixed: Index  for first pin
             legsUl.innerHTML = '<li><span><strong>Start Point:</strong> ' + routePins.name + '</span><strong style="color:var(--accent-neon);">0.0 km</strong></li>';
         } else {
-            for (var i = 0; i < routePins.length - 1; i++) {
+            window.ptActiveRoutePins = routePins.slice(); for (var i = 0; i < routePins.length - 1; i++) {
                 var p1 = routePins[i];
                 var p2 = routePins[i + 1];
                 var legKm = calcRoadKm(p1.lat, p1.lng, p2.lat, p2.lng);
@@ -471,79 +471,15 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 </body>
 </html>
 
-
-
-
-
-
-
-
-
-
-
-
 <script>
-// Capture clicks on "Open Live Google Maps (In-App)"
 document.addEventListener('click', function(e) {
-    const trigger = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
-    if (trigger) {
+    const btn = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
+    if (btn) {
         e.preventDefault();
         e.stopPropagation();
-        window.openLiveSafariModal(trigger.getAttribute('data-dest') || '');
+        window.openLiveSafariModal();
     }
 }, true);
-
-// Extract ALL plotted pins directly from your main Leaflet map & route planner
-window.getPlottedRouteFromMainMap = function(explicitDest) {
-    if (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2) { return window.ptActiveRoutePins.map(p => ({ name: p.name || "Site", lat: parseFloat(p.lat), lng: parseFloat(p.lng) })); } const foundPoints = [];
-
-    // 1. Scan the global `map` variable (and any Leaflet map instance) for all plotted Markers
-    const mapCandidates = [];
-    if (typeof map !== 'undefined' && map && typeof map.eachLayer === 'function') {
-        mapCandidates.push(map);
-    }
-    for (const key of Object.keys(window)) {
-        try {
-            const val = window[key];
-            if (val && typeof val.eachLayer === 'function' && typeof val.getCenter === 'function' && val._container && val._container.id !== 'inAppLiveLeafletCanvas') {
-                if (!mapCandidates.includes(val)) mapCandidates.push(val);
-            }
-        } catch (err) {}
-    }
-
-    for (const m of mapCandidates) {
-        m.eachLayer(function(layer) {
-            if (typeof L !== 'undefined' && layer instanceof L.Marker) {
-                const ll = layer.getLatLng();
-                if (ll && typeof ll.lat === 'number' && typeof ll.lng === 'number') {
-                    let name = 'Site ' + (foundPoints.length + 1);
-                    if (layer.options && layer.options.title) {
-                        name = layer.options.title;
-                    } else if (layer.getPopup && layer.getPopup()) {
-                        const txt = String(layer.getPopup().getContent() || '')
-                            .replace(/<br\s*\/?>/gi, ' - ')
-                            .replace(/<[^>]*>/g, '')
-                            .replace(/\s+/g, ' ')
-                            .trim();
-                        if (txt) name = txt.split('Lat:')[0].trim().slice(0, 45);
-                    }
-                    // Avoid duplicate consecutive coordinates
-                    const prev = foundPoints[foundPoints.length - 1];
-                    if (!prev || Math.abs(prev.lat - ll.lat) > 0.0001 || Math.abs(prev.lng - ll.lng) > 0.0001) {
-                        foundPoints.push({ name: name, lat: ll.lat, lng: ll.lng });
-                    }
-                }
-            }
-        });
-        if (foundPoints.length >= 2) return foundPoints;
-    }
-
-    // 2. Fallback if user clicked button before plotting at least 2 pins on the main map
-    return [
-        { name: 'Pearl Trails HQ (Nagojje, Mukono)', lat: 0.432100, lng: 32.879400 },
-        { name: 'Source of the Nile (Jinja)', lat: 0.447860, lng: 33.202610 }
-    ];
-};
 
 function calcAerialKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
@@ -568,8 +504,20 @@ let inAppRouteLayerGroup = null;
 let inAppBaseLayers = {};
 let lastComputedRouteData = null;
 
-window.openLiveSafariModal = async function(explicitDest) {
-    const points = window.getPlottedRouteFromMainMap(explicitDest);
+window.openLiveSafariModal = async function() {
+    let points = [];
+    if (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2) {
+        points = window.ptActiveRoutePins.map((p, idx) => ({
+            name: p.name || ('Site ' + (idx + 1)),
+            lat: parseFloat(p.lat),
+            lng: parseFloat(p.lng)
+        }));
+    } else {
+        points = [
+            { name: 'Pearl Trails HQ (Nagojje, Mukono)', lat: 0.432100, lng: 32.879400 },
+            { name: 'Source of the Nile (Jinja)', lat: 0.447860, lng: 33.202610 }
+        ];
+    }
 
     let modal = document.getElementById('inAppMapModal');
     if (!modal) {
@@ -577,11 +525,11 @@ window.openLiveSafariModal = async function(explicitDest) {
         modal.id = 'inAppMapModal';
         modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.95); z-index:999999; align-items:center; justify-content:center; padding:12px;';
         modal.innerHTML = `
-            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1220px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1240px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:10px;">
                     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                         <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px; margin:0;">&times; Close Window</button>
-                        <strong id="inAppMapTitle" style="color:#00f59b; font-size:15px;">&#128506; Mapped Routes with Their Calculated Distances and Time</strong>
+                        <strong style="color:#00f59b; font-size:15px;">&#128506; Mapped Routes with Their Calculated Distances and Time</strong>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                         <select id="inAppTravelModeFilter" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
@@ -598,18 +546,16 @@ window.openLiveSafariModal = async function(explicitDest) {
                     </div>
                 </div>
 
-                <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;">
-                    <div>Calculating live road network...</div>
-                </div>
+                <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;"></div>
 
                 <div style="display:grid; grid-template-columns:1.5fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
-                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:520px; min-height:420px; background:#09110e; z-index:1;"></div>
+                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:440px; background:#0b1310;"></div>
                     <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                             <h4 style="margin:0; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
-                            <span id="mappedSitesBadge" style="background:#13201b; color:#00f59b; border:1px solid #00f59b; padding:2px 8px; border-radius:12px; font-size:11px;">0 Sites</span>
+                            <span id="mappedSitesBadge" style="background:#13201b; color:#00f59b; border:1px solid #00f59b; padding:2px 8px; border-radius:12px; font-size:11px;"></span>
                         </div>
-                        <div id="routeLegsBreakdown" style="font-size:12px; color:#e2f1ec;">Loading leg distances...</div>
+                        <div id="routeLegsBreakdown" style="font-size:12px; color:#e2f1ec;"></div>
                     </div>
                 </div>
             </div>`;
@@ -632,45 +578,38 @@ window.openLiveSafariModal = async function(explicitDest) {
     document.getElementById('mappedSitesBadge').textContent = points.length + ' Mapped Sites';
     document.getElementById('routeSummaryKpis').innerHTML = '<div style="color:#00f59b;">Loading live road paths for ' + points.length + ' mapped sites...</div>';
 
-    // Initialize Leaflet Map inside Modal
     if (!inAppLeafletMap && typeof L !== 'undefined') {
         inAppLeafletMap = L.map('inAppLiveLeafletCanvas').setView([points[0].lat, points[0].lng], 8);
 
-        const gHost   = ['mt1', 'google', 'com'].join('.');
-        const osmHost = ['tile', 'openstreetmap', 'org'].join('.');
+        const gTile = ['mt1', 'google', 'com'].join('.');
+        const osmTile = ['tile', 'openstreetmap', 'org'].join('.');
 
         inAppBaseLayers = {
-            google_hybrid:  L.tileLayer('https://' + gHost + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
-            google_streets: L.tileLayer('https://' + gHost + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Roads' }),
-            osm:            L.tileLayer('https://' + osmHost + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
+            google_hybrid:  L.tileLayer('https://' + gTile + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google' }),
+            google_streets: L.tileLayer('https://' + gTile + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google' }),
+            osm:            L.tileLayer('https://' + osmTile + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OSM' })
         };
 
         inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
 
         document.getElementById('inAppTileLayer').onchange = function() {
-            const selectedKey = this.value;
-            Object.keys(inAppBaseLayers).forEach(function(k) {
-                if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) {
-                    inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
-                }
+            const val = this.value;
+            Object.keys(inAppBaseLayers).forEach(k => {
+                if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
             });
-            if (inAppBaseLayers[selectedKey]) {
-                inAppBaseLayers[selectedKey].addTo(inAppLeafletMap);
-            }
+            if (inAppBaseLayers[val]) inAppBaseLayers[val].addTo(inAppLeafletMap);
         };
 
         inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
     }
 
-    setTimeout(function() {
-        if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true);
-    }, 150);
+    [60, 250, 500].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
 
     const coordStr = points.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
     let osrmData = null;
     try {
-        const osrmServer = ['router', 'project-osrm', 'org'].join('.');
-        const resp = await fetch('https://' + osrmServer + '/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false');
+        const osrmHost = ['router', 'project-osrm', 'org'].join('.');
+        const resp = await fetch('https://' + osrmHost + '/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false');
         if (resp.ok) osrmData = await resp.json();
     } catch (e) {}
 
@@ -689,7 +628,7 @@ window.openLiveSafariModal = async function(explicitDest) {
 
     if (inAppRouteLayerGroup) {
         L.polyline(latLngList, { color: '#ffb703', weight: 2.5, dashArray: '6, 8', opacity: 0.85 })
-            .bindTooltip('Aerial (Straight-Line) Distance Path')
+            .bindTooltip('Aerial Distance Path')
             .addTo(inAppRouteLayerGroup);
     }
 
@@ -697,27 +636,22 @@ window.openLiveSafariModal = async function(explicitDest) {
     if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
         const roadLatLngs = osrmRoute.geometry.coordinates.map(c => [c[1], c[0]]);
         const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.94 })
-            .bindTooltip('Actual Usable Road Path')
+            .bindTooltip('Usable Road Path')
             .addTo(inAppRouteLayerGroup);
         inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [30, 30] });
     } else if (inAppLeafletMap && latLngList.length >= 2) {
         inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [30, 30] });
     }
 
-    let totalAerialKm = 0;
-    let totalRoadKm = 0;
-    let totalCarHrs = 0;
+    let totalAerialKm = 0, totalRoadKm = 0, totalCarHrs = 0;
     const legs = [];
 
     for (let i = 0; i < points.length - 1; i++) {
-        const pA = points[i];
-        const pB = points[i + 1];
+        const pA = points[i], pB = points[i + 1];
         const aerialKm = calcAerialKm(pA.lat, pA.lng, pB.lat, pB.lng);
         const legObj = (osrmRoute && osrmRoute.legs && osrmRoute.legs[i]) ? osrmRoute.legs[i] : null;
         const roadKm = legObj ? (legObj.distance / 1000) : (aerialKm * 1.28);
         const carHrs = legObj ? (legObj.duration / 3600) : (roadKm / 55);
-        const cycleHrs = roadKm / 16;
-        const footHrs  = roadKm / 4.8;
 
         totalAerialKm += aerialKm;
         totalRoadKm   += roadKm;
@@ -730,8 +664,8 @@ window.openLiveSafariModal = async function(explicitDest) {
             aerialKm,
             roadKm,
             carHrs,
-            cycleHrs,
-            footHrs
+            cycleHrs: roadKm / 16,
+            footHrs: roadKm / 4.8
         });
     }
 
@@ -743,84 +677,35 @@ window.openLiveSafariModal = async function(explicitDest) {
         totalFootHrs: totalRoadKm / 4.8,
         legs
     };
-
     window.renderRouteSummaryAndTable(lastComputedRouteData);
 };
 
 window.renderRouteSummaryAndTable = function(data) {
     const modeFilter = (document.getElementById('inAppTravelModeFilter') || {}).value || 'all';
-
     let modeKpiHtml = '';
     if (modeFilter === 'car') {
-        modeKpiHtml = `
-            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
-                <span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span>
-                <strong style="color:#38bdf8; font-size:15px;">${formatDurationHrs(data.totalCarHrs)}</strong>
-            </div>`;
+        modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;"><span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span><strong style="color:#38bdf8; font-size:15px;">${formatDurationHrs(data.totalCarHrs)}</strong></div>`;
     } else if (modeFilter === 'cycle') {
-        modeKpiHtml = `
-            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
-                <span style="color:#94a3b8; display:block;">&#128690; Total Tour Time (By Cycle)</span>
-                <strong style="color:#a78bfa; font-size:15px;">${formatDurationHrs(data.totalCycleHrs)}</strong>
-            </div>`;
+        modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;"><span style="color:#94a3b8; display:block;">&#128690; Total Tour Time (By Cycle)</span><strong style="color:#a78bfa; font-size:15px;">${formatDurationHrs(data.totalCycleHrs)}</strong></div>`;
     } else if (modeFilter === 'foot') {
-        modeKpiHtml = `
-            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #f472b6;">
-                <span style="color:#94a3b8; display:block;">&#128694; Total Tour Time (By Foot)</span>
-                <strong style="color:#f472b6; font-size:15px;">${formatDurationHrs(data.totalFootHrs)}</strong>
-            </div>`;
+        modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #f472b6;"><span style="color:#94a3b8; display:block;">&#128694; Total Tour Time (By Foot)</span><strong style="color:#f472b6; font-size:15px;">${formatDurationHrs(data.totalFootHrs)}</strong></div>`;
     } else {
-        modeKpiHtml = `
-            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;">
-                <span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span>
-                <strong style="color:#f0fdf4; font-size:14px;">${formatDurationHrs(data.totalCarHrs)}</strong>
-            </div>
-            <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;">
-                <span style="color:#94a3b8; display:block;">&#128690; By Cycle / &#128694; By Foot</span>
-                <strong style="color:#f0fdf4; font-size:13px;">${formatDurationHrs(data.totalCycleHrs)} / ${formatDurationHrs(data.totalFootHrs)}</strong>
-            </div>`;
+        modeKpiHtml = `<div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #38bdf8;"><span style="color:#94a3b8; display:block;">&#128665; Total Tour Time (By Car)</span><strong style="color:#f0fdf4; font-size:14px;">${formatDurationHrs(data.totalCarHrs)}</strong></div><div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #a78bfa;"><span style="color:#94a3b8; display:block;">&#128690; By Cycle / &#128694; By Foot</span><strong style="color:#f0fdf4; font-size:13px;">${formatDurationHrs(data.totalCycleHrs)} / ${formatDurationHrs(data.totalFootHrs)}</strong></div>`;
     }
 
     document.getElementById('routeSummaryKpis').innerHTML = `
-        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #ffb703;">
-            <span style="color:#94a3b8; display:block;">Total Aerial Distance</span>
-            <strong style="color:#ffb703; font-size:15px;">${data.totalAerialKm.toFixed(1)} km</strong>
-        </div>
-        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #00f59b;">
-            <span style="color:#94a3b8; display:block;">Total Actual Road Distance</span>
-            <strong style="color:#00f59b; font-size:15px;">${data.totalRoadKm.toFixed(1)} km</strong>
-        </div>
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #ffb703;"><span style="color:#94a3b8; display:block;">Total Aerial Distance</span><strong style="color:#ffb703; font-size:15px;">${data.totalAerialKm.toFixed(1)} km</strong></div>
+        <div style="background:#13201b; padding:8px 10px; border-radius:6px; border-left:3px solid #00f59b;"><span style="color:#94a3b8; display:block;">Total Actual Road Distance</span><strong style="color:#00f59b; font-size:15px;">${data.totalRoadKm.toFixed(1)} km</strong></div>
         ${modeKpiHtml}`;
 
-    let legsHtml = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;">' +
-        '<tr style="border-bottom:1px solid #243b32; color:#94a3b8; text-align:left;">' +
-        '<th style="padding:5px;">Segment</th><th style="padding:5px;">Aerial</th><th style="padding:5px;">Road</th><th style="padding:5px;">Travel Time</th></tr>';
-
+    let legsHtml = '<table style="width:100%; border-collapse:collapse; font-size:11.5px;"><tr style="border-bottom:1px solid #243b32; color:#94a3b8; text-align:left;"><th style="padding:5px;">Segment</th><th style="padding:5px;">Aerial</th><th style="padding:5px;">Road</th><th style="padding:5px;">Travel Time</th></tr>';
     data.legs.forEach(leg => {
-        let timeCell = '';
-        if (modeFilter === 'car') {
-            timeCell = `&#128665; <strong style="color:#38bdf8;">${formatDurationHrs(leg.carHrs)}</strong>`;
-        } else if (modeFilter === 'cycle') {
-            timeCell = `&#128690; <strong style="color:#a78bfa;">${formatDurationHrs(leg.cycleHrs)}</strong>`;
-        } else if (modeFilter === 'foot') {
-            timeCell = `&#128694; <strong style="color:#f472b6;">${formatDurationHrs(leg.footHrs)}</strong>`;
-        } else {
-            timeCell = `
-                &#128665; <strong>${formatDurationHrs(leg.carHrs)}</strong><br>
-                &#128690; ${formatDurationHrs(leg.cycleHrs)}<br>
-                &#128694; ${formatDurationHrs(leg.footHrs)}`;
-        }
-
-        legsHtml += `
-            <tr style="border-bottom:1px solid #1c2e27;">
-                <td style="padding:6px 5px;"><strong>${leg.index}.</strong> ${leg.fromName} &rarr; ${leg.toName}</td>
-                <td style="padding:6px 5px; color:#ffb703;">${leg.aerialKm.toFixed(1)} km</td>
-                <td style="padding:6px 5px; color:#00f59b;"><strong>${leg.roadKm.toFixed(1)} km</strong></td>
-                <td style="padding:6px 5px;">${timeCell}</td>
-            </tr>`;
+        let timeCell = modeFilter === 'car' ? `&#128665; <strong style="color:#38bdf8;">${formatDurationHrs(leg.carHrs)}</strong>` :
+                       modeFilter === 'cycle' ? `&#128690; <strong style="color:#a78bfa;">${formatDurationHrs(leg.cycleHrs)}</strong>` :
+                       modeFilter === 'foot' ? `&#128694; <strong style="color:#f472b6;">${formatDurationHrs(leg.footHrs)}</strong>` :
+                       `&#128665; <strong>${formatDurationHrs(leg.carHrs)}</strong><br>&#128690; ${formatDurationHrs(leg.cycleHrs)}<br>&#128694; ${formatDurationHrs(leg.footHrs)}`;
+        legsHtml += `<tr style="border-bottom:1px solid #1c2e27;"><td style="padding:6px 5px;"><strong>${leg.index}.</strong> ${leg.fromName} &rarr; ${leg.toName}</td><td style="padding:6px 5px; color:#ffb703;">${leg.aerialKm.toFixed(1)} km</td><td style="padding:6px 5px; color:#00f59b;"><strong>${leg.roadKm.toFixed(1)} km</strong></td><td style="padding:6px 5px;">${timeCell}</td></tr>`;
     });
-    legsHtml += '</table>';
-
-    document.getElementById('routeLegsBreakdown').innerHTML = legsHtml;
+    document.getElementById('routeLegsBreakdown').innerHTML = legsHtml + '</table>';
 };
 </script>
