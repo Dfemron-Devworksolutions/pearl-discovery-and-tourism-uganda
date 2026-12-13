@@ -120,59 +120,156 @@ window.openLiveSafariModal = async function () {
   modal.style.display = "flex";
   document.getElementById("mappedSitesBadge").textContent =
     points.length + " Mapped Sites";
-  document.getElementById("routeSummaryKpis").innerHTML =
-    '<div style="color:#00f59b;">Loading live road paths for ' +
-    points.length +
-    " mapped sites...</div>";
 
-  if (inAppLeafletMap) {
-    inAppLeafletMap.remove();
-    inAppLeafletMap = null;
+  // 1. Initialize Leaflet Map Safely
+  try {
+    if (inAppLeafletMap) {
+      inAppLeafletMap.remove();
+      inAppLeafletMap = null;
+    }
+
+    if (typeof L !== "undefined") {
+      const esriHost = ["server", "arcgisonline", "com"].join(".");
+      const osmHost = ["tile", "openstreetmap", "org"].join(".");
+      const topoHost = ["tile", "opentopomap", "org"].join(".");
+      const esriPath = "https://" + esriHost + "/ArcGIS/rest/services";
+
+      const satLayer = L.layerGroup([
+        L.tileLayer(esriPath + "/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 18,
+        }),
+        L.tileLayer(
+          esriPath +
+            "/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 18 },
+        ),
+        L.tileLayer(
+          esriPath +
+            "/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 18 },
+        ),
+      ]);
+      const streetLayer = L.tileLayer(
+        "https://" + osmHost + "/{z}/{x}/{y}.png",
+        { maxZoom: 19 },
+      );
+      const topoLayer = L.tileLayer(
+        "https://" + topoHost + "/{z}/{x}/{y}.png",
+        { maxZoom: 17 },
+      );
+
+      inAppBaseLayers = {
+        satellite: satLayer,
+        streets: streetLayer,
+        topo: topoLayer,
+      };
+
+      const selectedView =
+        (document.getElementById("inAppTileLayer") || {}).value || "satellite";
+      inAppLeafletMap = L.map("inAppLiveLeafletCanvas", {
+        center: [points[0].lat, points[0].lng],
+        zoom: 7,
+        layers: [inAppBaseLayers[selectedView] || satLayer],
+      });
+
+      inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
+
+      const tileSelect = document.getElementById("inAppTileLayer");
+      if (tileSelect) {
+        tileSelect.onchange = function () {
+          const val = this.value;
+          Object.keys(inAppBaseLayers).forEach((k) => {
+            if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) {
+              inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
+            }
+          });
+          if (inAppBaseLayers[val]) {
+            inAppBaseLayers[val].addTo(inAppLeafletMap);
+          }
+          inAppLeafletMap.invalidateSize(true);
+        };
+      }
+
+      [80, 250, 600].forEach((ms) =>
+        setTimeout(() => {
+          if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true);
+        }, ms),
+      );
+    }
+  } catch (mapErr) {
+    console.error("Map init warning:", mapErr);
   }
 
-  if (typeof L !== "undefined") {
-    const esriBase = "https://server." + "https://arcgisonline.com";
-    const satLayer = L.layerGroup([
-      L.tileLayer(esriBase + "/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        maxZoom: 18,
-      }),
-      L.tileLayer(
-        esriBase + "/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 18 },
-      ),
-      L.tileLayer(
-        esriBase +
-          "/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 18 },
-      ),
-    ]);
-    const streetLayer = L.tileLayer(
-      "https://tile." + "openstreetmap.org/{z}/{x}/{y}.png",
-      { maxZoom: 19 },
-    );
-    const topoLayer = L.tileLayer(
-      "https://tile." + "opentopomap.org/{z}/{x}/{y}.png",
-      { maxZoom: 17 },
-    );
+  // 2. Render Instant Baseline Calculations First (Never gets stuck loading!)
+  function buildRouteMetrics(osrmRoute) {
+    let totalAerialKm = 0,
+      totalRoadKm = 0,
+      totalCarHrs = 0;
+    const legs = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const pA = points[i],
+        pB = points[i + 1];
+      const aerialKm = calcAerialKm(pA.lat, pA.lng, pB.lat, pB.lng);
+      const legObj =
+        osrmRoute && osrmRoute.legs && osrmRoute.legs[i]
+          ? osrmRoute.legs[i]
+          : null;
+      const roadKm = legObj ? legObj.distance / 1000 : aerialKm * 1.28;
+      const carHrs = legObj ? legObj.duration / 3600 : roadKm / 55;
 
-    inAppBaseLayers = {
-      satellite: satLayer,
-      streets: streetLayer,
-      topo: topoLayer,
+      totalAerialKm += aerialKm;
+      totalRoadKm += roadKm;
+      totalCarHrs += carHrs;
+
+      legs.push({
+        index: i + 1,
+        fromName: pA.name,
+        toName: pB.name,
+        aerialKm,
+        roadKm,
+        carHrs,
+        cycleHrs: roadKm / 16,
+        footHrs: roadKm / 4.8,
+      });
+    }
+    return {
+      totalAerialKm,
+      totalRoadKm,
+      totalCarHrs,
+      totalCycleHrs: totalRoadKm / 16,
+      totalFootHrs: totalRoadKm / 4.8,
+      legs,
     };
-
-    const selectedView =
-      (document.getElementById("inAppTileLayer") || {}).value || "satellite";
-    inAppLeafletMap = L.map("inAppLiveLeafletCanvas", {
-      center: [points[0].lat, points[0].lng],
-      zoom: 7,
-      layers: [inAppBaseLayers[selectedView] || satLayer],
-    });
-
-    inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
   }
 
+  lastComputedRouteData = buildRouteMetrics(null);
+  window.renderRouteSummaryAndTable(lastComputedRouteData);
+
+  // 3. Plot Markers & Aerial Line on Map
+  const latLngList = points.map((p) => [p.lat, p.lng]);
   if (inAppRouteLayerGroup) {
+    inAppRouteLayerGroup.clearLayers();
+    points.forEach((p, idx) => {
+      const badge =
+        idx === 0 ? "START" : idx === points.length - 1 ? "END" : "STOP " + idx;
+      L.marker([p.lat, p.lng])
+        .bindPopup(
+          "<strong>[" +
+            badge +
+            "] " +
+            p.name +
+            "</strong><br>Lat: " +
+            p.lat.toFixed(5) +
+            ", Lng: " +
+            p.lng.toFixed(5),
+        )
+        .bindTooltip(badge + ": " + p.name, {
+          permanent: true,
+          direction: "top",
+          offset: [0, -10],
+        })
+        .addTo(inAppRouteLayerGroup);
+    });
     L.polyline(latLngList, {
       color: "#ffb703",
       weight: 2.5,
@@ -181,69 +278,54 @@ window.openLiveSafariModal = async function () {
     })
       .bindTooltip("Aerial Distance Path")
       .addTo(inAppRouteLayerGroup);
+    if (inAppLeafletMap && latLngList.length >= 2) {
+      inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), {
+        padding: [35, 35],
+      });
+    }
   }
 
-  const osrmRoute =
-    osrmData && osrmData.routes && osrmData.routes[0]
-      ? osrmData.routes[0]
-      : null;
-  if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
-    const roadLatLngs = osrmRoute.geometry.coordinates.map((c) => [c[1], c[0]]);
-    const roadPoly = L.polyline(roadLatLngs, {
-      color: "#00f59b",
-      weight: 5,
-      opacity: 0.95,
-    })
-      .bindTooltip("Actual Usable Road Path")
-      .addTo(inAppRouteLayerGroup);
-    inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [35, 35] });
-  } else if (inAppLeafletMap && latLngList.length >= 2) {
-    inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), {
-      padding: [35, 35],
-    });
-  }
-
-  let totalAerialKm = 0,
-    totalRoadKm = 0,
-    totalCarHrs = 0;
-  const legs = [];
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const pA = points[i],
-      pB = points[i + 1];
-    const aerialKm = calcAerialKm(pA.lat, pA.lng, pB.lat, pB.lng);
-    const legObj =
-      osrmRoute && osrmRoute.legs && osrmRoute.legs[i]
-        ? osrmRoute.legs[i]
-        : null;
-    const roadKm = legObj ? legObj.distance / 1000 : aerialKm * 1.28;
-    const carHrs = legObj ? legObj.duration / 3600 : roadKm / 55;
-
-    totalAerialKm += aerialKm;
-    totalRoadKm += roadKm;
-    totalCarHrs += carHrs;
-
-    legs.push({
-      index: i + 1,
-      fromName: pA.name,
-      toName: pB.name,
-      aerialKm,
-      roadKm,
-      carHrs,
-      cycleHrs: roadKm / 16,
-      footHrs: roadKm / 4.8,
-    });
-  }
-
-  lastComputedRouteData = {
-    totalAerialKm,
-    totalRoadKm,
-    totalCarHrs,
-    totalCycleHrs: totalRoadKm / 16,
-    totalFootHrs: totalRoadKm / 4.8,
-    legs,
-  };
-  window.renderRouteSummaryAndTable(lastComputedRouteData);
+  // 4. Fetch Live OSRM Road Geometry & Exact Highway Distances
+  try {
+    const coordStr = points
+      .map((p) => p.lng.toFixed(6) + "," + p.lat.toFixed(6))
+      .join(";");
+    const osrmHost = ["router", "project-osrm", "org"].join(".");
+    const resp = await fetch(
+      "https://" +
+        osrmHost +
+        "/route/v1/driving/" +
+        coordStr +
+        "?overview=full&geometries=geojson&steps=false",
+    );
+    if (resp.ok) {
+      const osrmData = await resp.json();
+      const osrmRoute =
+        osrmData && osrmData.routes && osrmData.routes[0]
+          ? osrmData.routes[0]
+          : null;
+      if (osrmRoute) {
+        lastComputedRouteData = buildRouteMetrics(osrmRoute);
+        window.renderRouteSummaryAndTable(lastComputedRouteData);
+        if (osrmRoute.geometry && inAppRouteLayerGroup) {
+          const roadLatLngs = osrmRoute.geometry.coordinates.map((c) => [
+            c[1],
+            c[0],
+          ]);
+          const roadPoly = L.polyline(roadLatLngs, {
+            color: "#00f59b",
+            weight: 5,
+            opacity: 0.95,
+          })
+            .bindTooltip("Actual Usable Road Path")
+            .addTo(inAppRouteLayerGroup);
+          inAppLeafletMap.fitBounds(roadPoly.getBounds(), {
+            padding: [35, 35],
+          });
+        }
+      }
+    }
+  } catch (e) {}
 };
 
 window.renderRouteSummaryAndTable = function (data) {
