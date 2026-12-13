@@ -578,23 +578,27 @@ window.openLiveSafariModal = async function() {
     document.getElementById('mappedSitesBadge').textContent = points.length + ' Mapped Sites';
     document.getElementById('routeSummaryKpis').innerHTML = '<div style="color:#00f59b;">Loading live road paths for ' + points.length + ' mapped sites...</div>';
 
-    if (!inAppLeafletMap && typeof L !== 'undefined') {
         const canvasEl = document.getElementById('inAppLiveLeafletCanvas');
-        canvasEl.style.height = '100%';
-        canvasEl.style.minHeight = '460px';
+    if (canvasEl) {
+        canvasEl.style.display = 'block';
+        canvasEl.style.width = '100%';
+        canvasEl.style.height = Math.max(420, Math.floor(window.innerHeight * 0.68)) + 'px';
+    }
 
-        inAppLeafletMap = L.map('inAppLiveLeafletCanvas', { zoomControl: true }).setView([points[0].lat, points[0].lng], 8);
+    if (!inAppLeafletMap && typeof L !== 'undefined' && canvasEl) {
+        inAppLeafletMap = L.map(canvasEl, { zoomControl: true }).setView([points[0].lat, points[0].lng], 7);
 
-        const gServer   = ['mt1', 'google', 'com'].join('.');
-        const osmServer = ['tile', 'openstreetmap', 'org'].join('.');
+        const gHost   = ['mt1', 'google', 'com'].join('.');
+        const osmHost = ['tile', 'openstreetmap', 'org'].join('.');
 
         inAppBaseLayers = {
-            google_hybrid:  L.tileLayer('https://' + gServer + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
-            google_streets: L.tileLayer('https://' + gServer + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Road Map' }),
-            osm:            L.tileLayer('https://' + osmServer + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
+            google_hybrid:  L.tileLayer('https://' + gHost + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
+            google_streets: L.tileLayer('https://' + gHost + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Road Map' }),
+            osm:            L.tileLayer('https://' + osmHost + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
         };
 
-        inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
+        const initialView = (document.getElementById('inAppTileLayer') || {}).value || 'google_hybrid';
+        (inAppBaseLayers[initialView] || inAppBaseLayers.google_hybrid).addTo(inAppLeafletMap);
         inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
     }
 
@@ -611,10 +615,11 @@ window.openLiveSafariModal = async function() {
             if (inAppBaseLayers[chosen]) {
                 inAppBaseLayers[chosen].addTo(inAppLeafletMap);
             }
+            inAppLeafletMap.invalidateSize(true);
         };
     }
 
-    [60, 250, 500].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
+    [50, 200, 450].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
 
     const coordStr = points.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
     let osrmData = null;
