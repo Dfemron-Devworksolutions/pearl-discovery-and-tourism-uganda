@@ -470,4 +470,4 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 <?php include 'footer.php'; ?>
 </body>
 </html>
-<script src="live_route_modal.js?v=26"></script>
+<script src="live_route_modal.js?v=27"></script>
