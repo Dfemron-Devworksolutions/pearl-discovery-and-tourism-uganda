@@ -125,7 +125,7 @@ window.openLiveSafariModal = async function () {
     " mapped sites...</div>";
 
   if (!inAppLeafletMap && typeof L !== "undefined") {
-    const esriBase = "https://arcgisonline.com";
+    const esriBase = 'https://server.arcgisonline.com/ArcGIS/rest/services';
     const satLayer = L.layerGroup([
       L.tileLayer(esriBase + "/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 18,
