@@ -136,135 +136,143 @@ window.openLiveSafariModal = async function () {
     document.getElementById("inAppTravelModeFilter").onchange = function () {
       if (lastComputedRouteData)
         window.renderRouteSummaryAndTable(lastComputedRouteData);
-          if (points.length < 2) {
+      if (points.length < 2) {
         currentModalPoints = [];
         lastComputedRouteData = null;
-        document.getElementById('mappedSitesBadge').textContent = '0 Mapped Sites';
-        const alertHtml = '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
-            '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
-            'First use the mapping window to map your favorite sites/route of travel to view more details in this window.' +
-            '</div>';
+        document.getElementById("mappedSitesBadge").textContent =
+          "0 Mapped Sites";
+        const alertHtml =
+          '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
+          '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
+          "First use the mapping window to map your favorite sites/route of travel to view more details in this window." +
+          "</div>";
 
-        document.getElementById('routeSummaryKpis').innerHTML =
-            '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
+        document.getElementById("routeSummaryKpis").innerHTML =
+          '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
 
-        const frame = document.getElementById('inAppLiveGoogleFrame');
+        const frame = document.getElementById("inAppLiveGoogleFrame");
         if (frame) {
-            frame.style.display = 'none';
-            frame.src = 'about:blank';
+          frame.style.display = "none";
+          frame.src = "about:blank";
         }
 
-        let leftNotice = document.getElementById('inAppLeftEmptyNotice');
+        let leftNotice = document.getElementById("inAppLeftEmptyNotice");
         if (!leftNotice && frame && frame.parentElement) {
-            leftNotice = document.createElement('div');
-            leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
-            frame.parentElement.appendChild(leftNotice);
+          leftNotice = document.createElement("div");
+          leftNotice.id = "inAppLeftEmptyNotice";
+          leftNotice.style.cssText =
+            "display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;";
+          frame.parentElement.appendChild(leftNotice);
         }
         if (leftNotice) {
-            leftNotice.style.display = 'flex';
-            leftNotice.innerHTML = alertHtml;
+          leftNotice.style.display = "flex";
+          leftNotice.innerHTML = alertHtml;
         }
 
-        document.getElementById('routeLegsBreakdown').innerHTML = alertHtml;
+        document.getElementById("routeLegsBreakdown").innerHTML = alertHtml;
         return;
-    }
+      }
 
-    const activeFrame = document.getElementById('inAppLiveGoogleFrame');
-    if (activeFrame) activeFrame.style.display = 'block';
-    const existingNotice = document.getElementById('inAppLeftEmptyNotice');
-    if (existingNotice) existingNotice.style.display = 'none';
+      const activeFrame = document.getElementById("inAppLiveGoogleFrame");
+      if (activeFrame) activeFrame.style.display = "block";
+      const existingNotice = document.getElementById("inAppLeftEmptyNotice");
+      if (existingNotice) existingNotice.style.display = "none";
 
-    window.refreshLiveGoogleFrame();
+      window.refreshLiveGoogleFrame();
     };
 
     document.getElementById("inAppTileLayer").onchange = function () {
-          if (points.length < 2) {
+      if (points.length < 2) {
         currentModalPoints = [];
         lastComputedRouteData = null;
-        document.getElementById('mappedSitesBadge').textContent = '0 Mapped Sites';
-        const alertHtml = '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
-            '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
-            'First use the mapping window to map your favorite sites/route of travel to view more details in this window.' +
-            '</div>';
+        document.getElementById("mappedSitesBadge").textContent =
+          "0 Mapped Sites";
+        const alertHtml =
+          '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
+          '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
+          "First use the mapping window to map your favorite sites/route of travel to view more details in this window." +
+          "</div>";
 
-        document.getElementById('routeSummaryKpis').innerHTML =
-            '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
+        document.getElementById("routeSummaryKpis").innerHTML =
+          '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
 
-        const frame = document.getElementById('inAppLiveGoogleFrame');
+        const frame = document.getElementById("inAppLiveGoogleFrame");
         if (frame) {
-            frame.style.display = 'none';
-            frame.src = 'about:blank';
+          frame.style.display = "none";
+          frame.src = "about:blank";
         }
 
-        let leftNotice = document.getElementById('inAppLeftEmptyNotice');
+        let leftNotice = document.getElementById("inAppLeftEmptyNotice");
         if (!leftNotice && frame && frame.parentElement) {
-            leftNotice = document.createElement('div');
-            leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
-            frame.parentElement.appendChild(leftNotice);
+          leftNotice = document.createElement("div");
+          leftNotice.id = "inAppLeftEmptyNotice";
+          leftNotice.style.cssText =
+            "display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;";
+          frame.parentElement.appendChild(leftNotice);
         }
         if (leftNotice) {
-            leftNotice.style.display = 'flex';
-            leftNotice.innerHTML = alertHtml;
+          leftNotice.style.display = "flex";
+          leftNotice.innerHTML = alertHtml;
         }
 
-        document.getElementById('routeLegsBreakdown').innerHTML = alertHtml;
+        document.getElementById("routeLegsBreakdown").innerHTML = alertHtml;
         return;
-    }
+      }
 
-    const activeFrame = document.getElementById('inAppLiveGoogleFrame');
-    if (activeFrame) activeFrame.style.display = 'block';
-    const existingNotice = document.getElementById('inAppLeftEmptyNotice');
-    if (existingNotice) existingNotice.style.display = 'none';
+      const activeFrame = document.getElementById("inAppLiveGoogleFrame");
+      if (activeFrame) activeFrame.style.display = "block";
+      const existingNotice = document.getElementById("inAppLeftEmptyNotice");
+      if (existingNotice) existingNotice.style.display = "none";
 
-    window.refreshLiveGoogleFrame();
+      window.refreshLiveGoogleFrame();
     };
   }
 
   modal.style.display = "flex";
   document.getElementById("mappedSitesBadge").textContent =
     points.length + " Mapped Sites";
-      if (points.length < 2) {
-        currentModalPoints = [];
-        lastComputedRouteData = null;
-        document.getElementById('mappedSitesBadge').textContent = '0 Mapped Sites';
-        const alertHtml = '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
-            '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
-            'First use the mapping window to map your favorite sites/route of travel to view more details in this window.' +
-            '</div>';
+  if (points.length < 2) {
+    currentModalPoints = [];
+    lastComputedRouteData = null;
+    document.getElementById("mappedSitesBadge").textContent = "0 Mapped Sites";
+    const alertHtml =
+      '<div style="padding:28px 20px; text-align:center; color:#ffb703; background:#13201b; border:1px dashed #ffb703; border-radius:10px; margin:auto; max-width:460px; line-height:1.65; font-size:14px;">' +
+      '<strong style="font-size:16px; display:block; margin-bottom:8px;">&#9888; No Mapped Sites or Routes Yet</strong>' +
+      "First use the mapping window to map your favorite sites/route of travel to view more details in this window." +
+      "</div>";
 
-        document.getElementById('routeSummaryKpis').innerHTML =
-            '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
+    document.getElementById("routeSummaryKpis").innerHTML =
+      '<div style="grid-column:1/-1; color:#ffb703; text-align:center; padding:6px; font-weight:600;">&#9888; First use the mapping window to map your favorite sites/route of travel to view more details in this window.</div>';
 
-        const frame = document.getElementById('inAppLiveGoogleFrame');
-        if (frame) {
-            frame.style.display = 'none';
-            frame.src = 'about:blank';
-        }
-
-        let leftNotice = document.getElementById('inAppLeftEmptyNotice');
-        if (!leftNotice && frame && frame.parentElement) {
-            leftNotice = document.createElement('div');
-            leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
-            frame.parentElement.appendChild(leftNotice);
-        }
-        if (leftNotice) {
-            leftNotice.style.display = 'flex';
-            leftNotice.innerHTML = alertHtml;
-        }
-
-        document.getElementById('routeLegsBreakdown').innerHTML = alertHtml;
-        return;
+    const frame = document.getElementById("inAppLiveGoogleFrame");
+    if (frame) {
+      frame.style.display = "none";
+      frame.src = "about:blank";
     }
 
-    const activeFrame = document.getElementById('inAppLiveGoogleFrame');
-    if (activeFrame) activeFrame.style.display = 'block';
-    const existingNotice = document.getElementById('inAppLeftEmptyNotice');
-    if (existingNotice) existingNotice.style.display = 'none';
+    let leftNotice = document.getElementById("inAppLeftEmptyNotice");
+    if (!leftNotice && frame && frame.parentElement) {
+      leftNotice = document.createElement("div");
+      leftNotice.id = "inAppLeftEmptyNotice";
+      leftNotice.style.cssText =
+        "display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;";
+      frame.parentElement.appendChild(leftNotice);
+    }
+    if (leftNotice) {
+      leftNotice.style.display = "flex";
+      leftNotice.innerHTML = alertHtml;
+    }
 
-    window.refreshLiveGoogleFrame();
+    document.getElementById("routeLegsBreakdown").innerHTML = alertHtml;
+    return;
+  }
+
+  const activeFrame = document.getElementById("inAppLiveGoogleFrame");
+  if (activeFrame) activeFrame.style.display = "block";
+  const existingNotice = document.getElementById("inAppLeftEmptyNotice");
+  if (existingNotice) existingNotice.style.display = "none";
+
+  window.refreshLiveGoogleFrame();
 
   function buildRouteMetrics(osrmRoute) {
     let totalAerialKm = 0,
