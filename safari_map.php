@@ -470,7 +470,6 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 <?php include 'footer.php'; ?>
 </body>
 </html>
-
 <script>
 document.addEventListener('click', function(e) {
     const btn = e.target.closest('#googleMapsExternalBtn, [data-live-google-map]');
@@ -523,9 +522,9 @@ window.openLiveSafariModal = async function() {
     if (!modal) {
         modal = document.createElement('div');
         modal.id = 'inAppMapModal';
-        modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.95); z-index:999999; align-items:center; justify-content:center; padding:12px;';
+        modal.style.cssText = 'display:flex; position:fixed; inset:0; background:rgba(4,10,8,0.96); z-index:999999; align-items:center; justify-content:center; padding:12px;';
         modal.innerHTML = `
-            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1240px; height:90vh; display:flex; flex-direction:column; overflow:hidden;">
+            <div style="background:#13201b; border:1px solid #00f59b; border-radius:12px; width:100%; max-width:1260px; height:92vh; display:flex; flex-direction:column; overflow:hidden;">
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#0b1310; border-bottom:1px solid #243b32; flex-wrap:wrap; gap:10px;">
                     <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                         <button type="button" id="closeInAppMapBtn" class="btn btn-danger" style="padding:6px 12px; margin:0;">&times; Close Window</button>
@@ -538,19 +537,21 @@ window.openLiveSafariModal = async function() {
                             <option value="cycle">Mode: By Cycle</option>
                             <option value="foot">Mode: By Foot (Trekking)</option>
                         </select>
-                        <select id="inAppTileLayer" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#f0fdf4; border:1px solid #243b32; border-radius:6px;">
-                            <option value="google_hybrid">Map View: Google Hybrid (Satellite + Roads)</option>
-                            <option value="google_streets">Map View: Google Road Map</option>
-                            <option value="osm">Map View: OpenStreetMap Topo</option>
+                        <select id="inAppTileLayer" style="margin:0; padding:5px 9px; font-size:12.5px; background:#13201b; color:#f0fdf4; border:1px solid #00f59b; border-radius:6px;">
+                            <option value="satellite">Map View: Satellite + Hybrid Roads</option>
+                            <option value="streets">Map View: Detailed Road Network</option>
+                            <option value="topo">Map View: Topographic &amp; Terrain</option>
                         </select>
                     </div>
                 </div>
 
                 <div id="routeSummaryKpis" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; padding:10px 14px; background:#0e1915; border-bottom:1px solid #243b32; font-size:12.5px;"></div>
 
-                <div style="display:grid; grid-template-columns:1.5fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
-                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:440px; background:#0b1310;"></div>
-                    <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
+                <div style="display:flex; flex:1; min-height:0; overflow:hidden;" id="modalSplitBody">
+                    <div style="flex:1.45; position:relative; min-height:420px; background:#1a2b24;">
+                        <div id="inAppLiveLeafletCanvas" style="position:absolute; inset:0; width:100%; height:100%;"></div>
+                    </div>
+                    <div style="flex:1; overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                             <h4 style="margin:0; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
                             <span id="mappedSitesBadge" style="background:#13201b; color:#00f59b; border:1px solid #00f59b; padding:2px 8px; border-radius:12px; font-size:11px;"></span>
@@ -562,7 +563,7 @@ window.openLiveSafariModal = async function() {
         document.body.appendChild(modal);
 
         if (window.innerWidth < 780) {
-            document.getElementById('modalSplitBody').style.gridTemplateColumns = '1fr';
+            document.getElementById('modalSplitBody').style.flexDirection = 'column';
         }
 
         document.getElementById('closeInAppMapBtn').onclick = function() {
@@ -578,27 +579,33 @@ window.openLiveSafariModal = async function() {
     document.getElementById('mappedSitesBadge').textContent = points.length + ' Mapped Sites';
     document.getElementById('routeSummaryKpis').innerHTML = '<div style="color:#00f59b;">Loading live road paths for ' + points.length + ' mapped sites...</div>';
 
-        const canvasEl = document.getElementById('inAppLiveLeafletCanvas');
-    if (canvasEl) {
-        canvasEl.style.display = 'block';
-        canvasEl.style.width = '100%';
-        canvasEl.style.height = Math.max(420, Math.floor(window.innerHeight * 0.68)) + 'px';
-    }
+    // Initialize Leaflet Map on the positioned absolute container
+    if (!inAppLeafletMap && typeof L !== 'undefined') {
+        const esriHost = ['server', 'arcgisonline', 'com'].join('.');
+        const osmHost  = ['tile', 'openstreetmap', 'org'].join('.');
+        const topoHost = ['tile', 'opentopomap', 'org'].join('.');
 
-    if (!inAppLeafletMap && typeof L !== 'undefined' && canvasEl) {
-        inAppLeafletMap = L.map(canvasEl, { zoomControl: true }).setView([points[0].lat, points[0].lng], 7);
+        const satLayer = L.layerGroup([
+            L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Esri Satellite' }),
+            L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }),
+            L.tileLayer('https://' + esriHost + '/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 })
+        ]);
 
-        const gHost   = ['mt1', 'google', 'com'].join('.');
-        const osmHost = ['tile', 'openstreetmap', 'org'].join('.');
+        const streetLayer = L.tileLayer('https://' + osmHost + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' });
+        const topoLayer   = L.tileLayer('https://' + topoHost + '/{z}/{x}/{y}.png', { maxZoom: 17, attribution: 'OpenTopoMap' });
 
         inAppBaseLayers = {
-            google_hybrid:  L.tileLayer('https://' + gHost + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
-            google_streets: L.tileLayer('https://' + gHost + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Road Map' }),
-            osm:            L.tileLayer('https://' + osmHost + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
+            satellite: satLayer,
+            streets:   streetLayer,
+            topo:      topoLayer
         };
 
-        const initialView = (document.getElementById('inAppTileLayer') || {}).value || 'google_hybrid';
-        (inAppBaseLayers[initialView] || inAppBaseLayers.google_hybrid).addTo(inAppLeafletMap);
+        inAppLeafletMap = L.map('inAppLiveLeafletCanvas', {
+            center: [points[0].lat, points[0].lng],
+            zoom: 7,
+            layers: [satLayer]
+        });
+
         inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
     }
 
@@ -606,20 +613,20 @@ window.openLiveSafariModal = async function() {
     if (tileSelect) {
         tileSelect.onchange = function() {
             if (!inAppLeafletMap) return;
-            const chosen = this.value;
-            Object.keys(inAppBaseLayers).forEach(function(k) {
+            const val = this.value;
+            Object.keys(inAppBaseLayers).forEach(k => {
                 if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) {
                     inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
                 }
             });
-            if (inAppBaseLayers[chosen]) {
-                inAppBaseLayers[chosen].addTo(inAppLeafletMap);
+            if (inAppBaseLayers[val]) {
+                inAppBaseLayers[val].addTo(inAppLeafletMap);
             }
             inAppLeafletMap.invalidateSize(true);
         };
     }
 
-    [50, 200, 450].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
+    [60, 200, 500].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
 
     const coordStr = points.map(p => p.lng.toFixed(6) + ',' + p.lat.toFixed(6)).join(';');
     let osrmData = null;
@@ -643,7 +650,7 @@ window.openLiveSafariModal = async function() {
     });
 
     if (inAppRouteLayerGroup) {
-        L.polyline(latLngList, { color: '#ffb703', weight: 2.5, dashArray: '6, 8', opacity: 0.85 })
+        L.polyline(latLngList, { color: '#ffb703', weight: 2.5, dashArray: '6, 8', opacity: 0.9 })
             .bindTooltip('Aerial Distance Path')
             .addTo(inAppRouteLayerGroup);
     }
@@ -651,12 +658,12 @@ window.openLiveSafariModal = async function() {
     const osrmRoute = (osrmData && osrmData.routes && osrmData.routes[0]) ? osrmData.routes[0] : null;
     if (osrmRoute && osrmRoute.geometry && inAppRouteLayerGroup) {
         const roadLatLngs = osrmRoute.geometry.coordinates.map(c => [c[1], c[0]]);
-        const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.94 })
-            .bindTooltip('Usable Road Path')
+        const roadPoly = L.polyline(roadLatLngs, { color: '#00f59b', weight: 5, opacity: 0.95 })
+            .bindTooltip('Actual Usable Road Path')
             .addTo(inAppRouteLayerGroup);
-        inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [30, 30] });
+        inAppLeafletMap.fitBounds(roadPoly.getBounds(), { padding: [35, 35] });
     } else if (inAppLeafletMap && latLngList.length >= 2) {
-        inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [30, 30] });
+        inAppLeafletMap.fitBounds(L.latLngBounds(latLngList), { padding: [35, 35] });
     }
 
     let totalAerialKm = 0, totalRoadKm = 0, totalCarHrs = 0;
