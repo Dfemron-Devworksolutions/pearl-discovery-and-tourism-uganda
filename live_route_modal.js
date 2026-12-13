@@ -70,7 +70,7 @@ window.openLiveSafariModal = async function () {
     Array.isArray(window.ptActiveRoutePins) &&
     window.ptActiveRoutePins.length >= 2
   ) {
-    points = window.ptActiveRoutePins.map((p, idx) => ({
+    points = sourcePins.map((p, idx) => ({
       name: p.name || "Site " + (idx + 1),
       lat: parseFloat(p.lat),
       lng: parseFloat(p.lng),
@@ -158,7 +158,7 @@ window.openLiveSafariModal = async function () {
         if (!leftNotice && frame && frame.parentElement) {
             leftNotice = document.createElement('div');
             leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:center; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:16px;';
+            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
             frame.parentElement.appendChild(leftNotice);
         }
         if (leftNotice) {
@@ -201,7 +201,7 @@ window.openLiveSafariModal = async function () {
         if (!leftNotice && frame && frame.parentElement) {
             leftNotice = document.createElement('div');
             leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:center; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:16px;';
+            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
             frame.parentElement.appendChild(leftNotice);
         }
         if (leftNotice) {
@@ -247,7 +247,7 @@ window.openLiveSafariModal = async function () {
         if (!leftNotice && frame && frame.parentElement) {
             leftNotice = document.createElement('div');
             leftNotice.id = 'inAppLeftEmptyNotice';
-            leftNotice.style.cssText = 'display:flex; align-items:center; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:16px;';
+            leftNotice.style.cssText = 'display:flex; align-items:flex-start; justify-content:center; height:470px; background:#0b1310; border:1px solid #243b32; border-radius:8px; padding:48px 16px 16px;';
             frame.parentElement.appendChild(leftNotice);
         }
         if (leftNotice) {
