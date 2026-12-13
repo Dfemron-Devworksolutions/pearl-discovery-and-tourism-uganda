@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var suggestedDays = Math.max(1, Math.ceil(currentTotalHours / 6));
         document.getElementById('inputFieldDays').value = suggestedDays;
 
-        if (routePins.length >= 2) {
+        window.ptActiveRoutePins = routePins.slice(); if (routePins.length >= 2) {
             // Fixed: Index  for origin pin
             var origin = routePins.lat + ',' + routePins.lng;
             var dest = routePins[routePins.length - 1].lat + ',' + routePins[routePins.length - 1].lng;
@@ -495,7 +495,7 @@ document.addEventListener('click', function(e) {
 
 // Extract ALL plotted pins directly from your main Leaflet map & route planner
 window.getPlottedRouteFromMainMap = function(explicitDest) {
-    const foundPoints = [];
+    if (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2) { return window.ptActiveRoutePins.map(p => ({ name: p.name || "Site", lat: parseFloat(p.lat), lng: parseFloat(p.lng) })); } const foundPoints = [];
 
     // 1. Scan the global `map` variable (and any Leaflet map instance) for all plotted Markers
     const mapCandidates = [];
@@ -603,7 +603,7 @@ window.openLiveSafariModal = async function(explicitDest) {
                 </div>
 
                 <div style="display:grid; grid-template-columns:1.5fr 1fr; flex:1; min-height:0;" id="modalSplitBody">
-                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:100%; min-height:420px; background:#09110e;"></div>
+                    <div id="inAppLiveLeafletCanvas" style="width:100%; height:520px; min-height:420px; background:#09110e; z-index:1;"></div>
                     <div style="overflow-y:auto; padding:12px; background:#0b1310; border-left:1px solid #243b32;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                             <h4 style="margin:0; color:#ffb703; font-size:13.5px;">&#128205; Segment-by-Segment Route Breakdown</h4>
