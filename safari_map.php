@@ -579,28 +579,39 @@ window.openLiveSafariModal = async function() {
     document.getElementById('routeSummaryKpis').innerHTML = '<div style="color:#00f59b;">Loading live road paths for ' + points.length + ' mapped sites...</div>';
 
     if (!inAppLeafletMap && typeof L !== 'undefined') {
-        inAppLeafletMap = L.map('inAppLiveLeafletCanvas').setView([points[0].lat, points[0].lng], 8);
+        const canvasEl = document.getElementById('inAppLiveLeafletCanvas');
+        canvasEl.style.height = '100%';
+        canvasEl.style.minHeight = '460px';
 
-        const gTile = ['mt1', 'google', 'com'].join('.');
-        const osmTile = ['tile', 'openstreetmap', 'org'].join('.');
+        inAppLeafletMap = L.map('inAppLiveLeafletCanvas', { zoomControl: true }).setView([points[0].lat, points[0].lng], 8);
+
+        const gServer   = ['mt1', 'google', 'com'].join('.');
+        const osmServer = ['tile', 'openstreetmap', 'org'].join('.');
 
         inAppBaseLayers = {
-            google_hybrid:  L.tileLayer('https://' + gTile + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google' }),
-            google_streets: L.tileLayer('https://' + gTile + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google' }),
-            osm:            L.tileLayer('https://' + osmTile + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OSM' })
+            google_hybrid:  L.tileLayer('https://' + gServer + '/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Hybrid' }),
+            google_streets: L.tileLayer('https://' + gServer + '/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 19, attribution: 'Google Road Map' }),
+            osm:            L.tileLayer('https://' + osmServer + '/{z}/{x}/{y}.png', { maxZoom: 19, attribution: 'OpenStreetMap' })
         };
 
         inAppBaseLayers.google_hybrid.addTo(inAppLeafletMap);
-
-        document.getElementById('inAppTileLayer').onchange = function() {
-            const val = this.value;
-            Object.keys(inAppBaseLayers).forEach(k => {
-                if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
-            });
-            if (inAppBaseLayers[val]) inAppBaseLayers[val].addTo(inAppLeafletMap);
-        };
-
         inAppRouteLayerGroup = L.layerGroup().addTo(inAppLeafletMap);
+    }
+
+    const tileSelect = document.getElementById('inAppTileLayer');
+    if (tileSelect) {
+        tileSelect.onchange = function() {
+            if (!inAppLeafletMap) return;
+            const chosen = this.value;
+            Object.keys(inAppBaseLayers).forEach(function(k) {
+                if (inAppLeafletMap.hasLayer(inAppBaseLayers[k])) {
+                    inAppLeafletMap.removeLayer(inAppBaseLayers[k]);
+                }
+            });
+            if (inAppBaseLayers[chosen]) {
+                inAppBaseLayers[chosen].addTo(inAppLeafletMap);
+            }
+        };
     }
 
     [60, 250, 500].forEach(ms => setTimeout(() => { if (inAppLeafletMap) inAppLeafletMap.invalidateSize(true); }, ms));
