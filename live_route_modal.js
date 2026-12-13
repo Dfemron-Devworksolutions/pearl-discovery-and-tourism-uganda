@@ -75,11 +75,6 @@ window.openLiveSafariModal = async function () {
       lat: parseFloat(p.lat),
       lng: parseFloat(p.lng),
     }));
-  } else {
-    points = [
-      { name: "Pearl Trails HQ (Nagojje, Mukono)", lat: 0.4321, lng: 32.8794 },
-      { name: "Source of the Nile (Jinja)", lat: 0.44786, lng: 33.20261 },
-    ];
   }
   currentModalPoints = points;
 

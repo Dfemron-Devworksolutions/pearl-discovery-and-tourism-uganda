@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var suggestedDays = Math.max(1, Math.ceil(currentTotalHours / 6));
         document.getElementById('inputFieldDays').value = suggestedDays;
 
-        window.ptActiveRoutePins = routePins.slice(); window.ptActiveRoutePins = routePins.slice(); if (routePins.length >= 2) {
+        window.ptActiveRoutePins = Array.isArray(routePins) ? routePins.slice() : []; if (routePins.length >= 2) {
             // Fixed: Index  for origin pin
             var origin = routePins.lat + ',' + routePins.lng;
             var dest = routePins[routePins.length - 1].lat + ',' + routePins[routePins.length - 1].lng;
@@ -470,4 +470,4 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 <?php include 'footer.php'; ?>
 </body>
 </html>
-<script src="live_route_modal.js?v=25"></script>
+<script src="live_route_modal.js?v=26"></script>
