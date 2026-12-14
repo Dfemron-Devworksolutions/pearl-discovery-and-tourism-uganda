@@ -403,8 +403,26 @@ window.renderRouteSummaryAndTable = function (data) {
             : `&#128665; <strong>${formatDurationHrs(leg.carHrs)}</strong><br>&#128690; ${formatDurationHrs(leg.cycleHrs)}<br>&#128694; ${formatDurationHrs(leg.footHrs)}`;
     legsHtml += `<tr style="border-bottom:1px solid #1c2e27;"><td style="padding:6px 5px;"><strong>${leg.index}.</strong> ${leg.fromName} &rarr; ${leg.toName}</td><td style="padding:6px 5px; color:#ffb703;">${leg.aerialKm.toFixed(1)} km</td><td style="padding:6px 5px; color:#00f59b;"><strong>${leg.roadKm.toFixed(1)} km</strong></td><td style="padding:6px 5px;">${timeCell}</td></tr>`;
   });
-  document.getElementById("routeLegsBreakdown").innerHTML =
-    legsHtml + "</table>";
+  let totalTimeCell =
+    modeFilter === "car"
+      ? `&#128665; <strong style="color:#38bdf8;">${formatDurationHrs(data.totalCarHrs)}</strong>`
+      : modeFilter === "cycle"
+        ? `&#128690; <strong style="color:#a78bfa;">${formatDurationHrs(data.totalCycleHrs)}</strong>`
+        : modeFilter === "foot"
+          ? `&#128694; <strong style="color:#f472b6;">${formatDurationHrs(data.totalFootHrs)}</strong>`
+          : `&#128665; <strong>${formatDurationHrs(data.totalCarHrs)}</strong><br>&#128690; ${formatDurationHrs(data.totalCycleHrs)}<br>&#128694; ${formatDurationHrs(data.totalFootHrs)}`;
+
+  legsHtml += `
+        <tr style="background:#13201b; border-top:2px solid #00f59b; font-weight:bold;">
+            <td style="padding:8px 5px; color:#00f59b;">TOTAL (${data.legs.length} Segments)</td>
+            <td style="padding:8px 5px; color:#ffb703;">${data.totalAerialKm.toFixed(1)} km</td>
+            <td style="padding:8px 5px; color:#00f59b;">${data.totalRoadKm.toFixed(1)} km</td>
+            <td style="padding:8px 5px; color:#f0fdf4;">${totalTimeCell}</td>
+        </tr>
+    </table>`;
+
+  document.getElementById("routeLegsBreakdown").innerHTML = legsHtml;
+
   const BOOKED_ROUTE_DESTINATIONS = {
     bwindi: {
       name: "Bwindi Impenetrable National Park (Buhoma)",
