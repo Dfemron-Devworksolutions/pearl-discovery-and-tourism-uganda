@@ -308,6 +308,18 @@ if (isset($_GET['alerts_api'])) {
         exit;
     }
 
+    if ($action === 'delete_selected' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $ids = array_filter(array_map('intval', $body['ids'] ?? []));
+        if (!empty($ids)) {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $pdo->prepare("DELETE FROM admin_alerts WHERE alert_id IN ($placeholders)");
+            $stmt->execute($ids);
+        }
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
     if ($action === 'delete' && isset($_GET['id'])) {
         $stmt = $pdo->prepare("DELETE FROM admin_alerts WHERE alert_id = ?");
         $stmt->execute([(int)$_GET['id']]);

@@ -475,7 +475,7 @@ document.addEventListener('click', function(e) {
 <?php include 'settings_widget.php'; ?>
 
 <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-<div id="leftSystemAlertsDock" style="position:fixed; left:14px; top:72px; width:395px; max-width:92vw; background:#0b1310; border:1px solid #00f59b; border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,0.7); z-index:9998; overflow:hidden;">
+<div id="leftSystemAlertsDock" style="position:fixed; left:16px; top:154px; width:370px; max-width:92vw; background:#0b1310; border:1px solid #00f59b; border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,0.7); z-index:9998; overflow:hidden;">
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:#13201b; border-bottom:1px solid #243b32;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#0b1310; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
@@ -485,12 +485,13 @@ document.addEventListener('click', function(e) {
                 <option value="read">Read</option>
                 <option value="mark">Mark (Selected)</option>
                 <option value="mark_all">Mark all (As Read)</option>
+                <option value="delete_selected">Delete (Selected)</option>
             </select>
             <strong style="color:#f0fdf4; font-size:12.5px;">&#128276; System Alerts</strong>
         </div>
         <button type="button" title="Minimize / Expand" onclick="const b=document.getElementById('adminAlertsListContainer'); b.style.display = b.style.display==='none' ? 'block' : 'none';" style="background:transparent; border:1px solid #243b32; color:#94a3b8; border-radius:5px; padding:2px 8px; cursor:pointer; font-size:12px;">&#8211;</button>
     </div>
-    <div id="adminAlertsListContainer" style="max-height:420px; overflow-y:auto; background:#0b1310;"></div>
+    <div id="adminAlertsListContainer" style="display:none; max-height:380px; overflow-y:auto; background:#0b1310;"></div>
 </div>
 
 <script>
@@ -568,6 +569,27 @@ async function handleAdminAlertMenu(selectEl) {
             return;
         }
         await fetch('alerts_helper.php?alerts_api=mark_selected', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: checkedIds })
+        });
+        selectEl.value = currentAlertFilter;
+        loadAdminAlerts(currentAlertFilter);
+        return;
+    }
+
+    if (val === 'delete_selected') {
+        const checkedIds = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value);
+        if (checkedIds.length === 0) {
+            alert('Please tick the checkbox beside at least one alert message to delete.');
+            selectEl.value = currentAlertFilter;
+            return;
+        }
+        if (!confirm('Permanently delete ' + checkedIds.length + ' selected alert(s)?')) {
+            selectEl.value = currentAlertFilter;
+            return;
+        }
+        await fetch('alerts_helper.php?alerts_api=delete_selected', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ids: checkedIds })
