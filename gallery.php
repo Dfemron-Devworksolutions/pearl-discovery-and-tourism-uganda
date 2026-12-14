@@ -149,7 +149,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photo'])) {
     }
 }
 
-// 2. Admin Delete Photo
+// 2. Admin Edit Photo (Caption, Package, or Replacement Picture)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_photo'])) {
+    if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
+        header("Location: login.php");
+        exit;
+    }
+
+    $photoId   = (int)$_POST['photo_id'];
+    $caption   = trim($_POST['edit_caption'] ?? '');
+    $packageId = !empty($_POST['edit_package_id']) ? (int)$_POST['edit_package_id'] : null;
+
+    $stmt = $pdo->prepare("SELECT image_path FROM gallery WHERE photo_id = ?");
+    $stmt->execute([$photoId]);
+    $existing = $stmt->fetch();
+
+    if ($existing) {
+        $newImagePath = $existing['image_path'];
+
+        if (isset($_FILES['edit_photo_file']) && $_FILES['edit_photo_file']['error'] === UPLOAD_ERR_OK) {
+            $allowedExt = ['jpg', 'jpeg', 'png', 'webp'];
+            $ext = strtolower(pathinfo($_FILES['edit_photo_file']['name'], PATHINFO_EXTENSION));
+
+            if (!in_array($ext, $allowedExt, true)) {
+                $feedback = "Error: Only JPG, PNG, and WEBP image files are allowed.";
+            } else {
+                if (!is_dir('uploads')) {
+                    mkdir('uploads', 0755, true);
+                }
+                $newFileName = 'safari_' . time() . '_' . rand(100, 999) . '.' . $ext;
+                $targetPath  = 'uploads/' . $newFileName;
+
+                if (move_uploaded_file($_FILES['edit_photo_file']['tmp_name'], $targetPath)) {
+                    if (!empty($existing['image_path']) && file_exists($existing['image_path'])) {
+                        @unlink($existing['image_path']);
+                    }
+                    $newImagePath = $targetPath;
+                } else {
+                    $feedback = "Error: Failed to upload replacement image.";
+                }
+            }
+        }
+
+        if (!str_starts_with($feedback, 'Error:')) {
+            $upd = $pdo->prepare("UPDATE gallery SET caption = ?, package_id = ?, image_path = ? WHERE photo_id = ?");
+            $upd->execute([$caption, $packageId, $newImagePath, $photoId]);
+            $feedback = "Success! Photo updated.";
+        }
+    }
+}
+
+// 3. Admin Delete Photo
 if (isset($_GET['delete_photo']) && isset($_SESSION['role']) && $_SESSION['role'] === 'admin') {
     $photoId = (int)$_GET['delete_photo'];
     $stmt = $pdo->prepare("SELECT image_path FROM gallery WHERE photo_id = ?");
@@ -189,6 +239,14 @@ if ($filterPkg > 0) {
     ");
 }
 $photos = $galStmt->fetchAll();
+
+// Fetch Admin Vault items if viewing an admin album
+$vaultItems = [];
+if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
+    $vStmt = $pdo->prepare("SELECT * FROM admin_media_vault WHERE album_key = ? ORDER BY created_at DESC");
+    $vStmt->execute([$activeAlbum]);
+    $vaultItems = $vStmt->fetchAll();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -198,218 +256,175 @@ $photos = $galStmt->fetchAll();
     <link rel="stylesheet" href="style.css">
     <style>
         .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; margin-top: 20px; }
-        .photo-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.06); }
-        .photo-card img { width: 100%; height: 200px; object-fit: cover; cursor: pointer; display: block; transition: transform 0.2s; }
-        .photo-card img:hover { transform: scale(1.03); }
-        .photo-info { padding: 12px; }
-        /* Lightbox Modal */
-        #lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; flex-direction: column; z-index: 1000; padding: 20px; }
-        #lightbox img { max-width: 90%; max-height: 80vh; border-radius: 6px; }
-        #lightbox p { color: #fff; margin-top: 12px; font-size: 16px; }
+        .photo-card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
+        .photo-card img, .photo-card video { width: 100%; height: 210px; object-fit: cover; cursor: pointer; display: block; }
+        .photo-info { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .photo-info strong { color: #111827; font-size: 15px; display: block; }
+        .card-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .btn-edit { background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .btn-edit:hover { background: #1d4ed8; }
+        .album-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+        .album-tab { padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; background: #e5e7eb; color: #1f2937; }
+        .album-tab.active { background: #1b4332; color: #fff; }
+        .admin-box { background: #ffffff; color: #111827; padding: 18px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+        .admin-box label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; color: #111827; }
+        .admin-box input[type="text"], .admin-box select, .admin-box textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        #lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        #lightbox img { max-width: 90%; max-height: 80vh; border-radius: 8px; }
+        #lightboxCaption { color: #fff; margin-top: 12px; font-size: 16px; }
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 10000; align-items: center; justify-content: center; padding: 16px; }
+        .modal-box { background: #ffffff; color: #111827; width: 100%; max-width: 440px; border-radius: 10px; padding: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .modal-header h3 { margin: 0; font-size: 18px; color: #111827; }
+        .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #6b7280; }
+        .modal-box label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; color: #111827; }
+        .modal-box input[type="text"], .modal-box select, .modal-box textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     </style>
 </head>
 <body>
-<?php include 'navbar.php'; ?>
-    <strong>Pearl Trails Uganda — Safari Gallery</strong>
-    <?php if ($isAdmin): ?>
-<div style="display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; padding:12px; background:#0b1310; border:1px solid #243b32; border-radius:10px;">
-    <a href="gallery.php?album=public" class="btn <?= $activeAlbum === 'public' ? '' : 'btn-edit' ?>">Public Safari Gallery</a>
-    <a href="gallery.php?album=equipment" class="btn <?= $activeAlbum === 'equipment' ? '' : 'btn-edit' ?>">&#128665; Company Equipment Gallery</a>
-    <a href="gallery.php?album=staff" class="btn <?= $activeAlbum === 'staff' ? '' : 'btn-edit' ?>">&#128101; Company Staff's Album</a>
-    <a href="gallery.php?album=clients" class="btn <?= $activeAlbum === 'clients' ? '' : 'btn-edit' ?>">&#129523; Client's Album</a>
-</div>
-<?php endif; ?>
+<?php if (file_exists('navbar.php')) include 'navbar.php'; ?>
 
-<?php if ($isAdmin && isset($adminAlbums[$activeAlbum])): ?>
-    <?php
-        $vaultStmt = $pdo->prepare("SELECT * FROM admin_media_vault WHERE album_key = ? ORDER BY updated_at DESC");
-        $vaultStmt->execute([$activeAlbum]);
-        $vaultItems = $vaultStmt->fetchAll();
-    ?>
-    <?php if ($vaultMsg !== ''): ?>
-        <div class="alert"><?= htmlspecialchars($vaultMsg) ?></div>
+<div class="container" style="max-width: 1180px; margin: 24px auto; padding: 0 16px;">
+    <h2>Safari & Product Gallery</h2>
+
+    <?php if (!empty($feedback)): ?>
+        <div style="padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; background: <?= str_starts_with($feedback, 'Error:') ? '#fee2e2' : '#dcfce7' ?>; color: <?= str_starts_with($feedback, 'Error:') ? '#991b1b' : '#166534' ?>;">
+            <?= htmlspecialchars($feedback) ?>
+        </div>
     <?php endif; ?>
 
-    <div class="card" style="border:1px solid #00f59b; margin-bottom:18px;">
-        <h3>&#128274; Admin Vault: <?= htmlspecialchars($adminAlbums[$activeAlbum]) ?> (Unlimited Photos &amp; Max 10s Videos)</h3>
-        <form method="POST" enctype="multipart/form-data" id="vaultUploadForm">
-            <input type="hidden" name="album_key" value="<?= htmlspecialchars($activeAlbum) ?>">
-            <label>Select Unlimited Images &amp; Videos (All formats accepted; videos max 10 seconds):</label>
-            <input type="file" name="vault_files[]" id="vaultFileInput" accept="image/*,video/*" multiple required>
-            <div id="vaultDurationInputs"></div>
-            <div id="vaultClientWarning" style="color:#ffb703; font-size:13px; margin:6px 0;"></div>
-            <input type="text" name="description" placeholder="Optional batch caption or notes...">
-            <button type="submit" name="vault_upload" id="vaultSubmitBtn">&#11014; Upload to <?= htmlspecialchars($adminAlbums[$activeAlbum]) ?></button>
-        </form>
-    </div>
+    <?php if (!empty($vaultMsg)): ?>
+        <div style="padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; background: #dcfce7; color: #166534;">
+            <?= htmlspecialchars($vaultMsg) ?>
+        </div>
+    <?php endif; ?>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px;">
-        <?php foreach ($vaultItems as $v): ?>
-        <div class="card" style="padding:12px;">
-            <?php if ($v['media_type'] === 'video'): ?>
-                <video src="<?= htmlspecialchars($v['file_path']) ?>" controls style="width:100%; height:190px; object-fit:cover; border-radius:6px; background:#000;"></video>
-            <?php else: ?>
-                <img src="<?= htmlspecialchars($v['file_path']) ?>" alt="<?= htmlspecialchars($v['title']) ?>" style="width:100%; height:190px; object-fit:cover; border-radius:6px;">
-            <?php endif; ?>
+    <?php if ($isAdmin): ?>
+        <div class="album-tabs">
+            <a href="gallery.php?album=public" class="album-tab <?= $activeAlbum === 'public' ? 'active' : '' ?>">Public Safari Gallery</a>
+            <?php foreach ($adminAlbums as $key => $label): ?>
+                <a href="gallery.php?album=<?= urlencode($key) ?>" class="album-tab <?= $activeAlbum === $key ? 'active' : '' ?>">
+                    <?= htmlspecialchars($label) ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 
-            <form method="POST" style="margin-top:8px;">
-                <input type="hidden" name="media_id" value="<?= (int)$v['media_id'] ?>">
-                <input type="hidden" name="return_album" value="<?= htmlspecialchars($activeAlbum) ?>">
-                <input type="text" name="edit_title" value="<?= htmlspecialchars($v['title']) ?>" style="margin:4px 0; padding:6px;">
-                <input type="text" name="edit_description" value="<?= htmlspecialchars($v['description'] ?? '') ?>" placeholder="Caption..." style="margin:4px 0; padding:6px;">
-                <div style="font-size:11.5px; color:#94a3b8; margin:6px 0;">
-                    Size: <strong><?= number_format($v['file_size_bytes'] / 1024, 1) ?> KB</strong>
-                    <?= $v['duration_seconds'] ? ' | Length: ' . $v['duration_seconds'] . 's' : '' ?><br>
-                    Up: <?= $v['upload_speed_kbps'] ?> KB/s | Down: <?= $v['download_speed_kbps'] ?> KB/s<br>
-                    Updated: <?= htmlspecialchars($v['updated_at']) ?>
-                </div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="submit" name="vault_edit" style="padding:5px 10px;">Save Edit</button>
-                    <a href="download_vault_media.php?id=<?= (int)$v['media_id'] ?>" class="btn btn-edit" style="padding:5px 10px;">Download</a>
-                    <a href="?album=<?= urlencode($activeAlbum) ?>&delete_vault_id=<?= (int)$v['media_id'] ?>" class="btn btn-danger" style="padding:5px 10px;" onclick="return confirm('Delete this item permanently?')">Delete</a>
-                </div>
+    <?php if ($isAdmin && isset($adminAlbums[$activeAlbum])): ?>
+        <!-- Private Admin Vault View -->
+        <div class="admin-box">
+            <h3 style="margin-top:0;">Upload to <?= htmlspecialchars($adminAlbums[$activeAlbum]) ?></h3>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="vault_upload" value="1">
+                <input type="hidden" name="album_key" value="<?= htmlspecialchars($activeAlbum) ?>">
+
+                <label>Select Photos or Videos (Videos max 10s):</label>
+                <input type="file" name="vault_files[]" multiple required accept="image/*,video/*">
+
+                <label>Description (Optional):</label>
+                <textarea name="description" rows="2" placeholder="Notes about these files..."></textarea>
+
+                <button type="submit" class="btn btn-primary" style="margin-top:12px;">Upload to Vault</button>
             </form>
         </div>
-        <?php endforeach; ?>
-    </div>
 
-    <script>
-    document.getElementById('vaultFileInput').addEventListener('change', async function () {
-        const files = Array.from(this.files || []);
-        const container = document.getElementById('vaultDurationInputs');
-        const warnEl = document.getElementById('vaultClientWarning');
-        const submitBtn = document.getElementById('vaultSubmitBtn');
-        container.innerHTML = '';
-        warnEl.textContent = '';
-        submitBtn.disabled = false;
-
-        let blockedVideos = [];
-        for (let i = 0; i < files.length; i++) {
-            const f = files[i];
-            const durInput = document.createElement('input');
-            durInput.type = 'hidden';
-            durInput.name = 'video_durations[' + i + ']';
-            durInput.value = '';
-            container.appendChild(durInput);
-
-            if (f.type.startsWith('video/')) {
-                const duration = await new Promise(resolve => {
-                    const vid = document.createElement('video');
-                    vid.preload = 'metadata';
-                    vid.onloadedmetadata = () => { URL.revokeObjectURL(vid.src); resolve(vid.duration); };
-                    vid.onerror = () => resolve(0);
-                    vid.src = URL.createObjectURL(f);
-                });
-                durInput.value = duration.toFixed(2);
-                if (duration > 10.0) {
-                    blockedVideos.push(f.name + ' (' + duration.toFixed(1) + 's)');
-                }
-            }
-        }
-
-        if (blockedVideos.length > 0) {
-            warnEl.textContent = 'Blocked (exceeds 10-second max video length): ' + blockedVideos.join(', ');
-            submitBtn.disabled = true;
-        }
-    });
-    </script>
-<?php else: ?>
-    <!-- Keep your existing Public Safari Gallery display inside this else block -->
-<?php endif; ?>
-
-    <nav>
-        <a href="index.php">Packages</a>
-        <a href="gallery.php">Gallery</a>
-        <a href="reviews.php">Feedback</a>
-        <?php if (isset($_SESSION['user_id'])): ?>
-            <?php if ($_SESSION['role'] === 'admin'): ?>
-                <a href="admin_dashboard.php">Records Manager</a>
-                <a href="manage_users.php">Users</a>
-                <a href="reports.php">Reports</a>
+        <div class="gallery-grid">
+            <?php if (empty($vaultItems)): ?>
+                <p>No media items in this private album yet.</p>
             <?php else: ?>
-                <a href="my_bookings.php">My Bookings</a>
+                <?php foreach ($vaultItems as $item): ?>
+                    <div class="photo-card">
+                        <?php if ($item['media_type'] === 'video'): ?>
+                            <video src="<?= htmlspecialchars($item['file_path']) ?>" controls></video>
+                        <?php else: ?>
+                            <img src="<?= htmlspecialchars($item['file_path']) ?>" alt="<?= htmlspecialchars($item['title']) ?>" onclick="openLightbox(this.src, <?= htmlspecialchars(json_encode($item['title']), ENT_QUOTES, 'UTF-8') ?>)">
+                        <?php endif; ?>
+                        <div class="photo-info">
+                            <div>
+                                <strong><?= htmlspecialchars($item['title']) ?></strong>
+                                <?php if (!empty($item['description'])): ?>
+                                    <p style="margin:5px 0; font-size:13px; color:#4b5563;"><?= htmlspecialchars($item['description']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <div class="card-actions">
+                                <button type="button" class="btn-edit" onclick='openVaultEditModal(<?= (int)$item["media_id"] ?>, <?= json_encode($item["title"]) ?>, <?= json_encode($item["description"] ?? "") ?>)'>Edit</button>
+                                <a href="?album=<?= urlencode($activeAlbum) ?>&delete_vault_id=<?= (int)$item['media_id'] ?>" class="btn btn-danger" style="padding:6px 12px; font-size:12px; margin:0;" onclick="return confirm('Permanently delete this media item?')">Delete</a>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
             <?php endif; ?>
-            <a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['full_name']) ?>)</a>
-        <?php else: ?>
-            <a href="login.php">Login</a>
-            <a href="register.php">Register</a>
-        <?php endif; ?>
-    </nav>
+        </div>
 
+    <?php else: ?>
+        <!-- Public Gallery View -->
+        <?php if ($isAdmin): ?>
+            <div class="admin-box">
+                <h3 style="margin-top:0;">Upload New Safari Photo</h3>
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="upload_photo" value="1">
 
-<div class="container">
-    <h2>Uganda Safari & Tour Product Gallery</h2>
-    <p>Click any photograph to view full screen.</p>
+                    <label>Photo (JPG, PNG, WEBP)</label>
+                    <input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required>
 
-    <?php if ($feedback): ?>
-        <div class="alert <?= strpos($feedback, 'Error') === 0 ? 'error' : '' ?>"><?= htmlspecialchars($feedback) ?></div>
-    <?php endif; ?>
+                    <label>Caption</label>
+                    <input type="text" name="caption" placeholder="e.g. Mountain Gorilla at Bwindi NP" required>
 
-    <!-- Admin Upload Form -->
-    <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-        <div class="card" style="margin-bottom: 20px;">
-            <h3>Upload New Safari / Product Picture</h3>
-            <form method="POST" enctype="multipart/form-data" class="grid">
-                <div>
-                    <label>Select Image (JPG, PNG, WEBP)</label>
-                    <input type="file" name="photo" accept="image/*" required>
-                </div>
-                <div>
-                    <label>Photo Caption / Description</label>
-                    <input type="text" name="caption" placeholder="e.g., Silverback Gorilla in Bwindi Mist" required>
-                </div>
-                <div>
-                    <label>Link to Safari Package (Optional)</label>
+                    <label>Tour Package (Optional)</label>
                     <select name="package_id">
-                        <option value="">-- General Showcase --</option>
+                        <option value="">-- General Gallery --</option>
                         <?php foreach ($packages as $pkg): ?>
                             <option value="<?= (int)$pkg['package_id'] ?>"><?= htmlspecialchars($pkg['title']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                </div>
-                <div style="display:flex; align-items:flex-end;">
-                    <button type="submit" name="upload_photo">Upload Picture</button>
-                </div>
-            </form>
+
+                    <button type="submit" class="btn btn-primary" style="margin-top:12px;">Upload Photo</button>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <!-- Package Filter -->
+        <form method="GET" style="margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <label for="filterPackage" style="font-weight:600;">Filter by Package:</label>
+            <select name="package_id" id="filterPackage" onchange="this.form.submit()" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #d1d5db;">
+                <option value="0">All Safari Photos</option>
+                <?php foreach ($packages as $pkg): ?>
+                    <option value="<?= (int)$pkg['package_id'] ?>" <?= $filterPkg === (int)$pkg['package_id'] ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($pkg['title']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </form>
+
+        <div class="gallery-grid">
+            <?php if (empty($photos)): ?>
+                <p>No pictures uploaded yet. Log in as Admin to upload safari photos.</p>
+            <?php else: ?>
+                <?php foreach ($photos as $ph): ?>
+                    <div class="photo-card">
+                        <img src="<?= htmlspecialchars($ph['image_path']) ?>" alt="<?= htmlspecialchars($ph['caption']) ?>" onclick="openLightbox(this.src, <?= htmlspecialchars(json_encode($ph['caption']), ENT_QUOTES, 'UTF-8') ?>)">
+                        <div class="photo-info">
+                            <div>
+                                <strong><?= htmlspecialchars($ph['caption']) ?></strong>
+                                <?php if (!empty($ph['package_title'])): ?>
+                                    <p style="margin:5px 0; font-size:13px; color:#2d6a4f;">
+                                        Package: <?= htmlspecialchars($ph['package_title']) ?>
+                                    </p>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($isAdmin): ?>
+                                <div class="card-actions">
+                                    <button type="button" class="btn-edit" onclick='openEditPhotoModal(<?= (int)$ph["photo_id"] ?>, <?= json_encode($ph["caption"]) ?>, <?= json_encode($ph["package_id"] ?? "") ?>, <?= json_encode($ph["image_path"]) ?>)'>Edit</button>
+                                    <a href="?delete_photo=<?= (int)$ph['photo_id'] ?><?= $filterPkg > 0 ? '&package_id=' . $filterPkg : '' ?>" class="btn btn-danger" style="padding:6px 12px; font-size:12px; margin:0;" onclick="return confirm('Delete this photo?')">Delete</a>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
-
-    <!-- Filter by Package -->
-    <form method="GET" style="display:flex; gap:10px; align-items:center;">
-        <select name="package_id" style="max-width:320px; margin:0;">
-            <option value="0">All Safari Destinations & Products</option>
-            <?php foreach ($packages as $pkg): ?>
-                <option value="<?= (int)$pkg['package_id'] ?>" <?= $filterPkg === (int)$pkg['package_id'] ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($pkg['title']) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-        <button type="submit">Filter Gallery</button>
-    </form>
-
-    <!-- Gallery Grid -->
-    <div class="gallery-grid">
-        <?php if (empty($photos)): ?>
-            <p>No pictures uploaded yet. Log in as Admin to upload safari photos.</p>
-        <?php else: ?>
-            <?php foreach ($photos as $ph): ?>
-                <div class="photo-card">
-                    <img src="<?= htmlspecialchars($ph['image_path']) ?>" alt="<?= htmlspecialchars($ph['caption']) ?>" onclick="openLightbox(this.src, '<?= htmlspecialchars(addslashes($ph['caption'])) ?>')">
-                    <div class="photo-info">
-                        <strong><?= htmlspecialchars($ph['caption']) ?></strong>
-                        <?php if (!empty($ph['package_title'])): ?>
-                            <p style="margin:5px 0; font-size:13px; color:#2d6a4f;">
-                                Package: <?= htmlspecialchars($ph['package_title']) ?>
-                            </p>
-                        <?php endif; ?>
-                        <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-                            <a href="?delete_photo=<?= (int)$ph['photo_id'] ?>" class="btn btn-danger" style="padding:5px 10px; font-size:12px; margin-top:6px;" onclick="return confirm('Delete this photo?')">Delete</a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </div>
 </div>
 
 <!-- Lightbox Fullscreen Viewer -->
@@ -418,12 +433,102 @@ $photos = $galStmt->fetchAll();
     <p id="lightboxCaption"></p>
 </div>
 
+<?php if ($isAdmin): ?>
+<!-- Edit Safari Photo Modal -->
+<div id="editPhotoModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Edit Safari Photo</h3>
+            <button type="button" class="modal-close" onclick="closeEditPhotoModal()">&times;</button>
+        </div>
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="edit_photo" value="1">
+            <input type="hidden" name="photo_id" id="modalPhotoId">
+
+            <div style="text-align:center; margin-bottom:10px;">
+                <img id="modalCurrentPreview" src="" alt="Preview" style="max-height:130px; border-radius:6px; border:1px solid #e5e7eb;">
+            </div>
+
+            <label for="modalCaption">Caption</label>
+            <input type="text" name="edit_caption" id="modalCaption" required>
+
+            <label for="modalPackageId">Tour Package (Optional)</label>
+            <select name="edit_package_id" id="modalPackageId">
+                <option value="">-- General Gallery --</option>
+                <?php foreach ($packages as $pkg): ?>
+                    <option value="<?= (int)$pkg['package_id'] ?>"><?= htmlspecialchars($pkg['title']) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <label for="modalPhotoFile">Replace Picture (Leave empty to keep current)</label>
+            <input type="file" name="edit_photo_file" id="modalPhotoFile" accept=".jpg,.jpeg,.png,.webp">
+
+            <div class="modal-footer">
+                <button type="button" onclick="closeEditPhotoModal()" style="padding:8px 14px; border:1px solid #d1d5db; background:#f9fafb; border-radius:6px; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 16px; border:none; background:#16a34a; color:#fff; font-weight:600; border-radius:6px; cursor:pointer;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Vault Media Modal -->
+<div id="editVaultModal" class="modal-backdrop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Edit Vault Media</h3>
+            <button type="button" class="modal-close" onclick="closeVaultEditModal()">&times;</button>
+        </div>
+        <form method="POST">
+            <input type="hidden" name="vault_edit" value="1">
+            <input type="hidden" name="media_id" id="vaultModalMediaId">
+            <input type="hidden" name="return_album" value="<?= htmlspecialchars($activeAlbum) ?>">
+
+            <label for="vaultModalTitle">Title</label>
+            <input type="text" name="edit_title" id="vaultModalTitle" required>
+
+            <label for="vaultModalDesc">Description</label>
+            <textarea name="edit_description" id="vaultModalDesc" rows="3"></textarea>
+
+            <div class="modal-footer">
+                <button type="button" onclick="closeVaultEditModal()" style="padding:8px 14px; border:1px solid #d1d5db; background:#f9fafb; border-radius:6px; cursor:pointer;">Cancel</button>
+                <button type="submit" style="padding:8px 16px; border:none; background:#16a34a; color:#fff; font-weight:600; border-radius:6px; cursor:pointer;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+
 <script>
 function openLightbox(src, caption) {
     document.getElementById('lightboxImg').src = src;
     document.getElementById('lightboxCaption').textContent = caption;
     document.getElementById('lightbox').style.display = 'flex';
 }
+
+function openEditPhotoModal(photoId, caption, packageId, imagePath) {
+    document.getElementById('modalPhotoId').value = photoId;
+    document.getElementById('modalCaption').value = caption;
+    document.getElementById('modalPackageId').value = packageId ? String(packageId) : '';
+    document.getElementById('modalCurrentPreview').src = imagePath;
+    document.getElementById('modalPhotoFile').value = '';
+    document.getElementById('editPhotoModal').style.display = 'flex';
+}
+
+function closeEditPhotoModal() {
+    document.getElementById('editPhotoModal').style.display = 'none';
+}
+
+function openVaultEditModal(mediaId, title, desc) {
+    document.getElementById('vaultModalMediaId').value = mediaId;
+    document.getElementById('vaultModalTitle').value = title;
+    document.getElementById('vaultModalDesc').value = desc;
+    document.getElementById('editVaultModal').style.display = 'flex';
+}
+
+function closeVaultEditModal() {
+    document.getElementById('editVaultModal').style.display = 'none';
+}
 </script>
+<?php if (file_exists('footer.php')) include 'footer.php'; ?>
 </body>
 </html>
