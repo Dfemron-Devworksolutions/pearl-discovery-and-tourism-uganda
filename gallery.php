@@ -419,7 +419,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
         /* Admin Upload Panel (Tinted Forest/Cream instead of stark white) */
         .admin-box {
             background: linear-gradient(180deg, #faf7f0 0%, #f2ece0 100%);
-            color: #1f2937;
+            color: #3e4042;
             padding: 20px;
             border-radius: 12px;
             border: 1px solid #dcd2be;
@@ -472,7 +472,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 20, 0.92);
+            background: rgba(50, 56, 54, 0.92);
             z-index: 9999;
             flex-direction: column;
             align-items: center;
@@ -507,7 +507,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
 
         .modal-box {
             background: #fdfbf7;
-            color: #111827;
+            color: #2c313b;
             width: 100%;
             max-width: 440px;
             border-radius: 12px;
