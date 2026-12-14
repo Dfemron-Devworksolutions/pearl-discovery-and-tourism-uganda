@@ -385,5 +385,52 @@ if (typeof Chart !== 'undefined') {
 }
 </script>
 <?php include 'footer.php'; ?>
+<?php
+$vaultReportRows = $pdo->query("
+    SELECT
+        album_key,
+        COUNT(*) AS total_items,
+        SUM(CASE WHEN media_type = 'image' THEN 1 ELSE 0 END) AS total_photos,
+        SUM(CASE WHEN media_type = 'video' THEN 1 ELSE 0 END) AS total_videos,
+        COALESCE(SUM(file_size_bytes), 0) AS total_bytes,
+        COALESCE(AVG(upload_speed_kbps), 0) AS avg_up_kbps,
+        COALESCE(AVG(NULLIF(download_speed_kbps, 0)), 0) AS avg_down_kbps,
+        MAX(updated_at) AS last_updated
+    FROM admin_media_vault
+    GROUP BY album_key
+")->fetchAll(PDO::FETCH_UNIQUE);
+
+$albumLabels = [
+    'equipment' => 'Company Equipment Gallery',
+    'staff'     => "Company Staff's Album",
+    'clients'   => "Client's Album"
+];
+?>
+<div class="card" style="margin-top:20px;">
+    <h3>&#128190; Admin Media Storage Vaults: Space Consumed &amp; Transfer Speeds</h3>
+    <table>
+        <tr>
+            <th>Storage Location</th>
+            <th>Items (Photos / Videos)</th>
+            <th>Space Consumed</th>
+            <th>Avg Upload Speed</th>
+            <th>Avg Download Speed</th>
+            <th>Last Updated</th>
+        </tr>
+        <?php foreach ($albumLabels as $key => $label):
+            $r = $vaultReportRows[$key] ?? ['total_items'=>0, 'total_photos'=>0, 'total_videos'=>0, 'total_bytes'=>0, 'avg_up_kbps'=>0, 'avg_down_kbps'=>0, 'last_updated'=>'Never'];
+            $spaceMb = $r['total_bytes'] / (1024 * 1024);
+        ?>
+        <tr>
+            <td><strong><?= htmlspecialchars($label) ?></strong></td>
+            <td><?= (int)$r['total_items'] ?> (<?= (int)$r['total_photos'] ?> photos, <?= (int)$r['total_videos'] ?> videos)</td>
+            <td><strong><?= number_format($spaceMb, 2) ?> MB</strong> (<?= number_format($r['total_bytes'] / 1024, 1) ?> KB)</td>
+            <td><?= number_format((float)$r['avg_up_kbps'], 2) ?> KB/s</td>
+            <td><?= number_format((float)$r['avg_down_kbps'], 2) ?> KB/s</td>
+            <td><?= htmlspecialchars($r['last_updated'] ?: 'No uploads yet') ?></td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+</div>
 </body>
 </html>
