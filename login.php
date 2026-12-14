@@ -1,4 +1,3 @@
-```php
 <?php
 require_once 'db.php';
 require_once 'currency_helper.php';
