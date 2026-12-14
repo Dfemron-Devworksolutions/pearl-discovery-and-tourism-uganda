@@ -257,9 +257,9 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
         <button type="button" onclick="window.print()" style="min-width: 170px;">
             💾 Save / Print Voucher
         </button>
-       <a href="safari_map.php?booking_id=<?= (int)($booking['booking_id'] ?? $bookingId ?? 0) ?>&booked_dest=<?= urlencode($booking['destination'] ?? '') ?>" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
-    &#128506; View Confirmed Route Map
-</a>
+        <a href="safari_map.php?booking_id=<?= (int)($booking['booking_id'] ?? $bookingId ?? 0) ?>&open_confirmed=1" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
+        &#128506; View Confirmed Route
+        </a>
 
 
     </div>

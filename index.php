@@ -60,8 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_package'])) {
             $note = "Awaiting initial review";
         }
 
-        $ins = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status_reason) VALUES (?, ?, ?, ?, ?, ?)");
-        $ins->execute([$_SESSION['user_id'], $package_id, $travel_date, $num_guests, $total_cost_usd, $note]);
+        $savedRouteJson = $_SESSION['pending_saved_route'] ?? null;
+        $ins = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status_reason, saved_route_json) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $ins->execute([$_SESSION['user_id'], $package_id, $travel_date, $num_guests, $total_cost_usd, $note, $savedRouteJson]);
+        unset($_SESSION['pending_saved_route']);
 
         $newBookingId = (int)$pdo->lastInsertId();
         header("Location: payment_checkout.php?booking_id=" . $newBookingId);

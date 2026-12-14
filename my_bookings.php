@@ -107,8 +107,8 @@ $bookings = $stmt->fetchAll();
                             <a href="safari_map.php?booked_dest=<?= urlencode($b['destination'] ?? $b['package_title'] ?? '') ?>" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
                             &#128506; Live Route Map
                             </a>
-                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&booked_dest=<?= urlencode($b['destination'] ?? '') ?>" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
-                            &#128506; View Confirmed Route Map
+                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
+                            &#128506; View Confirmed Route
                             </a>
                             <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="text-align:center; padding:6px 10px;">
                             🎟️ E-Ticket / Voucher
