@@ -4,7 +4,7 @@ $isAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin'
 $activeAlbum = $_GET['album'] ?? 'public';
 
 $adminAlbums = [
-    'equipment' => "Company Equipment Gallery",
+    'equipment' => "Company Equipment Album",
     'staff'     => "Company Staff's Album",
     'clients'   => "Client's Album"
 ];
@@ -262,12 +262,14 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             min-height: 100vh;
         }
 
-        .container h2 {
-            color: #1b4332;
+                .container h2 {
+            color: #fdfbf7;
             font-size: 26px;
-            border-left: 5px solid #d97706;
+            font-weight: 700;
+            border-left: 5px solid #f59e0b;
             padding-left: 12px;
             margin-bottom: 18px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
         }
 
         /* Gallery Grid & Cards */
@@ -546,7 +548,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             font-weight: 600;
             font-size: 13px;
             margin: 10px 0 4px;
-            color: #1b4332;
+            color: #f3efe6;
         }
 
         .modal-box input[type="text"],
