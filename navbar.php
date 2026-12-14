@@ -248,18 +248,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
             </div>
 
             <!-- Right Controls on Same Line: USD Exchanger, Alerts & Settings -->
-             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#0b1310; border-bottom:1px solid #243b32;">
-    <strong style="color:#00f59b; font-size:13px;">&#128276; System Alerts</strong>
-    <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#13201b; color:#f0fdf4; border:1px solid #00f59b; border-radius:6px;">
-        <option value="all">View: All Alerts</option>
-        <option value="new">New (Last 1 Hr)</option>
-        <option value="unread">Unread</option>
-        <option value="read">Read</option>
-        <option value="mark">Mark (Selected)</option>
-        <option value="mark_all">Mark all (As Read)</option>
-    </select>
-</div>
-<div id="adminAlertsListContainer" style="max-height:380px; overflow-y:auto;"></div>
+             
 
             <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
                 <form method="GET" style="margin:0; display:inline-block;">
