@@ -254,32 +254,318 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
     <meta charset="UTF-8">
     <title>Safari & Product Gallery - Pearl Trails Uganda</title>
     <link rel="stylesheet" href="style.css">
-    <style>
-        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; margin-top: 20px; }
-        .photo-card { background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
-        .photo-card img, .photo-card video { width: 100%; height: 210px; object-fit: cover; cursor: pointer; display: block; }
-        .photo-info { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-        .photo-info strong { color: #111827; font-size: 15px; display: block; }
-        .card-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-        .btn-edit { background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
-        .btn-edit:hover { background: #1d4ed8; }
-        .album-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
-        .album-tab { padding: 8px 16px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; background: #e5e7eb; color: #1f2937; }
-        .album-tab.active { background: #1b4332; color: #fff; }
-        .admin-box { background: #ffffff; color: #111827; padding: 18px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
-        .admin-box label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; color: #111827; }
-        .admin-box input[type="text"], .admin-box select, .admin-box textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
-        #lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-        #lightbox img { max-width: 90%; max-height: 80vh; border-radius: 8px; }
-        #lightboxCaption { color: #fff; margin-top: 12px; font-size: 16px; }
-        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 10000; align-items: center; justify-content: center; padding: 16px; }
-        .modal-box { background: #ffffff; color: #111827; width: 100%; max-width: 440px; border-radius: 10px; padding: 22px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-        .modal-header h3 { margin: 0; font-size: 18px; color: #111827; }
-        .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #6b7280; }
-        .modal-box label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; color: #111827; }
-        .modal-box input[type="text"], .modal-box select, .modal-box textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; }
-        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+        <style>
+        /* Warm Safari Sand & Earth Backdrop instead of stark white */
+        body {
+            background: linear-gradient(180deg, #f3efe6 0%, #e7e1d3 100%);
+            color: #1f2937;
+            min-height: 100vh;
+        }
+
+        .container h2 {
+            color: #1b4332;
+            font-size: 26px;
+            border-left: 5px solid #d97706;
+            padding-left: 12px;
+            margin-bottom: 18px;
+        }
+
+        /* Gallery Grid & Cards */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 20px;
+            margin-top: 22px;
+        }
+
+        .photo-card {
+            background: #fdfbf7;
+            border: 1px solid #e2d9c8;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 6px 16px rgba(27, 67, 50, 0.08);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 26px rgba(27, 67, 50, 0.16);
+            border-color: #2d6a4f;
+        }
+
+        .photo-card img,
+        .photo-card video {
+            width: 100%;
+            height: 215px;
+            object-fit: cover;
+            cursor: pointer;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+
+        .photo-card:hover img {
+            transform: scale(1.04);
+        }
+
+        .photo-info {
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: linear-gradient(180deg, #fdfbf7 0%, #f6f1e7 100%);
+        }
+
+        .photo-info strong {
+            color: #1b4332;
+            font-size: 15.5px;
+            display: block;
+            line-height: 1.35;
+        }
+
+        /* Interactive Buttons with Smooth Hover Effects */
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn-edit,
+        .card-actions .btn-danger,
+        .admin-box button[type="submit"],
+        .modal-footer button {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, filter 0.18s ease;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+
+        .btn-edit:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37, 99, 235, 0.38);
+        }
+
+        .card-actions .btn-danger {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+            color: #fff !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 7px 14px !important;
+            font-size: 12.5px !important;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.25);
+        }
+
+        .card-actions .btn-danger:hover {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%) !important;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(220, 38, 38, 0.38);
+        }
+
+        .btn-edit:active,
+        .card-actions .btn-danger:active {
+            transform: translateY(0);
+        }
+
+        /* Album Tabs */
+        .album-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .album-tab {
+            padding: 9px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            background: #e5dec9;
+            color: #1b4332;
+            border: 1px solid #d5cbb2;
+            transition: all 0.2s ease;
+        }
+
+        .album-tab:hover {
+            background: #d8ceb4;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .album-tab.active {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+            color: #fff;
+            border-color: #1b4332;
+            box-shadow: 0 4px 12px rgba(27, 67, 50, 0.28);
+        }
+
+        /* Admin Upload Panel (Tinted Forest/Cream instead of stark white) */
+        .admin-box {
+            background: linear-gradient(180deg, #faf7f0 0%, #f2ece0 100%);
+            color: #1f2937;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #dcd2be;
+            border-top: 4px solid #2d6a4f;
+            margin-bottom: 22px;
+            box-shadow: 0 6px 16px rgba(27, 67, 50, 0.07);
+        }
+
+        .admin-box h3 {
+            color: #1b4332;
+        }
+
+        .admin-box label {
+            display: block;
+            font-weight: 600;
+            font-size: 13px;
+            margin: 10px 0 4px;
+            color: #1b4332;
+        }
+
+        .admin-box input[type="text"],
+        .admin-box select,
+        .admin-box textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid #cbd5c0;
+            background: #fffdf9;
+            border-radius: 6px;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .admin-box input[type="text"]:focus,
+        .admin-box select:focus,
+        .admin-box textarea:focus {
+            outline: none;
+            border-color: #2d6a4f;
+            box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.15);
+        }
+
+        .admin-box button[type="submit"]:hover,
+        .modal-footer button:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.06);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Lightbox & Modals */
+        #lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 20, 0.92);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        #lightbox img {
+            max-width: 90%;
+            max-height: 80vh;
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #lightboxCaption {
+            color: #f3efe6;
+            margin-top: 14px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 20, 0.72);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-box {
+            background: #fdfbf7;
+            color: #111827;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 12px;
+            border-top: 4px solid #2d6a4f;
+            padding: 22px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            color: #1b4332;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6b7280;
+            transition: color 0.18s ease, transform 0.18s ease;
+        }
+
+        .modal-close:hover {
+            color: #dc2626;
+            transform: scale(1.15);
+        }
+
+        .modal-box label {
+            display: block;
+            font-weight: 600;
+            font-size: 13px;
+            margin: 10px 0 4px;
+            color: #1b4332;
+        }
+
+        .modal-box input[type="text"],
+        .modal-box select,
+        .modal-box textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5c0;
+            background: #fff;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
     </style>
 </head>
 <body>
