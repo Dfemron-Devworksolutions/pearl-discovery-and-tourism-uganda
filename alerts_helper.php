@@ -282,20 +282,71 @@ if (isset($_GET['alerts_api'])) {
         exit;
     }
 
-    // B. Admin-Only Alert Feed & Mark-Read Endpoints
+        // B. Admin-Only Alert Feed, Filters & Message Actions
     if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
         echo json_encode(['unread_count' => 0, 'alerts' => []]);
         exit;
     }
 
-    if ($_GET['alerts_api'] === 'mark_read') {
+    $action = $_GET['alerts_api'];
+
+    if ($action === 'mark_all' || $action === 'mark_read') {
         $pdo->exec("UPDATE admin_alerts SET is_read = 1 WHERE is_read = 0");
         echo json_encode(['status' => 'ok']);
         exit;
     }
 
+    if ($action === 'mark_selected' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $ids = array_filter(array_map('intval', $body['ids'] ?? []));
+        if (!empty($ids)) {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $stmt = $pdo->prepare("UPDATE admin_alerts SET is_read = 1 WHERE alert_id IN ($placeholders)");
+            $stmt->execute($ids);
+        }
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
+    if ($action === 'delete' && isset($_GET['id'])) {
+        $stmt = $pdo->prepare("DELETE FROM admin_alerts WHERE alert_id = ?");
+        $stmt->execute([(int)$_GET['id']]);
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
+    if ($action === 'toggle_pin' && isset($_GET['id'])) {
+        $stmt = $pdo->prepare("UPDATE admin_alerts SET is_pinned = 1 - is_pinned WHERE alert_id = ?");
+        $stmt->execute([(int)$_GET['id']]);
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
+    if ($action === 'toggle_favorite' && isset($_GET['id'])) {
+        $stmt = $pdo->prepare("UPDATE admin_alerts SET is_favorite = 1 - is_favorite WHERE alert_id = ?");
+        $stmt->execute([(int)$_GET['id']]);
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
+    // Filter query: all | new | unread | read
+    $filter = $_GET['filter'] ?? 'all';
+    $whereSql = '';
+    if ($filter === 'new') {
+        $whereSql = "WHERE is_read = 0 AND created_at >= NOW() - INTERVAL 1 HOUR";
+    } elseif ($filter === 'unread') {
+        $whereSql = "WHERE is_read = 0";
+    } elseif ($filter === 'read') {
+        $whereSql = "WHERE is_read = 1";
+    }
+
     $unreadCount = (int)$pdo->query("SELECT COUNT(*) FROM admin_alerts WHERE is_read = 0")->fetchColumn();
-    $latestAlerts = $pdo->query("SELECT * FROM admin_alerts ORDER BY alert_id DESC LIMIT 20")->fetchAll();
+    $latestAlerts = $pdo->query("
+        SELECT * FROM admin_alerts
+        $whereSql
+        ORDER BY is_pinned DESC, is_favorite DESC, alert_id DESC
+        LIMIT 25
+    ")->fetchAll();
 
     echo json_encode([
         'unread_count' => $unreadCount,

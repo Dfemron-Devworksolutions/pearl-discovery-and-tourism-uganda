@@ -248,6 +248,19 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
             </div>
 
             <!-- Right Controls on Same Line: USD Exchanger, Alerts & Settings -->
+             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#0b1310; border-bottom:1px solid #243b32;">
+    <strong style="color:#00f59b; font-size:13px;">&#128276; System Alerts</strong>
+    <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#13201b; color:#f0fdf4; border:1px solid #00f59b; border-radius:6px;">
+        <option value="all">View: All Alerts</option>
+        <option value="new">New (Last 1 Hr)</option>
+        <option value="unread">Unread</option>
+        <option value="read">Read</option>
+        <option value="mark">Mark (Selected)</option>
+        <option value="mark_all">Mark all (As Read)</option>
+    </select>
+</div>
+<div id="adminAlertsListContainer" style="max-height:380px; overflow-y:auto;"></div>
+
             <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
                 <form method="GET" style="margin:0; display:inline-block;">
                     <?php foreach ($_GET as $k => $v): ?>
@@ -273,6 +286,97 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 <button type="button" id="openSettingsBtn" style="padding:6px 11px;">⚙️ Settings</button>
             </div>
         </div>
+<script>
+let currentAlertFilter = 'all';
+
+async function loadAdminAlerts(filter = currentAlertFilter) {
+    const listEl = document.getElementById('adminAlertsListContainer');
+    if (!listEl) return;
+
+    const resp = await fetch('alerts_helper.php?alerts_api=list&filter=' + encodeURIComponent(filter));
+    const data = await resp.json();
+
+    const badgeEl = document.querySelector('.alert-badge, #adminAlertBadge');
+    if (badgeEl) badgeEl.textContent = data.unread_count;
+
+    if (!data.alerts || data.alerts.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px; text-align:center; color:#94a3b8; font-size:12.5px;">No alerts found for this filter.</div>';
+        return;
+    }
+
+    listEl.innerHTML = data.alerts.map(a => {
+        const isPinned = Number(a.is_pinned) === 1;
+        const isFav    = Number(a.is_favorite) === 1;
+        const isUnread = Number(a.is_read) === 0;
+        const rowBg    = isPinned ? '#182b24' : (isUnread ? '#13201b' : '#0d1713');
+
+        return `
+        <div style="padding:9px 10px; border-bottom:1px solid #1e332b; background:${rowBg}; font-size:12px;">
+            <div style="display:flex; align-items:flex-start; gap:7px;">
+                <input type="checkbox" class="alert-select-cb" value="${a.alert_id}" style="margin-top:3px; width:auto;">
+                <div style="flex:1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                        <strong style="color:${isUnread ? '#00f59b' : '#cbd5e1'};">
+                            ${isPinned ? '&#128204; ' : ''}${isFav ? '&#11088; ' : ''}${a.title}
+                        </strong>
+                        <span style="color:#64748b; font-size:10.5px;">${a.created_at || ''}</span>
+                    </div>
+                    <div style="color:#e2f1ec; margin:3px 0 6px; line-height:1.4;">${a.message}</div>
+                    <div style="display:flex; gap:10px; font-size:11.5px;">
+                        <a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_pin', ${a.alert_id})" style="color:${isPinned ? '#ffb703' : '#94a3b8'}; text-decoration:none;">
+                            ${isPinned ? 'Unpin' : 'Pin'}
+                        </a>
+                        <a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_favorite', ${a.alert_id})" style="color:${isFav ? '#facc15' : '#94a3b8'}; text-decoration:none;">
+                            ${isFav ? 'Favorited' : 'Mark favorite'}
+                        </a>
+                        <a href="javascript:void(0)" onclick="runSingleAlertAction('delete', ${a.alert_id})" style="color:#f87171; text-decoration:none;">
+                            Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+async function handleAdminAlertMenu(selectEl) {
+    const val = selectEl.value;
+
+    if (val === 'mark_all') {
+        await fetch('alerts_helper.php?alerts_api=mark_all');
+        selectEl.value = currentAlertFilter;
+        loadAdminAlerts(currentAlertFilter);
+        return;
+    }
+
+    if (val === 'mark') {
+        const checkedIds = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value);
+        if (checkedIds.length === 0) {
+            alert('Please tick the checkbox beside at least one alert message first.');
+            selectEl.value = currentAlertFilter;
+            return;
+        }
+        await fetch('alerts_helper.php?alerts_api=mark_selected', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: checkedIds })
+        });
+        selectEl.value = currentAlertFilter;
+        loadAdminAlerts(currentAlertFilter);
+        return;
+    }
+
+    currentAlertFilter = val;
+    loadAdminAlerts(currentAlertFilter);
+}
+
+async function runSingleAlertAction(action, id) {
+    await fetch('alerts_helper.php?alerts_api=' + encodeURIComponent(action) + '&id=' + encodeURIComponent(id));
+    loadAdminAlerts(currentAlertFilter);
+}
+
+document.addEventListener('DOMContentLoaded', () => loadAdminAlerts('all'));
+</script>
 
         <!-- ROW 2 & 3 (Logged-In Only): Full End-to-End Uganda Geographical Banner + Full End-to-End Weather Ticker -->
         <?php if (isset($_SESSION['user_id'])): ?>
