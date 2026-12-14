@@ -475,7 +475,7 @@ document.addEventListener('click', function(e) {
 <?php include 'settings_widget.php'; ?>
 
 <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-<div id="leftSystemAlertsDock" style="position:fixed; left:16px; top:252px; width:340px; max-width:92vw; background:#0b1310; border:1px solid #00f59b; border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,0.7); z-index:9998; overflow:hidden;">
+<div id="leftSystemAlertsDock" style="position:fixed; left:16px; top:185px; width:340px; max-width:92vw; background:#0b1310; border:1px solid #00f59b; border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,0.7); z-index:9998; overflow:hidden;">
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:#13201b; border-bottom:1px solid #243b32;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#0b1310; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
