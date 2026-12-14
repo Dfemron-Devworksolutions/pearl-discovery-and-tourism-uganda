@@ -257,26 +257,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                             <input type="hidden" name="<?= htmlspecialchars($k) ?>" value="<?= htmlspecialchars($v) ?>">
                         <?php endif; ?>
                     <?php endforeach; ?>
-                    <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-<div id="leftSystemAlertsDock" style="position:relative; margin-right:auto; width:340px; max-width:100%; background:#0b1310; border:1px solid #00f59b; border-radius:8px; z-index:9998;">
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:#13201b; border-bottom:1px solid #243b32;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#0b1310; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
-                <option value="all">View: All Alerts</option>
-                <option value="new">New (Last 1 Hr)</option>
-                <option value="unread">Unread</option>
-                <option value="read">Read</option>
-                <option value="mark">Mark (Selected)</option>
-                <option value="mark_all">Mark all (As Read)</option>
-                <option value="delete_selected">Delete (Selected)</option>
-            </select>
-            <strong style="color:#f0fdf4; font-size:12.5px;">&#128276; System Alerts</strong>
-        </div>
-        <button type="button" title="Minimize / Expand" onclick="const b=document.getElementById('adminAlertsListContainer'); b.style.display = b.style.display==='none' ? 'block' : 'none';" style="background:transparent; border:1px solid #243b32; color:#94a3b8; border-radius:5px; padding:2px 8px; cursor:pointer; font-size:12px;">&#8211;</button>
-    </div>
-    <div id="adminAlertsListContainer" style="position:absolute; left:0; top:100%; width:390px; max-width:92vw; margin-top:6px; border:1px solid #00f59b; border-radius:8px; box-shadow:0 12px 28px rgba(0,0,0,0.8); display:none; max-height:380px; overflow-y:auto; background:#0b1310;"></div>
-</div>
-        <select name="set_currency" onchange="this.form.submit()" style="margin:0; padding:6px 10px; width:auto; border-color:var(--accent-neon); font-weight:bold;" title="Switch Currency">
+                    <select name="set_currency" onchange="this.form.submit()" style="margin:0; padding:6px 10px; width:auto; border-color:var(--accent-neon); font-weight:bold;" title="Switch Currency">
                         <?php foreach ($SUPPORTED_CURRENCIES as $code => $info): ?>
                             <option value="<?= $code ?>" <?= $activeCurrency === $code ? 'selected' : '' ?>>
                                 <?= $code ?> (<?= trim($info['symbol']) ?>)
@@ -493,7 +474,25 @@ document.addEventListener('click', function(e) {
 </script>
 <?php include 'settings_widget.php'; ?>
 
-
+<?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+<div id="leftSystemAlertsDock" style="position:fixed; left:16px; top:252px; width:340px; max-width:92vw; background:#0b1310; border:1px solid #00f59b; border-radius:8px; box-shadow:0 10px 28px rgba(0,0,0,0.7); z-index:9998; overflow:hidden;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; background:#13201b; border-bottom:1px solid #243b32;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <select id="adminAlertFilterMenu" onchange="handleAdminAlertMenu(this)" style="margin:0; padding:4px 8px; font-size:12px; background:#0b1310; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
+                <option value="all">View: All Alerts</option>
+                <option value="new">New (Last 1 Hr)</option>
+                <option value="unread">Unread</option>
+                <option value="read">Read</option>
+                <option value="mark">Mark (Selected)</option>
+                <option value="mark_all">Mark all (As Read)</option>
+                <option value="delete_selected">Delete (Selected)</option>
+            </select>
+            <strong style="color:#f0fdf4; font-size:12.5px;">&#128276; System Alerts</strong>
+        </div>
+        <button type="button" title="Minimize / Expand" onclick="const b=document.getElementById('adminAlertsListContainer'); b.style.display = b.style.display==='none' ? 'block' : 'none';" style="background:transparent; border:1px solid #243b32; color:#94a3b8; border-radius:5px; padding:2px 8px; cursor:pointer; font-size:12px;">&#8211;</button>
+    </div>
+    <div id="adminAlertsListContainer" style="display:none; max-height:380px; overflow-y:auto; background:#0b1310;"></div>
+</div>
 
 <script>
 let currentAlertFilter = 'all';
