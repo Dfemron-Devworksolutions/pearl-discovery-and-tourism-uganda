@@ -1,7 +1,11 @@
+```php
 <?php
 require_once 'db.php';
 require_once 'currency_helper.php';
 require_once 'otp_helper.php';
+require_once 'user_profile_helper.php';
+
+ensureUserProfileColumns($pdo);
 
 $error = '';
 
@@ -10,25 +14,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password   = $_POST['password'] ?? '';
 
     if ($identifier === '' || $password === '') {
-        $error = "Please enter your Email or Mobile Phone Number and Password.";
+        $error = "Please enter your Username, Email, or Mobile Phone Number and Password.";
     } else {
+        $cleanUser       = strtolower(ltrim($identifier, '@'));
         $normalizedPhone = normalizeUgandaPhone($identifier);
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? OR phone = ? OR phone = ? LIMIT 1");
-        $stmt->execute([strtolower($identifier), $identifier, $normalizedPhone]);
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? OR email = ? OR phone = ? OR phone = ? LIMIT 1");
+        $stmt->execute([$cleanUser, strtolower($identifier), $identifier, $normalizedPhone]);
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
             if (($user['account_status'] ?? 'Active') !== 'Active') {
                 $error = "Your account is currently suspended. Contact Pearl Trails support.";
             } else {
-                $_SESSION['user_id'] = $user['user_id'];
-                $_SESSION['full_name'] = $user['full_name'];
-                $_SESSION['role'] = $user['role'];
+                $_SESSION['user_id']       = $user['user_id'];
+                $_SESSION['full_name']     = $user['full_name'];
+                $_SESSION['username']      = $user['username'] ?? $cleanUser;
+                $_SESSION['profile_photo'] = $user['profile_photo'] ?? null;
+                $_SESSION['role']          = $user['role'];
                 header("Location: " . ($user['role'] === 'admin' ? 'admin_dashboard.php' : 'index.php'));
                 exit;
             }
         } else {
-            $error = "Invalid Email/Phone or Password.";
+            $error = "Invalid Username/Email/Phone or Password.";
         }
     }
 }
@@ -47,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="container" style="max-width:460px;">
     <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
         <h2 style="margin-top:0;">🔐 Member &amp; Tourist Login</h2>
-        <p style="color:var(--text-muted);">Sign in using your registered <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
+        <p style="color:var(--text-muted);">Sign in using your registered <strong>Username</strong>, <strong>Email Address</strong>, or <strong>Mobile Phone Number</strong>.</p>
 
         <?php if (!empty($_GET['reset'])): ?>
             <div style="background:rgba(0,245,155,0.12); border-left:4px solid #00f59b; color:#00f59b; padding:10px; border-radius:6px; margin-bottom:14px;">
@@ -62,8 +69,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form method="POST">
-            <label>Email Address or Mobile Phone Number *</label>
-            <input type="text" name="identifier" placeholder="e.g., name@gmail.com or 0772845910" required>
+            <label>Username, Email Address, or Mobile Phone *</label>
+            <input type="text" name="identifier" placeholder="e.g., akello_grace, name@gmail.com, or 0772845910" required>
 
             <label>Password *</label>
             <input type="password" name="password" placeholder="Enter your password" required>

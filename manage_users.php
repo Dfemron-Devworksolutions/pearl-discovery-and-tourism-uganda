@@ -1,7 +1,9 @@
-<?php
+﻿<?php
 ob_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 require 'db.php';
+require_once 'user_profile_helper.php';
+ensureUserProfileColumns($pdo);
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
@@ -50,11 +52,11 @@ $searchUser = trim($_GET['search_user'] ?? '');
 if ($searchUser !== '') {
     $stmt = $pdo->prepare("
         SELECT * FROM users 
-        WHERE full_name LIKE ? OR email LIKE ? OR phone LIKE ? OR id_number LIKE ? OR nationality LIKE ?
+        WHERE full_name LIKE ? OR username LIKE ? OR email LIKE ? OR phone LIKE ? OR id_number LIKE ? OR nationality LIKE ?
         ORDER BY user_id ASC
     ");
     $like = "%$searchUser%";
-    $stmt->execute([$like, $like, $like, $like, $like]);
+    $stmt->execute([$like, $like, $like, $like, $like, $like]);
     $users = $stmt->fetchAll();
 } else {
     $users = $pdo->query("SELECT * FROM users ORDER BY user_id ASC")->fetchAll();
@@ -111,7 +113,13 @@ if ($searchUser !== '') {
             ?>
             <tr>
                 <td>
-                    <strong>#<?= (int)$u['user_id'] ?> &mdash; <?= htmlspecialchars($u['full_name'] ?? '') ?></strong>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <?= renderUserAvatarHtml($u['profile_photo'] ?? null, $u['full_name'] ?? 'User', 42) ?>
+                        <div>
+                            <strong>#<?= (int)$u['user_id'] ?> &mdash; <?= htmlspecialchars($u['full_name'] ?? '') ?></strong>
+                            <div style="color:var(--accent-neon); font-size:12.5px; font-weight:700;">@<?= htmlspecialchars($u['username'] ?? 'user' . $u['user_id']) ?></div>
+                        </div>
+                    </div>
                     <span class="detail-label">DOB: <?= htmlspecialchars($u['dob'] ?? 'Not Provided') ?></span>
                     <span class="detail-label">
                         Gender: <?= htmlspecialchars($u['gender'] ?? 'N/A') ?>

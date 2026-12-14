@@ -2,6 +2,9 @@
 require_once 'db.php';
 require_once 'currency_helper.php';
 require_once 'otp_helper.php';
+require_once 'user_profile_helper.php';
+
+ensureUserProfileColumns($pdo);
 
 $error = '';
 $success = '';
@@ -13,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
     $uid = (int)($_POST['user_id'] ?? $pendingUserId);
     $enteredCode = trim($_POST['otp_code'] ?? '');
 
-    $stmt = $pdo->prepare("SELECT user_id, full_name, role, otp_code, otp_expires FROM users WHERE user_id = ?");
+    $stmt = $pdo->prepare("SELECT user_id, full_name, username, profile_photo, role, otp_code, otp_expires FROM users WHERE user_id = ?");
     $stmt->execute([$uid]);
     $u = $stmt->fetch();
 
@@ -27,9 +30,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
     } else {
         $pdo->prepare("UPDATE users SET is_verified = 1, otp_code = NULL, otp_expires = NULL WHERE user_id = ?")->execute([$uid]);
         unset($_SESSION['pending_verify_user_id'], $_SESSION['otp_notice']);
-        $_SESSION['user_id'] = $u['user_id'];
-        $_SESSION['full_name'] = $u['full_name'];
-        $_SESSION['role'] = $u['role'];
+        $_SESSION['user_id']       = $u['user_id'];
+        $_SESSION['full_name']     = $u['full_name'];
+        $_SESSION['username']      = $u['username'];
+        $_SESSION['profile_photo'] = $u['profile_photo'];
+        $_SESSION['role']          = $u['role'];
         header("Location: index.php?registered=1");
         exit;
     }
@@ -38,6 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
 // Step A: Submit Registration Form
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
     $fullName      = trim($_POST['full_name'] ?? '');
+    $rawUsername   = trim($_POST['username'] ?? '');
+    $username      = strtolower(ltrim($rawUsername, '@'));
     $dob           = trim($_POST['dob'] ?? '');
     $nationality   = trim($_POST['nationality'] ?? 'Ugandan');
     $idNumber      = trim($_POST['id_number'] ?? '');
@@ -52,8 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
     $email = ($rawEmail !== '') ? strtolower($rawEmail) : null;
     $phone = ($rawPhone !== '') ? $rawPhone : null;
 
-    if ($fullName === '' || $password === '') {
-        $error = "Full Name and Password are required.";
+    if ($fullName === '' || $username === '' || $password === '') {
+        $error = "Full Name, Username, and Password are required.";
+    } elseif (!preg_match('/^[a-z0-9_]{3,30}$/', $username)) {
+        $error = "Username must be 3–30 characters using only letters, numbers, or underscores.";
     } elseif ($regChoice === 'email' && !$email) {
         $error = "Please enter a valid Email Address to register with Email.";
     } elseif ($regChoice === 'phone' && !$phone) {
@@ -67,15 +76,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
     } elseif ($password !== $confirmPass) {
         $error = "Passwords do not match.";
     } else {
-        // Check duplicate Email only when Email is provided
-        if ($email) {
+        $chkUser = $pdo->prepare("SELECT user_id FROM users WHERE username = ?");
+        $chkUser->execute([$username]);
+        if ($chkUser->fetch()) {
+            $error = "Username @$username is already taken. Please choose another.";
+        }
+
+        if (!$error && $email) {
             $chkEmail = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
             $chkEmail->execute([$email]);
             if ($chkEmail->fetch()) {
                 $error = "This email address is already registered. Please log in or reset your password.";
             }
         }
-        // Check duplicate Phone only when Phone is provided
         if (!$error && $phone) {
             $chkPhone = $pdo->prepare("SELECT user_id FROM users WHERE phone = ?");
             $chkPhone->execute([$phone]);
@@ -89,9 +102,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
             $otpExpires = date('Y-m-d H:i:s', strtotime('+15 minutes'));
             $hash = password_hash($password, PASSWORD_DEFAULT);
 
-            $ins = $pdo->prepare("INSERT INTO users (full_name, email, phone, dob, nationality, id_number, gender, marital_status, password_hash, role, otp_code, otp_expires, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'tourist', ?, ?, 0)");
+            $ins = $pdo->prepare("INSERT INTO users (full_name, username, email, phone, dob, nationality, id_number, gender, marital_status, password_hash, role, otp_code, otp_expires, is_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'tourist', ?, ?, 0)");
             $ins->execute([
                 $fullName,
+                $username,
                 $email,
                 $phone,
                 $dob !== '' ? $dob : null,
@@ -105,14 +119,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
             ]);
 
             $newUserId = (int)$pdo->lastInsertId();
+
+            if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] === UPLOAD_ERR_OK) {
+                $uploadErr = null;
+                $savedPhoto = uploadUserAvatar($_FILES['profile_photo'], $newUserId, $uploadErr);
+                if ($savedPhoto) {
+                    $pdo->prepare("UPDATE users SET profile_photo = ? WHERE user_id = ?")->execute([$savedPhoto, $newUserId]);
+                }
+            }
+
             $target = ($regChoice === 'phone' && $phone) ? $phone : $email;
             $channel = ($regChoice === 'phone' && $phone) ? 'phone' : 'email';
             $dispatch = sendVerificationCode($channel, $target, $otpCode, 'Account Confirmation');
 
             $_SESSION['pending_verify_user_id'] = $newUserId;
             $_SESSION['otp_notice'] = $dispatch['notice'];
-            $pendingUserId = $newUserId;
-            $step = 'verify';
+            header("Location: register.php?step=verify");
+            exit;
         }
     }
 }
@@ -131,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 <div class="container" style="max-width:760px;">
     <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
         <h2 style="margin-top:0;">Tourist &amp; Client Registration</h2>
-        <p style="color:var(--text-muted);">Register using your existing <strong>Email Address</strong> or <strong>Mobile Phone Number</strong> to book safaris and manage itineraries.</p>
+        <p style="color:var(--text-muted);">Create your account with a unique <strong>Username</strong>, <strong>Profile Picture</strong>, and your <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
 
         <?php if ($error): ?>
             <div style="background:rgba(255,77,77,0.15); border-left:4px solid #ff4d4d; color:#ff8080; padding:12px; border-radius:6px; margin-bottom:16px;">
@@ -150,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                 <button type="submit" name="verify_otp" class="btn" style="width:100%; margin-top:12px;">✅ Confirm &amp; Activate Account</button>
             </form>
         <?php else: ?>
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <div style="background:#0b1310; border:1px solid var(--border-color); padding:12px; border-radius:8px; margin-bottom:16px;">
                     <label style="display:block; margin-bottom:8px; color:#ffb703;"><strong>Choose Registration &amp; Verification Method *</strong></label>
                     <label style="margin-right:18px; cursor:pointer;">
@@ -165,6 +188,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                     <div>
                         <label>Full Names *</label>
                         <input type="text" name="full_name" placeholder="e.g., Akello Grace" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
+                    </div>
+                    <div>
+                        <label>Username * (letters, numbers, _)</label>
+                        <input type="text" name="username" placeholder="e.g., akello_grace" required value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
+                    </div>
+                    <div>
+                    <div>
+                        <label>Profile Picture / Photo (JPG, PNG, WEBP)</label>
+                        <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp">
                     </div>
                     <div>
                         <label>Date of Birth</label>
@@ -182,19 +214,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                         <label>Gender</label>
                         <select name="gender">
                             <option value="">-- Select Gender --</option>
-                            <option value="Female">Female</option>
-                            <option value="Male">Male</option>
+                            <option value="Female" <?= (($_POST['gender'] ?? '') === 'Female') ? 'selected' : '' ?>>Female</option>
+                            <option value="Male" <?= (($_POST['gender'] ?? '') === 'Male') ? 'selected' : '' ?>>Male</option>
                         </select>
                     </div>
                     <div>
                         <label>Marital Status (Optional)</label>
                         <select name="marital_status">
                             <option value="">-- Optional --</option>
-                            <option value="Single">Single</option>
-                            <option value="Married">Married</option>
+                            <option value="Single" <?= (($_POST['marital_status'] ?? '') === 'Single') ? 'selected' : '' ?>>Single</option>
+                            <option value="Married" <?= (($_POST['marital_status'] ?? '') === 'Married') ? 'selected' : '' ?>>Married</option>
                         </select>
                     </div>
-                                     <div>
+                    <div>
                         <label id="emailLabel">Email Address *</label>
                         <input type="email" id="emailInput" name="email" placeholder="e.g., name@gmail.com" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
                     </div>

@@ -1,5 +1,9 @@
-<?php
+﻿<?php
 require_once 'currency_helper.php';
+require_once 'user_profile_helper.php';
+if (isset($pdo) && $pdo instanceof PDO) {
+    ensureUserProfileColumns($pdo);
+}
 if (file_exists(__DIR__ . '/weather_geo_helper.php')) {
     require_once __DIR__ . '/weather_geo_helper.php';
 }
@@ -240,7 +244,11 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                     <?php else: ?>
                         <a href="my_bookings.php" class="<?= $currentPage === 'my_bookings.php' ? 'active' : '' ?>">My Bookings</a>
                     <?php endif; ?>
-                    <a href="logout.php">Logout (<?= htmlspecialchars($_SESSION['full_name']) ?>)</a>
+                    <a href="profile.php" class="<?= $currentPage === 'profile.php' ? 'active' : '' ?>" style="display:inline-flex; align-items:center; gap:7px; padding:4px 10px; border-color:var(--accent-neon);" title="Edit Profile Photo & Username">
+                        <?= renderUserAvatarHtml($_SESSION['profile_photo'] ?? null, $_SESSION['full_name'] ?? 'User', 26) ?>
+                        <span>@<?= htmlspecialchars($_SESSION['username'] ?? $_SESSION['full_name']) ?></span>
+                    </a>
+                    <a href="logout.php">Logout</a>
                 <?php else: ?>
                     <a href="login.php" class="<?= $currentPage === 'login.php' ? 'active' : '' ?>">Login</a>
                     <a href="register.php" class="<?= $currentPage === 'register.php' ? 'active' : '' ?>">Register</a>
