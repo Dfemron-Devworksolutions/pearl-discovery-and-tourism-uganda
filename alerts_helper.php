@@ -1,19 +1,40 @@
 <?php
-// Reusable Function: Trigger a Real-Time Admin Alert
-function triggerAdminAlert(PDO $pdo, string $type, string $severity, string $title, string $message, string $channel = 'Web App'): void {
+// 1. Reusable Function: Trigger a Real-Time Admin Alert
+function triggerAdminAlert(
+    PDO $pdo,
+    string $type,
+    string $severity,
+    string $title,
+    string $message,
+    string $channel = 'Web App',
+    ?float $lat = null,
+    ?float $lng = null,
+    ?float $alt = null,
+    string $medium = 'Ground',
+    ?int $rttMs = null
+): void {
     try {
-        $stmt = $pdo->prepare("INSERT INTO admin_alerts (alert_type, severity, title, message, source_channel) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([$type, $severity, $title, $message, $channel]);
+        $stmt = $pdo->prepare("
+            INSERT INTO admin_alerts
+            (alert_type, severity, title, message, source_channel, latitude, longitude, altitude_m, terrain_medium, network_rtt_ms, is_read)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+        ");
+        $stmt->execute([$type, $severity, $title, $message, $channel, $lat, $lng, $alt, $medium, $rttMs]);
     } catch (PDOException $e) {
-        // Fail silently so user flow is never interrupted
+        // Fallback if optional telemetry columns are not yet present
+        try {
+            $fallback = $pdo->prepare("INSERT INTO admin_alerts (alert_type, severity, title, message, is_read) VALUES (?, ?, ?, ?, 0)");
+            $fallback->execute([$type, $severity, $title, "[$channel] $message"]);
+        } catch (PDOException $ignored) {}
     }
 }
 
-// Automated Violent & Abusive Language Scanner
+// 2. Automated Violent & Abusive Language Scanner
 function checkAndAlertAbusiveLanguage(PDO $pdo, string $text, string $contextLabel = 'User Input', ?int $userId = null): bool {
     $badPatterns = [
         'kill', 'murder', 'bomb', 'attack', 'shoot', 'terror', 'threat', 'stab',
-        'idiot', 'stupid', 'bastard', 'fuck', 'shit', 'bitch', 'hater', 'motherfuck', 'asshole', 'scam', 'fraud', 'thief'
+        'idiot', 'stupid', 'bastard', 'fuck', 'shit', 'bitch', 'hater', 'motherfuck',
+        'asshole', 'scam', 'fraud', 'thief'
     ];
 
     $lowerText = strtolower($text);
@@ -39,23 +60,229 @@ function checkAndAlertAbusiveLanguage(PDO $pdo, string $text, string $contextLab
             $contextLabel
         );
 
-        // Automatically flag registered user account for Admin review
         if ($userId) {
-            $flagStmt = $pdo->prepare("UPDATE users SET account_status = 'Flagged', flag_reason = ? WHERE user_id = ? AND role != 'admin'");
-            $flagStmt->execute(["Auto-flagged for abusive language ($flaggedList) in $contextLabel", $userId]);
+            try {
+                $flagStmt = $pdo->prepare("UPDATE users SET account_status = 'Flagged', flag_reason = ? WHERE user_id = ? AND role != 'admin'");
+                $flagStmt->execute(["Auto-flagged for abusive language ($flaggedList) in $contextLabel", $userId]);
+            } catch (PDOException $e) {}
         }
         return true;
     }
     return false;
 }
 
-// AJAX Live Polling Endpoint for Logged-In Admins
+// 3. Classify User Geographic Medium (Ground, Air, or Water)
+function classifyUgandaTerrainMedium(float $lat, float $lng, ?float $altMeters = null, ?float $speedMps = null): string {
+    // Air detection: altitude above 2,600m (above Uganda's main plateau) or aircraft speed (> 42 m/s ~ 150 km/h)
+    if (($altMeters !== null && $altMeters > 2600) || ($speedMps !== null && $speedMps > 42)) {
+        return 'Air';
+    }
+
+    // Major Uganda Water Bodies bounding boxes (Lake Victoria, Lake Albert, Lake Edward, Lake George, Lake Kyoga, Lake Bunyonyi, Kazinga Channel)
+    $waterZones = [
+        ['name' => 'Lake Victoria',   'minLat' => -1.00, 'maxLat' => 0.45,  'minLng' => 31.65, 'maxLng' => 34.00],
+        ['name' => 'Lake Albert',     'minLat' => 1.05,  'maxLat' => 2.30,  'minLng' => 30.35, 'maxLng' => 31.45],
+        ['name' => 'Lake Edward',     'minLat' => -0.65, 'maxLat' => -0.10, 'minLng' => 29.35, 'maxLng' => 29.85],
+        ['name' => 'Lake George',     'minLat' => -0.10, 'maxLat' => 0.15,  'minLng' => 30.00, 'maxLng' => 30.25],
+        ['name' => 'Lake Kyoga',      'minLat' => 1.25,  'maxLat' => 1.75,  'minLng' => 32.35, 'maxLng' => 33.45],
+        ['name' => 'Lake Bunyonyi',   'minLat' => -1.35, 'maxLat' => -1.22, 'minLng' => 29.88, 'maxLng' => 29.96]
+    ];
+
+    foreach ($waterZones as $z) {
+        if ($lat >= $z['minLat'] && $lat <= $z['maxLat'] && $lng >= $z['minLng'] && $lng <= $z['maxLng']) {
+            // Exclude Kampala/Entebbe mainland north shore strip
+            if ($z['name'] === 'Lake Victoria' && $lat > 0.08 && $lng < 32.65) {
+                continue;
+            }
+            return 'Water (' . $z['name'] . ')';
+        }
+    }
+
+    return 'Ground';
+}
+
+// 4. Automated Attempted Hacking & Intrusion Scanner (Runs on every request)
+if (isset($pdo) && $pdo instanceof PDO && PHP_SAPI !== 'cli') {
+    $rawPayload = urldecode(($_SERVER['REQUEST_URI'] ?? '') . ' ' . json_encode($_GET) . ' ' . json_encode($_POST));
+    $hackSignatures = [
+        'union select', 'drop table', 'information_schema', 'sleep(', 'benchmark(',
+        '<script', 'javascript:', 'onerror=', 'onload=', '../', '..\\', '/etc/passwd', 'cmd.exe'
+    ];
+    foreach ($hackSignatures as $sig) {
+        if (stripos($rawPayload, $sig) !== false) {
+            $ip = $_SERVER['REMOTE_ADDR'] ?? 'Unknown IP';
+            $page = basename($_SERVER['SCRIPT_NAME'] ?? 'Web');
+            $actor = isset($_SESSION['user_id']) ? "User #{$_SESSION['user_id']}" : "Guest ($ip)";
+            triggerAdminAlert(
+                $pdo,
+                'HACK_ATTEMPT',
+                'DANGER',
+                '🛡️ System Attempted Hacking Blocked!',
+                "Suspicious payload ($sig) detected from $actor on $page.",
+                $page
+            );
+            break;
+        }
+    }
+
+    // 5. Automatic Visitor, Search, Sign-Out & Periodic User Volume Digest
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
+    $ignoredScripts = ['alerts_helper.php', 'download_vault_media.php', 'save_booking_route.php'];
+
+    if (!isset($_GET['alerts_api']) && !in_array($script, $ignoredScripts, true)) {
+        $actorName = isset($_SESSION['full_name'])
+            ? $_SESSION['full_name'] . ' (ID #' . $_SESSION['user_id'] . ')'
+            : 'Guest Visitor (' . ($_SERVER['REMOTE_ADDR'] ?? 'IP Unknown') . ')';
+
+        // Track Sign-Out
+        if ($script === 'logout.php') {
+            triggerAdminAlert($pdo, 'USER_SIGNOUT', 'INFO', '🚪 User Signed Out', "$actorName signed out of the system.", 'logout.php');
+        }
+
+        // Track Search Queries across site
+        $searchTerm = trim((string)($_GET['search'] ?? $_GET['q'] ?? $_GET['search_user'] ?? $_GET['destination'] ?? ''));
+        if ($searchTerm !== '' && ($_SESSION['last_logged_search'] ?? '') !== $searchTerm) {
+            $_SESSION['last_logged_search'] = $searchTerm;
+            triggerAdminAlert($pdo, 'USER_SEARCH', 'INFO', '🔍 System Search Performed', "$actorName searched for: \"$searchTerm\" on $script.", $script);
+        }
+
+        // Track Page Visits (throttled to once per page per 5 mins to prevent spam)
+        $now = time();
+        $lastVisitTime = (int)($_SESSION['last_visit_alert_ts'] ?? 0);
+        $lastVisitPage = (string)($_SESSION['last_visit_alert_page'] ?? '');
+        if (($now - $lastVisitTime) > 300 || $lastVisitPage !== $script) {
+            $_SESSION['last_visit_alert_ts'] = $now;
+            $_SESSION['last_visit_alert_page'] = $script;
+            triggerAdminAlert($pdo, 'PAGE_VISIT', 'INFO', '👁️ User Visit Activity', "$actorName visited $script.", $script);
+        }
+
+        // Periodic User Volume (Day / Week / Month / Year) & Average Network Coverage Report (every 6 hours)
+        $lastDigest = (int)($_SESSION['last_digest_alert_ts'] ?? 0);
+        if (($now - $lastDigest) > 21600) {
+            $_SESSION['last_digest_alert_ts'] = $now;
+            try {
+                $uDay   = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 1 DAY")->fetchColumn();
+                $uWeek  = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 7 DAY")->fetchColumn();
+                $uMonth = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 30 DAY")->fetchColumn();
+                $uYear  = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 365 DAY")->fetchColumn();
+                $avgRtt = (int)$pdo->query("SELECT COALESCE(AVG(network_rtt_ms), 140) FROM admin_alerts WHERE network_rtt_ms IS NOT NULL")->fetchColumn();
+                $covLabel = $avgRtt <= 250 ? 'Strong (4G/Fiber)' : ($avgRtt <= 800 ? 'Moderate (3G)' : 'Poor Coverage');
+
+                triggerAdminAlert(
+                    $pdo,
+                    'TRAFFIC_COVERAGE_DIGEST',
+                    'INFO',
+                    '📊 User Volume & Network Coverage Summary',
+                    "New Users — Day: $uDay | Week: $uWeek | Month: $uMonth | Year: $uYear. Avg Network Coverage: $covLabel ({$avgRtt}ms RTT).",
+                    'Telemetry Engine',
+                    null,
+                    null,
+                    null,
+                    'Ground',
+                    $avgRtt
+                );
+            } catch (Throwable $e) {}
+        }
+    }
+}
+
+// 6. AJAX Endpoints: Live Polling for Admins + Real-Time GPS / Network / Weather Telemetry from All Users
 if (isset($_GET['alerts_api'])) {
     if (!isset($pdo)) {
         require_once 'db.php';
     }
     header('Content-Type: application/json');
 
+    // A. Receive Real-Time GPS, Ground/Air/Water Medium, Network & Weather Check from any user browser
+    if ($_GET['alerts_api'] === 'telemetry' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $payload = json_decode(file_get_contents('php://input'), true) ?: [];
+        $lat   = isset($payload['lat']) ? (float)$payload['lat'] : null;
+        $lng   = isset($payload['lng']) ? (float)$payload['lng'] : null;
+        $alt   = isset($payload['alt']) && $payload['alt'] !== null ? (float)$payload['alt'] : null;
+        $speed = isset($payload['speed']) && $payload['speed'] !== null ? (float)$payload['speed'] : null;
+        $rtt   = isset($payload['rtt']) ? (int)$payload['rtt'] : null;
+        $page = substr((string)($payload['page'] ?? 'Web App'), 0, 80);
+
+        $actor = isset($_SESSION['full_name'])
+            ? $_SESSION['full_name'] . ' (ID #' . $_SESSION['user_id'] . ')'
+            : 'Guest Visitor (' . ($_SERVER['REMOTE_ADDR'] ?? 'Unknown IP') . ')';
+
+        // 1. Poor Network Coverage Warning
+        if ($rtt !== null && $rtt > 1500 && empty($_SESSION['warned_poor_net'])) {
+            $_SESSION['warned_poor_net'] = true;
+            triggerAdminAlert(
+                $pdo,
+                'POOR_NETWORK',
+                'WARNING',
+                '📶 Poor Network Coverage Detected',
+                "$actor is experiencing high network latency ({$rtt}ms RTT) on $page.",
+                $page,
+                $lat,
+                $lng,
+                $alt,
+                'Ground',
+                $rtt
+            );
+        }
+
+        // 2. Real-Time GPS Position & Ground/Air/Water Alert + Harsh Weather Prediction Check
+        if ($lat !== null && $lng !== null) {
+            $medium = classifyUgandaTerrainMedium($lat, $lng, $alt, $speed);
+            $lastGpsTs = (int)($_SESSION['last_gps_alert_ts'] ?? 0);
+
+            if ((time() - $lastGpsTs) > 600) {
+                $_SESSION['last_gps_alert_ts'] = time();
+                $altText = $alt !== null ? round($alt) . 'm ASL' : 'Standard Elevation';
+                triggerAdminAlert(
+                    $pdo,
+                    'GPS_LOCATION',
+                    'INFO',
+                    "🛰️ Live GPS Position [$medium]",
+                    "$actor located at Lat " . round($lat, 5) . ", Lng " . round($lng, 5) . " ($altText) — Medium: $medium.",
+                    $page,
+                    $lat,
+                    $lng,
+                    $alt,
+                    $medium,
+                    $rtt
+                );
+
+                // Query Open-Meteo for Harsh Weather Prediction at User's Exact GPS Coordinates
+                $wUrl = "https://open-meteo.com" . round($lat, 4) . "&longitude=" . round($lng, 4) . "&current=weather_code,wind_speed_10m,precipitation&timezone=Africa%2FKampala";
+                $ctx = stream_context_create(['http' => ['timeout' => 3]]);
+                $wJson = @file_get_contents($wUrl, false, $ctx);
+                if ($wJson) {
+                    $wData = json_decode($wJson, true);
+                    $cur   = $wData['current'] ?? [];
+                    $wCode = (int)($cur['weather_code'] ?? 0);
+                    $wind  = (float)($cur['wind_speed_10m'] ?? 0);
+                    $rain  = (float)($cur['precipitation'] ?? 0);
+
+                    // WMO codes >= 65 (heavy rain), >= 80 (violent showers), >= 95 (thunderstorms), or wind >= 45 km/h
+                    if ($wCode >= 65 || $wind >= 45.0 || $rain >= 8.0) {
+                        triggerAdminAlert(
+                            $pdo,
+                            'HARSH_WEATHER',
+                            'DANGER',
+                            '⛈️ Harsh Weather Prediction Warning!',
+                            "Severe weather detected near $actor ($medium @ " . round($lat, 4) . ", " . round($lng, 4) . "): Wind {$wind} km/h, Precip {$rain} mm, WMO Code {$wCode}.",
+                            'Weather Radar',
+                            $lat,
+                            $lng,
+                            $alt,
+                            $medium,
+                            $rtt
+                        );
+                    }
+                }
+            }
+        }
+
+        echo json_encode(['status' => 'recorded']);
+        exit;
+    }
+
+    // B. Admin-Only Alert Feed & Mark-Read Endpoints
     if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
         echo json_encode(['unread_count' => 0, 'alerts' => []]);
         exit;
@@ -68,7 +295,7 @@ if (isset($_GET['alerts_api'])) {
     }
 
     $unreadCount = (int)$pdo->query("SELECT COUNT(*) FROM admin_alerts WHERE is_read = 0")->fetchColumn();
-    $latestAlerts = $pdo->query("SELECT * FROM admin_alerts ORDER BY alert_id DESC LIMIT 12")->fetchAll();
+    $latestAlerts = $pdo->query("SELECT * FROM admin_alerts ORDER BY alert_id DESC LIMIT 20")->fetchAll();
 
     echo json_encode([
         'unread_count' => $unreadCount,
