@@ -548,7 +548,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             font-weight: 600;
             font-size: 13px;
             margin: 10px 0 4px;
-            color: #f3efe6;
+            color: #1b4332;
         }
 
         .modal-box input[type="text"],
