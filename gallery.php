@@ -446,7 +446,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             width: 100%;
             padding: 9px 12px;
             border: 1px solid #cbd5c0;
-            background: #fffdf9;
+            background: #3d3a36;
             border-radius: 6px;
             box-sizing: border-box;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -488,7 +488,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
         }
 
         #lightboxCaption {
-            color: #f3efe6;
+            color: #2c2a27;
             margin-top: 14px;
             font-size: 16px;
             font-weight: 600;
@@ -557,7 +557,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
             width: 100%;
             padding: 8px 10px;
             border: 1px solid #cbd5c0;
-            background: #fff;
+            background: #1e1c1c;
             border-radius: 6px;
             box-sizing: border-box;
         }
