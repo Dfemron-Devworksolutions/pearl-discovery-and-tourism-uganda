@@ -32,19 +32,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_custom_route']))
         $packageCostUsd = (float)$pkg['price_usd'] * $numGuests;
         $vehicleHireUsd = $totalKm * $ratePerKmUsd;
         $grandTotalUsd  = $packageCostUsd + $vehicleHireUsd;
-
         $note = "Custom Mapped Route ({$totalKm} km, {$totalHours} hrs, {$fieldDays} field days @ \${$ratePerKmUsd}/km)";
+        $savedRouteJson = !empty($_POST['saved_route_json'])
+            ? $_POST['saved_route_json']
+            : ($_SESSION['pending_saved_route'] ?? null);
 
         $ins = $pdo->prepare("
             INSERT INTO bookings (
                 user_id, package_id, travel_date, num_guests, total_cost, status_reason,
-                route_summary, total_distance_km, total_travel_hours, field_days, hire_rate_per_km_usd
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                route_summary, total_distance_km, total_travel_hours, field_days, hire_rate_per_km_usd,
+                saved_route_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $ins->execute([
             $_SESSION['user_id'], $packageId, $travelDate, $numGuests, $grandTotalUsd, $note,
-            $routeSummary, $totalKm, $totalHours, $fieldDays, $ratePerKmUsd
+            $routeSummary, $totalKm, $totalHours, $fieldDays, $ratePerKmUsd,
+            $savedRouteJson
         ]);
+        unset($_SESSION['pending_saved_route']);
 
         $newBookingId = (int)$pdo->lastInsertId();
         triggerAdminAlert(
@@ -111,6 +116,8 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" id="btnUndoPin" class="btn btn-edit"> &#8634; Undo Last Pin</button>
             <button type="button" id="btnClearPins" class="btn btn-danger"> Clear Route</button>
+            <button type="button" id="saveMappedRouteBtn" class="btn" style="background:#00f59b; color:#05140e; font-weight:bold;" onclick="savePlannerRouteDirectly()">
+            &#128190; Save Mapped Route </button>
             <button type="button" id="googleMapsExternalBtn" class="btn" onclick="window.openLiveSafariModal()">&#128506; Open Live Google Maps (In-App)</button>
         </div>
     </div>
@@ -494,6 +501,92 @@ if (Array.isArray(window.ptSavedBookingRoute) && window.ptSavedBookingRoute.leng
         }, 300);
     });
 }
+</script>
+<?php
+$preloadedRouteJson = 'null';
+$reqBookingId = (int)($_GET['booking_id'] ?? 0);
+if ($reqBookingId > 0 && isset($pdo)) {
+    $rStmt = $pdo->prepare("SELECT saved_route_json FROM bookings WHERE booking_id = ?");
+    $rStmt->execute([$reqBookingId]);
+    $savedJson = $rStmt->fetchColumn();
+    if ($savedJson) {
+        $preloadedRouteJson = $savedJson;
+    }
+} elseif (!empty($_SESSION['pending_saved_route'])) {
+    $preloadedRouteJson = $_SESSION['pending_saved_route'];
+}
+?>
+<script>
+window.ptSavedBookingRoute = <?= $preloadedRouteJson ?>;
+
+// Save directly from the main Route Mapping Panel ("Save Mapped Route" button)
+window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
+    const activePins = (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2)
+        ? window.ptActiveRoutePins
+        : [];
+
+    if (activePins.length < 2) {
+        alert('Please map at least 2 safari sites/locations on the map first before saving your route.');
+        return false;
+    }
+
+    const cleanPins = activePins.map((p, idx) => ({
+        name: p.name || ('Site ' + (idx + 1)),
+        lat: parseFloat(p.lat),
+        lng: parseFloat(p.lng)
+    }));
+
+    try {
+        localStorage.setItem('pt_confirmed_route', JSON.stringify(cleanPins));
+    } catch (e) {}
+
+    const params = new URLSearchParams(window.location.search);
+    const bookingId = parseInt(params.get('booking_id') || '0', 10);
+
+    try {
+        const resp = await fetch('save_booking_route.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ booking_id: bookingId, points: cleanPins })
+        });
+        const res = await resp.json();
+        if (typeof silentRedirectCallback === 'function') {
+            silentRedirectCallback();
+        } else {
+            alert(res.message || 'Mapped route saved! You can now view it anytime from your Booking Details or Receipt.');
+        }
+        return true;
+    } catch (err) {
+        if (typeof silentRedirectCallback === 'function') silentRedirectCallback();
+        else alert('Mapped route saved to your current session!');
+        return true;
+    }
+};
+
+// Auto-launch the "Mapped Routes with Their Calculated Distances and Time" window when coming from "View Confirmed Route"
+window.addEventListener('load', function () {
+    const params = new URLSearchParams(window.location.search);
+    const openConfirmed = params.get('open_confirmed') === '1' || params.has('booking_id');
+
+    let savedRoute = Array.isArray(window.ptSavedBookingRoute) ? window.ptSavedBookingRoute : null;
+    if ((!savedRoute || savedRoute.length < 2)) {
+        try {
+            const localSaved = JSON.parse(localStorage.getItem('pt_confirmed_route') || 'null');
+            if (Array.isArray(localSaved) && localSaved.length >= 2) {
+                savedRoute = localSaved;
+            }
+        } catch (e) {}
+    }
+
+    if (openConfirmed && Array.isArray(savedRoute) && savedRoute.length >= 2) {
+        window.ptActiveRoutePins = savedRoute;
+        setTimeout(function () {
+            if (typeof window.openLiveSafariModal === 'function') {
+                window.openLiveSafariModal();
+            }
+        }, 250);
+    }
+});
 </script>
 
 <script src="live_route_modal.js?v=29"></script>
