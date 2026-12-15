@@ -70,7 +70,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_custom_route']))
     }
 }
 
-$waypoints = $pdo->query("SELECT * FROM tour_waypoints ORDER BY category ASC, place_name ASC")->fetchAll();
+$pdo->exec("UPDATE tour_waypoints SET place_name = REPLACE(place_name, 'Pearl Trails', 'Pearl Discovery') WHERE place_name LIKE '%Pearl Trails%'");
+$waypoints = $pdo->query("SELECT * FROM tour_waypoints ORDER BY TRIM(place_name) ASC")->fetchAll();
 $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FROM tour_packages ORDER BY package_id DESC")->fetchAll();
 ?>
 <!DOCTYPE html>
@@ -133,15 +134,16 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
     <!-- Saved Waypoints Quick-Add Bar -->
     <div class="card" style="margin-bottom:14px; padding:12px 16px;">
         <strong style="color:var(--accent-neon); font-size:13px;"> Quick-Add Official Waypoints (Hotels, Tour Sites, Camping &amp; Landing Sites):</strong>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:8px; margin-top:10px; width:100%;">
             <?php foreach ($waypoints as $wp): ?>
                 <button type="button"
                         class="btn btn-edit quick-wp-btn"
                         data-lat="<?= (float)$wp['latitude'] ?>"
                         data-lng="<?= (float)$wp['longitude'] ?>"
                         data-name="<?= htmlspecialchars($wp['place_name'] . ' (' . $wp['category'] . ')') ?>"
-                        style="padding:6px 10px; font-size:12px; margin:0;">
-                    + <?= htmlspecialchars($wp['place_name']) ?> <small style="color:#ffb703;">[<?= htmlspecialchars($wp['category']) ?>]</small>
+                        style="width:100%; box-sizing:border-box; padding:8px 11px; font-size:12px; margin:0; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">+ <?= htmlspecialchars($wp['place_name']) ?></span>
+                    <small style="color:#0b1310; background:rgba(0,0,0,0.14); padding:2px 6px; border-radius:4px; font-weight:700; flex-shrink:0;"><?= htmlspecialchars($wp['category']) ?></small>
                 </button>
             <?php endforeach; ?>
         </div>
