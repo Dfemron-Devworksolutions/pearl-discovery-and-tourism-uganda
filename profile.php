@@ -17,11 +17,11 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
     $fullName    = trim($_POST['full_name'] ?? '');
     $rawUsername = trim($_POST['username'] ?? '');
-    $username    = strtolower(ltrim($rawUsername, '@'));
+    $username    = strtolower($rawUsername);
 
     if ($fullName === '' || $username === '') {
         $err = "Full Name and Username are required.";
-    } elseif (!preg_match('/^[a-z0-9_]{3,30}$/', $username)) {
+    } elseif (!preg_match('/^[a-z0-9_.@]{3,60}$/', $username)) {
         $err = "Username must be 3–30 characters using only letters, numbers, or underscores.";
     } else {
         $chk = $pdo->prepare("SELECT user_id FROM users WHERE username = ? AND user_id != ?");

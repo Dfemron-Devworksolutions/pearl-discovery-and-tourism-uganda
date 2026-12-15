@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
     $fullName      = trim($_POST['full_name'] ?? '');
     $rawUsername   = trim($_POST['username'] ?? '');
-    $username      = strtolower(ltrim($rawUsername, '@'));
+    $username      = strtolower($rawUsername);
     $dob           = trim($_POST['dob'] ?? '');
     $nationality   = trim($_POST['nationality'] ?? 'Ugandan');
     $idNumber      = trim($_POST['id_number'] ?? '');
@@ -61,8 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 
     if ($fullName === '' || $username === '' || $password === '') {
         $error = "Full Name, Username, and Password are required.";
-    } elseif (!preg_match('/^[a-z0-9_]{3,30}$/', $username)) {
-        $error = "Username must be 3–30 characters using only letters, numbers, or underscores.";
+    } elseif (!preg_match('/^[a-z0-9_.@]{3,60}$/', $username)) {
+        $error = "Username must be 3–60 characters using letters, numbers, underscores, dots, or @.";
     } elseif ($regChoice === 'email' && !$email) {
         $error = "Please enter a valid Email Address to register with Email.";
     } elseif ($regChoice === 'phone' && !$phone) {
@@ -173,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                 <button type="submit" name="verify_otp" class="btn" style="width:100%; margin-top:12px;">✅ Confirm &amp; Activate Account</button>
             </form>
         <?php else: ?>
-            <form method="POST" enctype="multipart/form-data">
+            <form method="POST" enctype="multipart/form-data" autocomplete="off">
                 <div style="background:#0b1310; border:1px solid var(--border-color); padding:12px; border-radius:8px; margin-bottom:16px;">
                     <label style="display:block; margin-bottom:8px; color:#ffb703;"><strong>Choose Registration &amp; Verification Method *</strong></label>
                     <label style="margin-right:18px; cursor:pointer;">
@@ -228,17 +228,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 
                     <!-- Right Column: Uploaded Photo Preview Card + Contact & Password -->
                     <div style="display:flex; flex-direction:column; gap:10px;">
-                        <div style="background:#0b1310; border:1px dashed var(--accent-neon); border-radius:8px; padding:10px 12px; display:flex; align-items:center; gap:12px;">
+                        <div style="background:#0b1310; border:1px dashed var(--accent-neon); border-radius:10px; padding:22px 16px; min-height:228px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px;">
                             <img id="regAvatarPreview"
                                  src="icon-192.png"
                                  alt="Profile Preview"
-                                 style="width:62px; height:62px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-neon); background:#13201b; flex-shrink:0;">
-                            <div style="flex:1; min-width:0;">
-                                <label for="regPhotoInput" style="display:block; color:var(--accent-neon); font-weight:700; font-size:12.5px; margin-bottom:4px; cursor:pointer;">
-                                    📷 Profile Photo (JPG, PNG, WEBP)
-                                </label>
-                                <input type="file" id="regPhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" onchange="previewRegPhoto(this)" style="font-size:12px; padding:4px; margin:0;">
-                            </div>
+                                 style="width:104px; height:104px; border-radius:50%; object-fit:cover; border:3px solid var(--accent-neon); background:#13201b; box-shadow:0 4px 16px rgba(0,245,155,0.2);">
+                            <label for="regPhotoInput" style="display:block; color:var(--accent-neon); font-weight:700; font-size:13.5px; margin:0; cursor:pointer;">
+                                📷 Upload Profile Picture / Photo
+                            </label>
+                            <input type="file" id="regPhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" onchange="previewRegPhoto(this)" style="font-size:12.5px; max-width:240px; margin:0 auto;">
+                            <small style="color:var(--text-muted); font-size:11.5px;">JPG, PNG, or WEBP &bull; Preview updates immediately</small>
                         </div>
 
                         <div>
@@ -251,11 +250,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                         </div>
                         <div>
                             <label>Create Password *</label>
-                            <input type="password" name="password" placeholder="Minimum 6 characters" required>
+                            <input type="password" name="password" placeholder="Minimum 6 characters" autocomplete="new-password" required>
                         </div>
                         <div>
                             <label>Confirm Password *</label>
-                            <input type="password" name="confirm_password" placeholder="Re-enter password" required>
+                            <input type="password" name="confirm_password" placeholder="Re-enter password" autocomplete="new-password" required>
                         </div>
                     </div>
                 </div>
