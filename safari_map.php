@@ -546,37 +546,34 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 <?php
 $preloadedRouteJson = 'null';
 $reqBookingId = (int)($_GET['booking_id'] ?? 0);
+$bookingRouteTitle = '';
+
 if ($reqBookingId > 0 && isset($pdo)) {
-    $rStmt = $pdo->prepare("SELECT saved_route_json FROM bookings WHERE booking_id = ?");
+    $rStmt = $pdo->prepare("
+        SELECT b.booking_id, b.saved_route_json, b.route_summary, t.title, t.destination
+        FROM bookings b
+        LEFT JOIN tour_packages t ON b.package_id = t.package_id
+        WHERE b.booking_id = ?
+        LIMIT 1
+    ");
     $rStmt->execute([$reqBookingId]);
-    $savedJson = $rStmt->fetchColumn();
-    if ($savedJson) $preloadedRouteJson = $savedJson;
-} elseif (!empty($_SESSION['pending_saved_route'])) {
-    $preloadedRouteJson = $_SESSION['pending_saved_route'];
-}
-?>
-<script>
-window.ptSavedBookingRoute = <?= $preloadedRouteJson ?>;
-if (Array.isArray(window.ptSavedBookingRoute) && window.ptSavedBookingRoute.length >= 2) {
-    window.ptActiveRoutePins = window.ptSavedBookingRoute;
-    window.addEventListener('load', function () {
-        setTimeout(function () {
-            if (typeof window.openLiveSafariModal === 'function') {
-                window.openLiveSafariModal();
-            }
-        }, 300);
-    });
-}
-</script>
-<?php
-$preloadedRouteJson = 'null';
-$reqBookingId = (int)($_GET['booking_id'] ?? 0);
-if ($reqBookingId > 0 && isset($pdo)) {
-    $rStmt = $pdo->prepare("SELECT saved_route_json FROM bookings WHERE booking_id = ?");
-    $rStmt->execute([$reqBookingId]);
-    $savedJson = $rStmt->fetchColumn();
-    if ($savedJson) {
-        $preloadedRouteJson = $savedJson;
+    $bRow = $rStmt->fetch();
+
+    if ($bRow) {
+        $bookingRouteTitle = 'Booking #' . $reqBookingId . ' — ' . ($bRow['title'] ?? 'Safari');
+        $decoded = !empty($bRow['saved_route_json']) ? json_decode($bRow['saved_route_json'], true) : null;
+
+        if (is_array($decoded) && count($decoded) >= 1) {
+            $preloadedRouteJson = json_encode($decoded);
+        } elseif (!empty($bRow['destination']) && function_exists('getUgandaDistrictCoordinates')) {
+            // Synthesize booking-specific route from Kampala/Nagojje to this exact booking's destination
+            [$dLat, $dLng] = getUgandaDistrictCoordinates($bRow['destination'] . ' ' . ($bRow['title'] ?? ''));
+            $synthRoute = [
+                ['name' => 'Kampala / Nagojje Departure', 'lat' => 0.3476, 'lng' => 32.5825],
+                ['name' => $bRow['destination'], 'lat' => round($dLat, 5), 'lng' => round($dLng, 5)]
+            ];
+            $preloadedRouteJson = json_encode($synthRoute);
+        }
     }
 } elseif (!empty($_SESSION['pending_saved_route'])) {
     $preloadedRouteJson = $_SESSION['pending_saved_route'];
@@ -584,8 +581,10 @@ if ($reqBookingId > 0 && isset($pdo)) {
 ?>
 <script>
 window.ptSavedBookingRoute = <?= $preloadedRouteJson ?>;
+window.ptCurrentBookingId  = <?= $reqBookingId ?>;
+window.ptBookingRouteTitle = <?= json_encode($bookingRouteTitle) ?>;
 
-// Save directly from the main Route Mapping Panel ("Save Mapped Route" button)
+// Save mapped route linked strictly to the active booking_id (or current session if pre-booking)
 window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
     const activePins = (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2)
         ? window.ptActiveRoutePins
@@ -602,12 +601,16 @@ window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
         lng: parseFloat(p.lng)
     }));
 
-    try {
-        localStorage.setItem('pt_confirmed_route', JSON.stringify(cleanPins));
-    } catch (e) {}
-
     const params = new URLSearchParams(window.location.search);
     const bookingId = parseInt(params.get('booking_id') || '0', 10);
+
+    try {
+        if (bookingId > 0) {
+            localStorage.setItem('pt_confirmed_route_' + bookingId, JSON.stringify(cleanPins));
+        } else {
+            localStorage.setItem('pt_pending_draft_route', JSON.stringify(cleanPins));
+        }
+    } catch (e) {}
 
     try {
         const resp = await fetch('save_booking_route.php', {
@@ -619,27 +622,33 @@ window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
         if (typeof silentRedirectCallback === 'function') {
             silentRedirectCallback();
         } else {
-            alert(res.message || 'Mapped route saved! You can now view it anytime from your Booking Details or Receipt.');
+            const targetMsg = bookingId > 0
+                ? ('Mapped route saved specifically to Booking #' + bookingId + '!')
+                : (res.message || 'Mapped route saved! It will attach automatically to your next booking.');
+            alert(targetMsg);
         }
         return true;
     } catch (err) {
         if (typeof silentRedirectCallback === 'function') silentRedirectCallback();
-        else alert('Mapped route saved to your current session!');
+        else alert('Mapped route saved!');
         return true;
     }
 };
 
-// Auto-launch the "Mapped Routes with Their Calculated Distances and Time" window when coming from "View Confirmed Route"
+// Auto-launch the Confirmed Route Map Modal strictly for THIS booking_id
 window.addEventListener('load', function () {
     const params = new URLSearchParams(window.location.search);
-    const openConfirmed = params.get('open_confirmed') === '1' || params.has('booking_id');
+    const bookingId = parseInt(params.get('booking_id') || '0', 10);
+    const openConfirmed = params.get('open_confirmed') === '1' || bookingId > 0;
 
     let savedRoute = Array.isArray(window.ptSavedBookingRoute) ? window.ptSavedBookingRoute : null;
-    if ((!savedRoute || savedRoute.length < 2)) {
+
+    // Only check booking-scoped storage if DB returned nothing for this exact bookingId
+    if ((!savedRoute || savedRoute.length < 2) && bookingId > 0) {
         try {
-            const localSaved = JSON.parse(localStorage.getItem('pt_confirmed_route') || 'null');
-            if (Array.isArray(localSaved) && localSaved.length >= 2) {
-                savedRoute = localSaved;
+            const scoped = JSON.parse(localStorage.getItem('pt_confirmed_route_' + bookingId) || 'null');
+            if (Array.isArray(scoped) && scoped.length >= 2) {
+                savedRoute = scoped;
             }
         } catch (e) {}
     }
@@ -655,4 +664,4 @@ window.addEventListener('load', function () {
 });
 </script>
 
-<script src="live_route_modal.js?v=29"></script>
+<script src="live_route_modal.js?v=30"></script>
