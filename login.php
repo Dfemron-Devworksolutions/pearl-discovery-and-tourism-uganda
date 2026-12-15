@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($user && password_verify($password, $user['password_hash'])) {
             if (($user['account_status'] ?? 'Active') !== 'Active') {
-                $error = "Your account is currently suspended. Contact Pearl Trails support.";
+                $error = "Your account is currently suspended. Contact Pearl Discovery and Tours support.";
             } else {
                 $_SESSION['user_id']       = $user['user_id'];
                 $_SESSION['full_name']     = $user['full_name'];
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
+    <title>Login - Pearl Discovery  &amp; Tourism Uganda </title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -69,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="POST">
             <label>Username, Email Address, or Mobile Phone *</label>
-            <input type="text" name="identifier" placeholder="e.g., akello_grace, name@gmail.com, or 0772845910" required>
+            <input type="text" name="identifier" placeholder="e.g., drake_dennis, name@gmail.com, or 0785884677" required>
 
             <label>Password *</label>
             <input type="password" name="password" placeholder="Enter your password" required>
@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <p style="margin-top:16px; text-align:center; font-size:14px;">
-            New to Pearl Trails Uganda? <a href="register.php" style="color:#00f59b; font-weight:bold;">Create an Account</a>
+            New to Pearl Discovery and Tourism Uganda? <a href="register.php" style="color:#00f59b; font-weight:bold;">Create an Account</a>
         </p>
     </div>
 </div>
