@@ -135,11 +135,11 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 <!-- TOP ROW: System Title on Left + Large Safari Land Cruiser Running Right-to-Left -->
 <div class="top-safari-header-strip">
     <div class="brand-title-box">
-        <strong>Pearl Trails Tours &amp; Travel Uganda Ltd</strong>
+        <strong>Pearl Discovery and Tourism Uganda</strong>
         <small>Explore the Pearl of Africa 🇺🇬</small>
     </div>
 
-    <div class="savanna-runway" title="Pearl Trails Tours & Travel Uganda Ltd — Live Savanna Expedition">
+    <div class="savanna-runway" title="Pearl Discovery and Tourism Uganda — Live Savanna Expedition">
         <div class="savanna-horizon">
             <span>🌳</span><span>🦒</span><span>🌾</span><span>🐘</span><span>🌴</span><span>🦓</span>
             <span>🌳</span><span>🦒</span><span>🌾</span><span>🐘</span><span>🌴</span><span>🦓</span>
@@ -195,7 +195,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 
                 <rect x="44" y="34" width="216" height="11" rx="2.5" fill="#0b1310" opacity="0.9"/>
                 <text x="152" y="41.8" fill="#00f59b" font-family="Arial, sans-serif" font-size="8.2" font-weight="bold" text-anchor="middle" letter-spacing="0.4">
-                    PEARL TRAILS TOURS &amp; TRAVEL UGANDA LTD
+                    PEARL DISCOVERY AND TOURISM UGANDA
                 </text>
 
                 <polygon points="20,38 0,32 0,48 20,44" fill="#ffb703" opacity="0.45"/>
