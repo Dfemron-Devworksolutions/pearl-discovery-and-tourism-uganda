@@ -82,7 +82,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
     <link rel="stylesheet" href="https://cloudflare.com" />
     <style>
         #ugandaSafariMap {
-            height: 760px;
+            height: 1050px;
             width: 100%;
             border-radius: 12px;
             border: 2px solid var(--accent-neon);
@@ -277,15 +277,20 @@ document.addEventListener('DOMContentLoaded', function() {
     } else {
         // Offline / Localhost Interactive Uganda Route Canvas Fallback
         var mapBox = document.getElementById('ugandaSafariMap');
-        mapBox.innerHTML = '<canvas id="offlineUgandaCanvas" width="1100" height="760" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
+        mapBox.innerHTML = '<canvas id="offlineUgandaCanvas" width="1150" height="1050" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
         var canvas = document.getElementById('offlineUgandaCanvas');
         canvas.addEventListener('click', function(e) {
             var rect = canvas.getBoundingClientRect();
             var xRatio = (e.clientX - rect.left) / rect.width;
             var yRatio = (e.clientY - rect.top) / rect.height;
             // Map canvas click to Uganda GPS bounds (Lat: -1.5 to 4.2, Lng: 29.5 to 35.0)
-            var lat = parseFloat((4.2 - yRatio * 5.7).toFixed(5));
-            var lng = parseFloat((29.5 + xRatio * 5.5).toFixed(5));
+            var padX = 48, padTop = 52, padBottom = 42;
+            var px = xRatio * canvas.width;
+            var py = yRatio * canvas.height;
+            var normX = Math.max(0, Math.min(1, (px - padX) / (canvas.width - padX * 2)));
+            var normY = Math.max(0, Math.min(1, (py - padTop) / (canvas.height - padTop - padBottom)));
+            var lat = parseFloat((3.95 - normY * 5.40).toFixed(5));
+            var lng = parseFloat((29.45 + normX * 5.30).toFixed(5));
             var label = prompt('Enter a name for this dropped pin:', 'Custom Pin #' + (routePins.length + 1) + ' (' + lat + ', ' + lng + ')');
             if (label !== null && label.trim() !== '') {
                 addRoutePin(lat, lng, label.trim());
@@ -311,8 +316,13 @@ document.addEventListener('DOMContentLoaded', function() {
         ctx.fillText('PEARL DISCOVERY & TOURISM UGANDA — INTERACTIVE GPS ROUTE PLOTTER (Click Anywhere to Drop Pin)', 18, 26);
 
         function toXY(lat, lng) {
-            var x = ((lng - 29.5) / 5.5) * canvas.width;
-            var y = ((4.2 - lat) / 5.7) * canvas.height;
+            var padX = 48;
+            var padTop = 52;
+            var padBottom = 42;
+            var usableW = canvas.width - (padX * 2);
+            var usableH = canvas.height - (padTop + padBottom);
+            var x = padX + ((lng - 29.45) / 5.30) * usableW;
+            var y = padTop + ((3.95 - lat) / 5.40) * usableH;
             return { x: x, y: y };
         }
 
@@ -340,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             // Nudge label vertically if another label occupies nearby coordinates
             var attempts = 0;
-            while (attempts < 18) {
+            while (attempts < 32) {
                 var collision = placedLabels.some(function(box) {
                     return !(lx + textW + 6 < box.x || lx > box.x + box.w + 6 || ly - 13 > box.y || ly < box.y - 13);
                 });
