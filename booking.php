@@ -284,11 +284,11 @@ $ugDistricts = getUgandaDistrictsAndCities();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Custom Safari, Hotel &amp; Heritage Booking - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
-    <style>
+    <style>\n        html, body { max-width: 100%; overflow-x: hidden; }
         .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
         .sub-tabs .btn { margin: 0; font-size: 13px; padding: 8px 13px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
         .sub-tabs .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,245,155,0.22); }
-        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 16px; }
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 16px; }
         .catalog-card {
             background: #13201b;
             border: 1px solid var(--border-color);
@@ -346,7 +346,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
 <body>
 <?php include 'navbar.php'; ?>
 
-<div class="container" style="max-width: 1280px;">
+<div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
             <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
@@ -378,7 +378,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
             <form method="GET" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0;">
                 <input type="hidden" name="tab" value="destination">
                 <label style="margin:0; color:#ffb703; font-weight:700;">📍 Choose Uganda District or City:</label>
-                <select name="district" onchange="this.form.submit()" style="margin:0; width:auto; min-width:300px; flex:1;">
+                <select name="district" onchange="this.form.submit()" style="margin:0; width:100%; max-width:520px; flex:1;">
                     <option value="">-- All Uganda Districts &amp; Cities (Show All Linked Sites) --</option>
                     <?php foreach ($ugDistricts as $distKey => $distDesc): ?>
                         <option value="<?= htmlspecialchars($distKey) ?>" <?= $selectedDistrict === $distKey ? 'selected' : '' ?>>
