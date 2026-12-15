@@ -4,8 +4,8 @@ header('Access-Control-Allow-Origin: *');
 
 echo json_encode([
     'id' => '/index.php',
-    'name' => 'Pearl Trails Tours & Travel Uganda Ltd',
-    'short_name' => 'Pearl Trails',
+    'name' => 'Pearl Discovery and Tourism Uganda',
+    'short_name' => 'Pearl Discovery',
     'description' => 'Uganda Safari Booking, Live GIS Route Mapping, Meteorological Intelligence & E-Ticket App',
     'start_url' => '/index.php?source=pwa',
     'scope' => '/',
