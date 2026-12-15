@@ -190,11 +190,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                     <div style="display:flex; flex-direction:column; gap:10px;">
                         <div>
                             <label>Full Names *</label>
-                            <input type="text" name="full_name" placeholder="e.g., Akello Grace" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
+                            <input type="text" name="full_name" placeholder="e.g., Drake Dennis Niwamanya" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
                         </div>
                         <div>
                             <label>Username * (letters, numbers, _)</label>
-                            <input type="text" name="username" placeholder="e.g., akello_grace" required value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
+                            <input type="text" name="username" placeholder="e.g., admin@pearldiscoverytourism.ug" autocomplete="off" required value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
                         </div>
                         <div>
                             <label>Date of Birth</label>
@@ -228,18 +228,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 
                     <!-- Right Column: Uploaded Photo Preview Card + Contact & Password -->
                     <div style="display:flex; flex-direction:column; gap:10px;">
-                        <div style="background:#0b1310; border:1px dashed var(--accent-neon); border-radius:10px; padding:16px; text-align:center;">
-                            <div style="margin-bottom:10px;">
-                                <img id="regAvatarPreview"
-                                     src="icon-192.png"
-                                     alt="Profile Preview"
-                                     style="width:110px; height:110px; border-radius:50%; object-fit:cover; border:3px solid var(--accent-neon); background:#13201b;">
+                        <div style="background:#0b1310; border:1px dashed var(--accent-neon); border-radius:8px; padding:10px 12px; display:flex; align-items:center; gap:12px;">
+                            <img id="regAvatarPreview"
+                                 src="icon-192.png"
+                                 alt="Profile Preview"
+                                 style="width:62px; height:62px; border-radius:50%; object-fit:cover; border:2px solid var(--accent-neon); background:#13201b; flex-shrink:0;">
+                            <div style="flex:1; min-width:0;">
+                                <label for="regPhotoInput" style="display:block; color:var(--accent-neon); font-weight:700; font-size:12.5px; margin-bottom:4px; cursor:pointer;">
+                                    📷 Profile Photo (JPG, PNG, WEBP)
+                                </label>
+                                <input type="file" id="regPhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" onchange="previewRegPhoto(this)" style="font-size:12px; padding:4px; margin:0;">
                             </div>
-                            <label for="regPhotoInput" style="display:block; color:var(--accent-neon); font-weight:700; margin-bottom:6px; cursor:pointer;">
-                                📷 Profile Picture / Photo (JPG, PNG, WEBP)
-                            </label>
-                            <input type="file" id="regPhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" onchange="previewRegPhoto(this)" style="font-size:12.5px;">
-                            <small style="display:block; color:var(--text-muted); margin-top:4px;">Your uploaded photo appears here before registering</small>
                         </div>
 
                         <div>
@@ -248,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                         </div>
                         <div>
                             <label id="phoneLabel">Mobile Contact (Optional)</label>
-                            <input type="text" id="phoneInput" name="phone" placeholder="e.g., 0772845910 or +256772845910" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
+                            <input type="text" id="phoneInput" name="phone" placeholder="e.g., 0785884677 or +256785884677" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
                         </div>
                         <div>
                             <label>Create Password *</label>
