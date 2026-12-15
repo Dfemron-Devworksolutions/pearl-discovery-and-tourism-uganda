@@ -83,7 +83,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Financial Statements (Income &amp; Balance Sheet) - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
+    <title>Financial Statements (Income &amp; Balance Sheet) - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .stmt-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; }
@@ -128,7 +128,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         <!-- 1. STATEMENT OF COMPREHENSIVE INCOME (PROFIT & LOSS) -->
         <div class="stmt-box">
             <h3 style="margin-top:0; color:var(--accent-neon);">1. Statement of Comprehensive Income</h3>
-            <p style="color:var(--text-muted); font-size:13px; margin-top:-6px;">Pearl Trails Tours &amp; Travel Uganda Ltd &bull; Period Ending <?= date('F Y') ?></p>
+            <p style="color:var(--text-muted); font-size:13px; margin-top:-6px;">Pearl Discovery and Tourism Uganda &bull; Period Ending <?= date('F Y') ?></p>
             <table class="stmt-table">
                 <tr><th>Account Description</th><th style="text-align:right;">Amount (<?= htmlspecialchars($activeCurrency) ?>)</th></tr>
                 <tr class="stmt-section"><td colspan="2">REVENUE / TURNOVER</td></tr>

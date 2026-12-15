@@ -58,6 +58,25 @@ if (!function_exists('initBookingCatalogSystem')) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
 
+                // Automatically migrate any un-synced custom_bookings into main bookings table
+        $unsynced = $pdo->query("SELECT * FROM custom_bookings WHERE special_notes IS NULL OR special_notes NOT LIKE '%[SYNCED_MAIN]%'")->fetchAll();
+        foreach ($unsynced as $lr) {
+            $pTitle = $lr['primary_item_name'] . ' [' . strtoupper(str_replace('_', ' ', $lr['sub_menu'])) . ' • ' . $lr['stay_mode'] . ']';
+            $pDest  = $lr['to_destination'];
+            $chkP = $pdo->prepare("SELECT package_id FROM tour_packages WHERE title = ? LIMIT 1");
+            $chkP->execute([$pTitle]);
+            $pId = (int)$chkP->fetchColumn();
+            if ($pId <= 0) {
+                $insP = $pdo->prepare("INSERT INTO tour_packages (title, destination, duration_days, price_usd, max_capacity, description) VALUES (?, ?, ?, ?, ?, ?)");
+                $insP->execute([$pTitle, $pDest, (int)$lr['duration_days'], (float)$lr['site_stay_total_usd'], (int)$lr['max_group_limit'], "From: {$lr['from_location']}"]);
+                $pId = (int)$pdo->lastInsertId();
+            }
+            $reason = "From: {$lr['from_location']} -> {$lr['to_destination']} ({$lr['distance_km']}km, ~{$lr['travel_time_hours']}h) | {$lr['duration_days']}d ({$lr['stay_mode']}) | Activities: {$lr['selected_activities']} | Services: {$lr['selected_services']} | Vehicle: {$lr['vehicle_type']} (Total: $" . number_format((float)$lr['vehicle_total_usd'], 2) . ")";
+            $insB = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status, status_reason) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            $insB->execute([(int)$lr['user_id'], $pId, $lr['travel_date'], (int)$lr['num_guests'], (float)$lr['grand_total_usd'], $lr['status'] ?: 'Pending', mb_substr($reason, 0, 950)]);
+            $pdo->prepare("UPDATE custom_bookings SET special_notes = CONCAT(COALESCE(special_notes,''), ' [SYNCED_MAIN]') WHERE custom_booking_id = ?")->execute([(int)$lr['custom_booking_id']]);
+        }
+
         $count = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items")->fetchColumn();
         if ($count > 0) return;
 

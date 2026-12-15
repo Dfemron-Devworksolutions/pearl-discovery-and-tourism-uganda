@@ -206,8 +206,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
             $specialNotes
         ]);
 
-        $_SESSION['booking_page_msg'] = "Success! Your booking for '{$item['name']}' (From $fromLoc to {$item['district_city']}, {$durationDays} Days, {$numGuests} Guests — Grand Total: " . formatMoney($grandTotalUsd) . ") has been recorded!";
-        header("Location: booking.php?tab=" . urlencode($retTab));
+        // Sync into main tour_packages & bookings so it appears in My Bookings, Records Manager, Finances, Payment Checkout & E-Tickets
+        $pkgTitle = $item['name'] . ' [' . strtoupper(str_replace('_', ' ', $item['category'])) . ' • ' . $stayMode . ']';
+        $pkgDest  = $item['district_city'] . ' — ' . $item['location_details'];
+        $pkgDesc  = "From: $fromLoc | Distance: {$item['distance_from_kampala_km']} km (~{$item['travel_time_hours']} hrs) | Vehicle: $vehName";
+
+        $findPkg = $pdo->prepare("SELECT package_id FROM tour_packages WHERE title = ? AND destination = ? LIMIT 1");
+        $findPkg->execute([$pkgTitle, $pkgDest]);
+        $linkedPkgId = (int)$findPkg->fetchColumn();
+
+        if ($linkedPkgId <= 0) {
+            $insPkg = $pdo->prepare("INSERT INTO tour_packages (title, destination, duration_days, price_usd, max_capacity, description) VALUES (?, ?, ?, ?, ?, ?)");
+            $insPkg->execute([$pkgTitle, $pkgDest, $durationDays, $unitStayUsd, (int)$item['max_group_limit'], $pkgDesc]);
+            $linkedPkgId = (int)$pdo->lastInsertId();
+        }
+
+        $actSummary  = !empty($actNames) ? implode(', ', $actNames) : 'Standard Entry';
+        $servSummary = !empty($servNames) ? implode(', ', $servNames) : 'Standard Included Services';
+        $fullReason  = "From: $fromLoc -> {$item['district_city']} ({$item['distance_from_kampala_km']}km, ~{$item['travel_time_hours']}h) | {$durationDays}d ($stayMode) | Activities: $actSummary | Services: $servSummary | Vehicle: $vehName (Unit: $" . number_format($vehUnitUsd, 2) . ", Total: $" . number_format($vehTotalUsd, 2) . ")" . ($specialNotes !== '' ? " | Note: $specialNotes" : "");
+
+        $insMainBook = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status, status_reason) VALUES (?, ?, ?, ?, ?, 'Pending', ?)");
+        $insMainBook->execute([
+            (int)$_SESSION['user_id'],
+            $linkedPkgId,
+            $travelDate,
+            $numGuests,
+            $grandTotalUsd,
+            mb_substr($fullReason, 0, 950)
+        ]);
+        $newMainBookingId = (int)$pdo->lastInsertId();
+
+        // Mark custom_bookings row as synced so helper never duplicates it
+        $lastCustomId = (int)$pdo->lastInsertId();
+        $pdo->prepare("UPDATE custom_bookings SET special_notes = CONCAT(COALESCE(special_notes,''), ' [SYNCED_MAIN]') WHERE user_id = ? AND primary_item_id = ? ORDER BY custom_booking_id DESC LIMIT 1")
+            ->execute([(int)$_SESSION['user_id'], (int)$item['item_id']]);
+
+        if (function_exists('triggerAdminAlert')) {
+            $uName = $_SESSION['full_name'] ?? ('User #' . $_SESSION['user_id']);
+            triggerAdminAlert(
+                $pdo,
+                'NEW_CUSTOM_BOOKING',
+                'INFO',
+                '📅 New Custom Booking #' . $newMainBookingId,
+                "$uName booked {$item['name']} ({$item['district_city']}) from $fromLoc for {$durationDays} day(s), {$numGuests} guest(s). Grand Total: $" . number_format($grandTotalUsd, 2),
+                'booking.php'
+            );
+        }
+
+        header("Location: payment_checkout.php?booking_id=" . $newMainBookingId);
         exit;
     }
 }
