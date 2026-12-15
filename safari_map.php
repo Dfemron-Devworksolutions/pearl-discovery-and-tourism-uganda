@@ -127,6 +127,9 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         </div>
     </div>
 
+    <div id="noMappedRouteNotice" style="display:none; background:#13201b; border:1.5px solid #ffb703; border-left:5px solid #ffb703; color:#ffb703; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">
+        ⚠️ Client didn't Pin or map any location(s) / destination of choice during booking.
+    </div>
     <?php if ($feedback): ?>
         <div class="alert <?= strpos($feedback, 'Error') === 0 ? 'error' : '' ?>"><?= htmlspecialchars($feedback) ?></div>
     <?php endif; ?>
@@ -547,6 +550,7 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
 $preloadedRouteJson = 'null';
 $reqBookingId = (int)($_GET['booking_id'] ?? 0);
 $bookingRouteTitle = '';
+$bookingHasNoPinnedRoute = false;
 
 if ($reqBookingId > 0 && isset($pdo)) {
     $rStmt = $pdo->prepare("
@@ -565,33 +569,125 @@ if ($reqBookingId > 0 && isset($pdo)) {
 
         if (is_array($decoded) && count($decoded) >= 1) {
             $preloadedRouteJson = json_encode($decoded);
-        } elseif (!empty($bRow['destination']) && function_exists('getUgandaDistrictCoordinates')) {
-            // Synthesize booking-specific route from Kampala/Nagojje to this exact booking's destination
-            [$dLat, $dLng] = getUgandaDistrictCoordinates($bRow['destination'] . ' ' . ($bRow['title'] ?? ''));
-            $synthRoute = [
-                ['name' => 'Kampala / Nagojje Departure', 'lat' => 0.3476, 'lng' => 32.5825],
-                ['name' => $bRow['destination'], 'lat' => round($dLat, 5), 'lng' => round($dLng, 5)]
-            ];
-            $preloadedRouteJson = json_encode($synthRoute);
+        } else {
+            $bookingHasNoPinnedRoute = true;
         }
+    } else {
+        $bookingHasNoPinnedRoute = true;
     }
 } elseif (!empty($_SESSION['pending_saved_route'])) {
     $preloadedRouteJson = $_SESSION['pending_saved_route'];
 }
 ?>
-<script>
-window.ptSavedBookingRoute = <?= $preloadedRouteJson ?>;
-window.ptCurrentBookingId  = <?= $reqBookingId ?>;
-window.ptBookingRouteTitle = <?= json_encode($bookingRouteTitle) ?>;
 
-// Save mapped route linked strictly to the active booking_id (or current session if pre-booking)
+<!-- Unsaved Mapped / Pinned Route Warning Modal -->
+<div id="unsavedRouteWarningModal" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.88); z-index:20000; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#13201b; border:2px solid #ffb703; border-radius:14px; width:100%; max-width:520px; padding:28px 26px; box-shadow:0 20px 50px rgba(0,0,0,0.85); text-align:center;">
+        <div style="font-size:38px; line-height:1; margin-bottom:10px;">⚠️</div>
+        <h2 style="margin:0 0 12px; color:#ffb703; font-size:24px; letter-spacing:1px; text-transform:uppercase;">WARNING!</h2>
+        <p style="margin:0 0 24px; color:#f0fdf4; font-size:16px; line-height:1.5;">
+            You're attempting to leave this window without saving mapped and pinned routes!
+        </p>
+        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:14px;">
+            <button type="button" id="btnWarnContinueSaving" class="btn" style="min-width:185px; padding:11px 18px; font-size:14px; font-weight:700; margin:0;">
+                💾 Continue Saving
+            </button>
+            <button type="button" id="btnWarnLeaveWithoutSaving" class="btn btn-danger" style="min-width:195px; padding:11px 18px; font-size:14px; font-weight:700; margin:0;">
+                Continue without Saving
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.ptSavedBookingRoute     = <?= $preloadedRouteJson ?>;
+window.ptCurrentBookingId      = <?= $reqBookingId ?>;
+window.ptBookingRouteTitle     = <?= json_encode($bookingRouteTitle) ?>;
+window.ptBookingHasNoPins      = <?= $bookingHasNoPinnedRoute ? 'true' : 'false' ?>;
+window.ptHasUnsavedRoutePins   = false;
+window.ptPendingLeaveHref      = null;
+
+// Track whenever a user drops/adds a pin so we know there are unsaved changes
+(function monitorUnsavedPins() {
+    let lastKnownCount = 0;
+    setInterval(function () {
+        const pins = Array.isArray(window.ptActiveRoutePins) ? window.ptActiveRoutePins : [];
+        if (pins.length > lastKnownCount) {
+            window.ptHasUnsavedRoutePins = true;
+        }
+        lastKnownCount = pins.length;
+    }, 300);
+})();
+
+// Clear Route button also resets unsaved state
+document.addEventListener('DOMContentLoaded', function () {
+    const clearBtn = document.getElementById('btnClearPins');
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            window.ptActiveRoutePins = [];
+            window.ptHasUnsavedRoutePins = false;
+        });
+    }
+
+    // Intercept clicks on any navigation link when user has unsaved mapped/pinned routes
+    document.addEventListener('click', function (e) {
+        if (!window.ptHasUnsavedRoutePins) return;
+        const anchor = e.target.closest('a[href]');
+        if (!anchor) return;
+        const href = anchor.getAttribute('href') || '';
+        if (href === '' || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+        e.preventDefault();
+        window.ptPendingLeaveHref = anchor.href;
+        const warnModal = document.getElementById('unsavedRouteWarningModal');
+        if (warnModal) warnModal.style.display = 'flex';
+    }, true);
+
+    const btnSave = document.getElementById('btnWarnContinueSaving');
+    if (btnSave) {
+        btnSave.addEventListener('click', async function () {
+            const warnModal = document.getElementById('unsavedRouteWarningModal');
+            if (warnModal) warnModal.style.display = 'none';
+            const ok = await window.savePlannerRouteDirectly();
+            if (ok && window.ptPendingLeaveHref) {
+                const dest = window.ptPendingLeaveHref;
+                window.ptPendingLeaveHref = null;
+                window.location.href = dest;
+            }
+        });
+    }
+
+    const btnLeave = document.getElementById('btnWarnLeaveWithoutSaving');
+    if (btnLeave) {
+        btnLeave.addEventListener('click', function () {
+            window.ptHasUnsavedRoutePins = false;
+            const warnModal = document.getElementById('unsavedRouteWarningModal');
+            if (warnModal) warnModal.style.display = 'none';
+            if (window.ptPendingLeaveHref) {
+                const dest = window.ptPendingLeaveHref;
+                window.ptPendingLeaveHref = null;
+                window.location.href = dest;
+            }
+        });
+    }
+});
+
+// Browser tab close / refresh fallback guard
+window.addEventListener('beforeunload', function (e) {
+    if (window.ptHasUnsavedRoutePins) {
+        e.preventDefault();
+        e.returnValue = "You're attempting to leave this window without saving mapped and pinned routes!";
+    }
+});
+
+// Save mapped route linked strictly to the active booking_id (or current session)
 window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
-    const activePins = (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 2)
+    const activePins = (Array.isArray(window.ptActiveRoutePins) && window.ptActiveRoutePins.length >= 1)
         ? window.ptActiveRoutePins
         : [];
 
-    if (activePins.length < 2) {
-        alert('Please map at least 2 safari sites/locations on the map first before saving your route.');
+    if (activePins.length < 1) {
+        alert('Please pin or map at least 1 safari site/location on the map first before saving your route.');
         return false;
     }
 
@@ -619,6 +715,8 @@ window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
             body: JSON.stringify({ booking_id: bookingId, points: cleanPins })
         });
         const res = await resp.json();
+        window.ptHasUnsavedRoutePins = false;
+
         if (typeof silentRedirectCallback === 'function') {
             silentRedirectCallback();
         } else {
@@ -629,33 +727,43 @@ window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
         }
         return true;
     } catch (err) {
+        window.ptHasUnsavedRoutePins = false;
         if (typeof silentRedirectCallback === 'function') silentRedirectCallback();
         else alert('Mapped route saved!');
         return true;
     }
 };
 
-// Auto-launch the Confirmed Route Map Modal strictly for THIS booking_id
+// Auto-launch Confirmed Route OR display exact "Client didn't Pin or map..." message
 window.addEventListener('load', function () {
     const params = new URLSearchParams(window.location.search);
     const bookingId = parseInt(params.get('booking_id') || '0', 10);
     const openConfirmed = params.get('open_confirmed') === '1' || bookingId > 0;
 
-    let savedRoute = Array.isArray(window.ptSavedBookingRoute) ? window.ptSavedBookingRoute : null;
+    if (openConfirmed && bookingId > 0 && window.ptBookingHasNoPins) {
+        const noticeEl = document.getElementById('noMappedRouteNotice');
+        if (noticeEl) {
+            noticeEl.style.display = 'block';
+            noticeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        window.ptHasUnsavedRoutePins = false;
+        return;
+    }
 
-    // Only check booking-scoped storage if DB returned nothing for this exact bookingId
-    if ((!savedRoute || savedRoute.length < 2) && bookingId > 0) {
+    let savedRoute = Array.isArray(window.ptSavedBookingRoute) ? window.ptSavedBookingRoute : null;
+    if ((!savedRoute || savedRoute.length < 1) && bookingId > 0) {
         try {
             const scoped = JSON.parse(localStorage.getItem('pt_confirmed_route_' + bookingId) || 'null');
-            if (Array.isArray(scoped) && scoped.length >= 2) {
+            if (Array.isArray(scoped) && scoped.length >= 1) {
                 savedRoute = scoped;
             }
         } catch (e) {}
     }
 
-    if (openConfirmed && Array.isArray(savedRoute) && savedRoute.length >= 2) {
+    if (openConfirmed && Array.isArray(savedRoute) && savedRoute.length >= 1) {
         window.ptActiveRoutePins = savedRoute;
         setTimeout(function () {
+            window.ptHasUnsavedRoutePins = false;
             if (typeof window.openLiveSafariModal === 'function') {
                 window.openLiveSafariModal();
             }
@@ -663,5 +771,4 @@ window.addEventListener('load', function () {
     }
 });
 </script>
-
 <script src="live_route_modal.js?v=30"></script>
