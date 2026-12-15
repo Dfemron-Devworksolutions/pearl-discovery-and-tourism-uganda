@@ -176,12 +176,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
             <form method="POST" enctype="multipart/form-data" autocomplete="off">
                 <div style="background:#0b1310; border:1px solid var(--border-color); padding:12px; border-radius:8px; margin-bottom:16px;">
                     <label style="display:block; margin-bottom:8px; color:#ffb703;"><strong>Choose Registration &amp; Verification Method *</strong></label>
-                    <label style="margin-right:18px; cursor:pointer;">
-                        <input type="radio" name="reg_choice" value="email" checked onclick="toggleRegMethod('email')"> 📧 Register with Email Address
-                    </label>
-                    <label style="cursor:pointer;">
-                        <input type="radio" name="reg_choice" value="phone" onclick="toggleRegMethod('phone')"> 📱 Register with Mobile Phone Number
-                    </label>
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:20px;">
+                        <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+                            <input type="radio" name="reg_choice" value="email" checked onclick="toggleRegMethod('email')" style="width:auto; margin:0;">
+                            <span>📧 Register with Email Address</span>
+                        </label>
+                        <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+                            <input type="radio" name="reg_choice" value="phone" onclick="toggleRegMethod('phone')" style="width:auto; margin:0;">
+                            <span>📱 Register with Mobile Phone Number</span>
+                        </label>
+                    </div>
                 </div>
 
                 <!-- 2-Column Split: Left = Form Fields, Right = Live Uploaded Photo Preview + Credentials -->
