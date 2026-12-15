@@ -58,7 +58,11 @@ if (!function_exists('initBookingCatalogSystem')) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
 
-                // Automatically migrate any un-synced custom_bookings into main bookings table
+                        try {
+            $pdo->exec("ALTER TABLE bookings MODIFY COLUMN status_reason TEXT NULL");
+        } catch (Throwable $e) {}
+
+        // Automatically migrate any un-synced custom_bookings into main bookings table
         $unsynced = $pdo->query("SELECT * FROM custom_bookings WHERE special_notes IS NULL OR special_notes NOT LIKE '%[SYNCED_MAIN]%'")->fetchAll();
         foreach ($unsynced as $lr) {
             $pTitle = $lr['primary_item_name'] . ' [' . strtoupper(str_replace('_', ' ', $lr['sub_menu'])) . ' • ' . $lr['stay_mode'] . ']';
