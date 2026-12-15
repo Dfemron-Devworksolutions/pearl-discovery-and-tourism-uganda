@@ -82,7 +82,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
     <link rel="stylesheet" href="https://cloudflare.com" />
     <style>
         #ugandaSafariMap {
-            height: 480px;
+            height: 760px;
             width: 100%;
             border-radius: 12px;
             border: 2px solid var(--accent-neon);
@@ -277,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function() {
     } else {
         // Offline / Localhost Interactive Uganda Route Canvas Fallback
         var mapBox = document.getElementById('ugandaSafariMap');
-        mapBox.innerHTML = '<canvas id="offlineUgandaCanvas" width="900" height="460" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
+        mapBox.innerHTML = '<canvas id="offlineUgandaCanvas" width="1100" height="760" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
         var canvas = document.getElementById('offlineUgandaCanvas');
         canvas.addEventListener('click', function(e) {
             var rect = canvas.getBoundingClientRect();
@@ -316,14 +316,54 @@ document.addEventListener('DOMContentLoaded', function() {
             return { x: x, y: y };
         }
 
-        // Draw Saved Waypoints
-        savedWaypoints.forEach(function(wp) {
+        // Draw Saved Waypoints with automatic vertical/horizontal de-collision so labels never overlap
+        var placedLabels = [];
+        var sortedWps = savedWaypoints.slice().sort(function(a, b) {
+            return parseFloat(b.latitude) - parseFloat(a.latitude);
+        });
+
+        sortedWps.forEach(function(wp) {
             var pt = toXY(parseFloat(wp.latitude), parseFloat(wp.longitude));
             ctx.fillStyle = '#38bdf8';
             ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#9eb3aa';
+
             ctx.font = '11px Arial';
-            ctx.fillText(wp.place_name, pt.x + 8, pt.y + 4);
+            var labelText = wp.place_name;
+            var textW = ctx.measureText(labelText).width;
+            var lx = pt.x + 9;
+            var ly = pt.y + 4;
+
+            // Keep labels inside right edge of canvas
+            if (lx + textW > canvas.width - 12) {
+                lx = Math.max(12, pt.x - textW - 9);
+            }
+
+            // Nudge label vertically if another label occupies nearby coordinates
+            var attempts = 0;
+            while (attempts < 18) {
+                var collision = placedLabels.some(function(box) {
+                    return !(lx + textW + 6 < box.x || lx > box.x + box.w + 6 || ly - 13 > box.y || ly < box.y - 13);
+                });
+                if (!collision) break;
+                ly += (attempts % 2 === 0 ? 15 : -15) * Math.ceil((attempts + 1) / 2);
+                ly = Math.max(42, Math.min(canvas.height - 10, ly));
+                attempts++;
+            }
+
+            placedLabels.push({ x: lx, y: ly, w: textW });
+
+            // Draw thin leader line if label was offset vertically
+            if (Math.abs(ly - (pt.y + 4)) > 6) {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(pt.x, pt.y);
+                ctx.lineTo(lx - 2, ly - 3);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(labelText, lx, ly);
         });
 
         // Draw Active Route Lines & Pins
