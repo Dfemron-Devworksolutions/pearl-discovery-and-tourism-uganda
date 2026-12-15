@@ -10,7 +10,7 @@ if (!function_exists('initBookingCatalogSystem')) {
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS booking_catalog_items (
                 item_id INT AUTO_INCREMENT PRIMARY KEY,
-                category ENUM('accommodation','heritage','other_site','vehicle','visa','guide') NOT NULL,
+                category ENUM('accommodation','heritage','other_site','vehicle','visa','permit','guide') NOT NULL,
                 name VARCHAR(160) NOT NULL,
                 district_city VARCHAR(100) NOT NULL,
                 location_details VARCHAR(255) NOT NULL,
@@ -81,8 +81,13 @@ if (!function_exists('initBookingCatalogSystem')) {
             $pdo->prepare("UPDATE custom_bookings SET special_notes = CONCAT(COALESCE(special_notes,''), ' [SYNCED_MAIN]') WHERE custom_booking_id = ?")->execute([(int)$lr['custom_booking_id']]);
         }
 
-                // Ensure official Uganda Tour Permits exist under 'visa' (Visa and Permit Processing)
-        $chkPermit = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items WHERE category = 'visa' AND name LIKE '%Permit%'")->fetchColumn();
+                        try {
+            $pdo->exec("ALTER TABLE booking_catalog_items MODIFY COLUMN category ENUM('accommodation','heritage','other_site','vehicle','visa','permit','guide') NOT NULL");
+            $pdo->exec("UPDATE booking_catalog_items SET category = 'permit' WHERE category = 'visa' AND (name LIKE '%Permit%' OR name LIKE '%UWA%')");
+        } catch (Throwable $e) {}
+
+        // Ensure official Uganda Tour Permits exist under 'permit'
+        $chkPermit = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items WHERE category = 'permit'")->fetchColumn();
         if ($chkPermit === 0) {
             $permits = [
                 [

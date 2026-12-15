@@ -267,11 +267,15 @@ if ($subMenu === 'destination') {
     } else {
         $stmt = $pdo->query("SELECT * FROM booking_catalog_items WHERE category IN ('accommodation','heritage','other_site') ORDER BY district_city ASC, star_rating DESC");
     }
+} elseif ($subMenu === 'visa') {
+    $stmt = $pdo->query("SELECT * FROM booking_catalog_items WHERE category IN ('visa','permit') ORDER BY FIELD(category,'visa','permit'), star_rating DESC, item_id ASC");
 } else {
     $stmt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE category = ? ORDER BY star_rating DESC, item_id ASC");
     $stmt->execute([$subMenu]);
 }
 $items = $stmt->fetchAll();
+$visaItems   = array_values(array_filter($items, fn($r) => $r['category'] === 'visa'));
+$permitItems = array_values(array_filter($items, fn($r) => $r['category'] === 'permit'));
 
 // Fetch all Tour Vehicles so user can attach a vehicle to any booking
 $allVehicles = $pdo->query("SELECT * FROM booking_catalog_items WHERE category = 'vehicle' ORDER BY price_day_usd ASC")->fetchAll();
@@ -412,7 +416,8 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <option value="heritage" <?= $subMenu === 'heritage' ? 'selected' : '' ?>>UG Heritage Site</option>
                             <option value="other_site" <?= $subMenu === 'other_site' ? 'selected' : '' ?>>Other Tourism Site</option>
                             <option value="vehicle" <?= $subMenu === 'vehicle' ? 'selected' : '' ?>>Tour Vehicle</option>
-                            <option value="visa" <?= $subMenu === 'visa' ? 'selected' : '' ?>>Visa and Permit Processing</option>
+                            <option value="visa" <?= $subMenu === 'visa' ? 'selected' : '' ?>>A. Visa Processing</option>
+                            <option value="permit">B. Permit Processing (Tour &amp; Park Permits)</option>
                             <option value="guide" <?= $subMenu === 'guide' ? 'selected' : '' ?>>Tour Guide</option>
                         </select>
                     </div>
@@ -482,12 +487,27 @@ $ugDistricts = getUgandaDistrictsAndCities();
         </details>
     <?php endif; ?>
 
+    <?php if ($subMenu === 'visa'): ?>
+        <div style="background:#13201b; border-left:4px solid var(--accent-neon); padding:10px 16px; border-radius:8px; margin:16px 0 8px;">
+            <h3 style="margin:0; color:var(--accent-neon); font-size:17px;">A. Visa Processing (Uganda &amp; East Africa Tourist Visas)</h3>
+            <small style="color:var(--text-muted);">DCIC e-Visa filing, invitation letters, Yellow Fever verification &amp; Entebbe Airport immigration meet-and-assist.</small>
+        </div>
+    <?php endif; ?>
     <!-- Catalog Items Grid -->
     <div class="catalog-grid">
         <?php if (empty($items)): ?>
             <p style="color:var(--text-muted);">No sites or entries found for this filter yet.</p>
         <?php else: ?>
+            <?php $shownPermitBanner = false; ?>
             <?php foreach ($items as $it): ?>
+                <?php if ($subMenu === 'visa' && $it['category'] === 'permit' && !$shownPermitBanner): $shownPermitBanner = true; ?>
+                    </div>
+                    <div style="background:#13201b; border-left:4px solid #ffb703; padding:10px 16px; border-radius:8px; margin:26px 0 8px;">
+                        <h3 style="margin:0; color:#ffb703; font-size:17px;">B. Permit Processing (Gorilla, Chimpanzee, Golden Monkey &amp; UWA Park Permits)</h3>
+                        <small style="color:var(--text-muted);">Official Uganda Wildlife Authority (UWA) tracking permits, habituation passes &amp; national park conservation fees.</small>
+                    </div>
+                    <div class="catalog-grid">
+                <?php endif; ?>
                 <?php
                     $acts  = json_decode($it['activities_json'] ?? '[]', true) ?: [];
                     $servs = json_decode($it['services_json'] ?? '[]', true) ?: [];
