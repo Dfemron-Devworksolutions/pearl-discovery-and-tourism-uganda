@@ -184,67 +184,89 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
                     </label>
                 </div>
 
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
-                    <div>
-                        <label>Full Names *</label>
-                        <input type="text" name="full_name" placeholder="e.g., Akello Grace" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
+                <!-- 2-Column Split: Left = Form Fields, Right = Live Uploaded Photo Preview + Credentials -->
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; align-items:start;">
+                    <!-- Left Column -->
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div>
+                            <label>Full Names *</label>
+                            <input type="text" name="full_name" placeholder="e.g., Akello Grace" required value="<?= htmlspecialchars($_POST['full_name'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label>Username * (letters, numbers, _)</label>
+                            <input type="text" name="username" placeholder="e.g., akello_grace" required value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label>Date of Birth</label>
+                            <input type="date" name="dob" value="<?= htmlspecialchars($_POST['dob'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label>Nationality</label>
+                            <input type="text" name="nationality" value="<?= htmlspecialchars($_POST['nationality'] ?? 'Ugandan') ?>">
+                        </div>
+                        <div>
+                            <label>NIN Number or Passport Number</label>
+                            <input type="text" name="id_number" placeholder="e.g., CM95012345678A or B1234567" value="<?= htmlspecialchars($_POST['id_number'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label>Gender</label>
+                            <select name="gender">
+                                <option value="">-- Select Gender --</option>
+                                <option value="Female" <?= (($_POST['gender'] ?? '') === 'Female') ? 'selected' : '' ?>>Female</option>
+                                <option value="Male" <?= (($_POST['gender'] ?? '') === 'Male') ? 'selected' : '' ?>>Male</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Marital Status (Optional)</label>
+                            <select name="marital_status">
+                                <option value="">-- Optional --</option>
+                                <option value="Single" <?= (($_POST['marital_status'] ?? '') === 'Single') ? 'selected' : '' ?>>Single</option>
+                                <option value="Married" <?= (($_POST['marital_status'] ?? '') === 'Married') ? 'selected' : '' ?>>Married</option>
+                            </select>
+                        </div>
                     </div>
-                    <div>
-                        <label>Username * (letters, numbers, _)</label>
-                        <input type="text" name="username" placeholder="e.g., akello_grace" required value="<?= htmlspecialchars($_POST['username'] ?? '') ?>">
-                    </div>
-                    <div>
-                    <div>
-                        <label>Profile Picture / Photo (JPG, PNG, WEBP)</label>
-                        <input type="file" name="profile_photo" accept=".jpg,.jpeg,.png,.webp">
-                    </div>
-                    <div>
-                        <label>Date of Birth</label>
-                        <input type="date" name="dob" value="<?= htmlspecialchars($_POST['dob'] ?? '') ?>">
-                    </div>
-                    <div>
-                        <label>Nationality</label>
-                        <input type="text" name="nationality" value="<?= htmlspecialchars($_POST['nationality'] ?? 'Ugandan') ?>">
-                    </div>
-                    <div>
-                        <label>NIN Number or Passport Number</label>
-                        <input type="text" name="id_number" placeholder="e.g., CM95012345678A or B1234567" value="<?= htmlspecialchars($_POST['id_number'] ?? '') ?>">
-                    </div>
-                    <div>
-                        <label>Gender</label>
-                        <select name="gender">
-                            <option value="">-- Select Gender --</option>
-                            <option value="Female" <?= (($_POST['gender'] ?? '') === 'Female') ? 'selected' : '' ?>>Female</option>
-                            <option value="Male" <?= (($_POST['gender'] ?? '') === 'Male') ? 'selected' : '' ?>>Male</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Marital Status (Optional)</label>
-                        <select name="marital_status">
-                            <option value="">-- Optional --</option>
-                            <option value="Single" <?= (($_POST['marital_status'] ?? '') === 'Single') ? 'selected' : '' ?>>Single</option>
-                            <option value="Married" <?= (($_POST['marital_status'] ?? '') === 'Married') ? 'selected' : '' ?>>Married</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label id="emailLabel">Email Address *</label>
-                        <input type="email" id="emailInput" name="email" placeholder="e.g., name@gmail.com" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
-                    </div>
-                    <div>
-                        <label id="phoneLabel">Mobile Contact (Optional)</label>
-                        <input type="text" id="phoneInput" name="phone" placeholder="e.g., 0772845910 or +256772845910" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
-                    </div>
-                    <div>
-                        <label>Create Password *</label>
-                        <input type="password" name="password" placeholder="Minimum 6 characters" required>
-                    </div>
-                    <div>
-                        <label>Confirm Password *</label>
-                        <input type="password" name="confirm_password" placeholder="Re-enter password" required>
+
+                    <!-- Right Column: Uploaded Photo Preview Card + Contact & Password -->
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="background:#0b1310; border:1px dashed var(--accent-neon); border-radius:10px; padding:16px; text-align:center;">
+                            <div style="margin-bottom:10px;">
+                                <img id="regAvatarPreview"
+                                     src="icon-192.png"
+                                     alt="Profile Preview"
+                                     style="width:110px; height:110px; border-radius:50%; object-fit:cover; border:3px solid var(--accent-neon); background:#13201b;">
+                            </div>
+                            <label for="regPhotoInput" style="display:block; color:var(--accent-neon); font-weight:700; margin-bottom:6px; cursor:pointer;">
+                                📷 Profile Picture / Photo (JPG, PNG, WEBP)
+                            </label>
+                            <input type="file" id="regPhotoInput" name="profile_photo" accept=".jpg,.jpeg,.png,.webp" onchange="previewRegPhoto(this)" style="font-size:12.5px;">
+                            <small style="display:block; color:var(--text-muted); margin-top:4px;">Your uploaded photo appears here before registering</small>
+                        </div>
+
+                        <div>
+                            <label id="emailLabel">Email Address *</label>
+                            <input type="email" id="emailInput" name="email" placeholder="e.g., name@gmail.com" required value="<?= htmlspecialchars($_POST['email'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label id="phoneLabel">Mobile Contact (Optional)</label>
+                            <input type="text" id="phoneInput" name="phone" placeholder="e.g., 0772845910 or +256772845910" value="<?= htmlspecialchars($_POST['phone'] ?? '') ?>">
+                        </div>
+                        <div>
+                            <label>Create Password *</label>
+                            <input type="password" name="password" placeholder="Minimum 6 characters" required>
+                        </div>
+                        <div>
+                            <label>Confirm Password *</label>
+                            <input type="password" name="confirm_password" placeholder="Re-enter password" required>
+                        </div>
                     </div>
                 </div>
 
-                <button type="submit" name="register_user" class="btn" style="width:100%; margin-top:16px;">📩 Send Confirmation Code &amp; Register</button>
+                <!-- Compact, Reasonable Submit Button Outside the Grid -->
+                <div style="display:flex; justify-content:center; margin-top:20px; padding-top:14px; border-top:1px solid var(--border-color);">
+                    <button type="submit" name="register_user" class="btn" style="width:auto; min-width:260px; max-width:100%; padding:11px 26px; font-size:14.5px; border-radius:8px;">
+                        📩 Send Confirmation Code &amp; Register
+                    </button>
+                </div>
             </form>
 
             <p style="margin-top:16px; text-align:center; font-size:14px;">
@@ -273,6 +295,17 @@ function toggleRegMethod(mode) {
         phoneInput.required = false;
     }
 }
+function previewRegPhoto(input) {
+    const preview = document.getElementById('regAvatarPreview');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
 </script>
 
 <?php include 'footer.php'; ?>
