@@ -1,0 +1,737 @@
+<?php
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'booking_data_helper.php';
+
+initBookingCatalogSystem($pdo);
+
+$isAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+$subMenu = $_GET['tab'] ?? 'accommodation';
+$validTabs = [
+    'accommodation' => '🏨 Accommodation (Hotels & Safari Lodges)',
+    'heritage'      => '🏛️ UG Heritage Sites',
+    'other_site'    => '🌿 Other Tourism Sites',
+    'vehicle'       => '🚙 Tour Vehicles',
+    'destination'   => '🗺️ Destinations (Districts & Cities)',
+    'visa'          => '🛂 Visa Processing',
+    'guide'         => '🧭 Tour Guides'
+];
+if (!isset($validTabs[$subMenu])) {
+    $subMenu = 'accommodation';
+}
+
+$feedback = $_SESSION['booking_page_msg'] ?? '';
+unset($_SESSION['booking_page_msg']);
+
+// Helper to parse "Activity Name:Price" lines from Admin form into JSON
+function parseLineItemsToJson(string $rawLines): string {
+    $out = [];
+    foreach (preg_split('/\r\n|\r|\n/', trim($rawLines)) as $line) {
+        $line = trim($line);
+        if ($line === '') continue;
+        if (str_contains($line, ':')) {
+            [$label, $price] = array_map('trim', explode(':', $line, 2));
+            $out[] = ['name' => $label, 'price' => (float)$price];
+        } else {
+            $out[] = ['name' => $line, 'price' => 0.0];
+        }
+    }
+    return json_encode($out);
+}
+
+// 1. ADMIN: Add or Update Catalog Item (Hotels, Heritage Sites, Vehicles, Guides, Visas)
+if ($isAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_catalog_item'])) {
+    $editId     = (int)($_POST['item_id'] ?? 0);
+    $category   = $_POST['category'] ?? 'accommodation';
+    $name       = trim($_POST['name'] ?? '');
+    $district   = trim($_POST['district_city'] ?? 'Kampala');
+    $locDetails = trim($_POST['location_details'] ?? '');
+    $stars      = max(1, min(5, (int)($_POST['star_rating'] ?? 4)));
+    $distKm     = max(0, (int)($_POST['distance_from_kampala_km'] ?? 0));
+    $timeHrs    = max(0.2, (float)($_POST['travel_time_hours'] ?? 1.0));
+    $maxGroup   = max(1, (int)($_POST['max_group_limit'] ?? 12));
+    $priceDay   = max(0, (float)($_POST['price_day_usd'] ?? 0));
+    $priceDN    = max(0, (float)($_POST['price_day_night_usd'] ?? 0));
+    $intro      = trim($_POST['intro_background'] ?? '');
+    $actsJson   = parseLineItemsToJson($_POST['activities_lines'] ?? '');
+    $servJson   = parseLineItemsToJson($_POST['services_lines'] ?? '');
+    $retTab     = $_POST['return_tab'] ?? $category;
+
+    if ($name !== '' && $locDetails !== '') {
+        if ($editId > 0) {
+            $upd = $pdo->prepare("
+                UPDATE booking_catalog_items SET
+                category=?, name=?, district_city=?, location_details=?, star_rating=?,
+                distance_from_kampala_km=?, travel_time_hours=?, max_group_limit=?,
+                price_day_usd=?, price_day_night_usd=?, intro_background=?, activities_json=?, services_json=?
+                WHERE item_id=?
+            ");
+            $upd->execute([$category, $name, $district, $locDetails, $stars, $distKm, $timeHrs, $maxGroup, $priceDay, $priceDN, $intro, $actsJson, $servJson, $editId]);
+            $_SESSION['booking_page_msg'] = "Updated '$name' successfully.";
+        } else {
+            $ins = $pdo->prepare("
+                INSERT INTO booking_catalog_items
+                (category, name, district_city, location_details, star_rating, distance_from_kampala_km, travel_time_hours, max_group_limit, price_day_usd, price_day_night_usd, intro_background, activities_json, services_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $ins->execute([$category, $name, $district, $locDetails, $stars, $distKm, $timeHrs, $maxGroup, $priceDay, $priceDN, $intro, $actsJson, $servJson]);
+            $_SESSION['booking_page_msg'] = "Added '$name' to booking catalog.";
+        }
+    } else {
+        $_SESSION['booking_page_msg'] = "Error: Name and Location details are required.";
+    }
+    header("Location: booking.php?tab=" . urlencode($retTab));
+    exit;
+}
+
+// 2. ADMIN: Delete Catalog Item
+if ($isAdmin && isset($_GET['delete_item'])) {
+    $delId = (int)$_GET['delete_item'];
+    $retTab = $_GET['tab'] ?? 'accommodation';
+    $pdo->prepare("DELETE FROM booking_catalog_items WHERE item_id = ?")->execute([$delId]);
+    $_SESSION['booking_page_msg'] = "Catalog item #$delId removed.";
+    header("Location: booking.php?tab=" . urlencode($retTab));
+    exit;
+}
+
+// 3. TOURIST / USER: Submit Custom Booking with Full Route, Duration, Guests, Activities, Services & Vehicle
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking'])) {
+    if (!isset($_SESSION['user_id'])) {
+        header("Location: login.php");
+        exit;
+    }
+
+    $itemId       = (int)($_POST['primary_item_id'] ?? 0);
+    $fromLoc      = trim($_POST['from_location'] ?? 'Kampala / Entebbe Airport');
+    $travelDate   = $_POST['travel_date'] ?? '';
+    $durationDays = max(1, (int)($_POST['duration_days'] ?? 1));
+    $stayMode     = ($_POST['stay_mode'] ?? 'Day & Night') === 'Day Only' ? 'Day Only' : 'Day & Night';
+    $numGuests    = max(1, (int)($_POST['num_guests'] ?? 1));
+    $vehicleId    = (int)($_POST['vehicle_item_id'] ?? 0);
+    $specialNotes = trim($_POST['special_notes'] ?? '');
+    $retTab       = $_POST['return_tab'] ?? 'accommodation';
+
+    $itemStmt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE item_id = ?");
+    $itemStmt->execute([$itemId]);
+    $item = $itemStmt->fetch();
+
+    if (!$item) {
+        $feedback = "Error: Please select a valid hotel, heritage site, or service to book.";
+    } elseif ($travelDate <= date('Y-m-d')) {
+        $feedback = "Error: Travel date must be in the future.";
+    } elseif ($numGuests > (int)$item['max_group_limit']) {
+        $feedback = "Error: Group size ($numGuests) exceeds maximum limit of {$item['max_group_limit']} guests for {$item['name']}.";
+    } else {
+        $unitStayUsd = ($stayMode === 'Day Only') ? (float)$item['price_day_usd'] : (float)$item['price_day_night_usd'];
+        $siteStayTotalUsd = $unitStayUsd * $durationDays * $numGuests;
+
+        // Calculate selected activities
+        $chosenActs = $_POST['chosen_activities'] ?? [];
+        $actCatalog = json_decode($item['activities_json'] ?? '[]', true) ?: [];
+        $actMap = [];
+        foreach ($actCatalog as $a) { $actMap[$a['name']] = (float)$a['price']; }
+        $actNames = [];
+        $actTotalUsd = 0.0;
+        foreach ($chosenActs as $cName) {
+            if (isset($actMap[$cName])) {
+                $actNames[] = $cName . ' ($' . number_format($actMap[$cName], 2) . ')';
+                $actTotalUsd += ($actMap[$cName] * $numGuests);
+            }
+        }
+
+        // Calculate selected services
+        $chosenServs = $_POST['chosen_services'] ?? [];
+        $servCatalog = json_decode($item['services_json'] ?? '[]', true) ?: [];
+        $servMap = [];
+        foreach ($servCatalog as $s) { $servMap[$s['name']] = (float)$s['price']; }
+        $servNames = [];
+        $servTotalUsd = 0.0;
+        foreach ($chosenServs as $sName) {
+            if (isset($servMap[$sName])) {
+                $servNames[] = $sName . ' ($' . number_format($servMap[$sName], 2) . ')';
+                $servTotalUsd += ($servMap[$sName] * $durationDays);
+            }
+        }
+
+        // Calculate optional Tour Vehicle
+        $vehName = 'None / Own Transport';
+        $vehUnitUsd = 0.0;
+        $vehTotalUsd = 0.0;
+        if ($vehicleId > 0) {
+            $vStmt = $pdo->prepare("SELECT name, price_day_usd, max_group_limit FROM booking_catalog_items WHERE item_id = ? AND category = 'vehicle'");
+            $vStmt->execute([$vehicleId]);
+            $veh = $vStmt->fetch();
+            if ($veh) {
+                $vehName = $veh['name'];
+                $vehUnitUsd = (float)$veh['price_day_usd'];
+                $vehiclesNeeded = max(1, (int)ceil($numGuests / max(1, (int)$veh['max_group_limit'])));
+                $vehTotalUsd = $vehUnitUsd * $durationDays * $vehiclesNeeded;
+                if ($vehiclesNeeded > 1) {
+                    $vehName .= " (x{$vehiclesNeeded} vehicles for {$numGuests} guests)";
+                }
+            }
+        }
+
+        $actServTotalUsd = $actTotalUsd + $servTotalUsd;
+        $grandTotalUsd   = $siteStayTotalUsd + $actServTotalUsd + $vehTotalUsd;
+        $toDestLabel     = $item['name'] . ' — ' . $item['location_details'] . ' (' . $item['district_city'] . ')';
+
+        $insBook = $pdo->prepare("
+            INSERT INTO custom_bookings
+            (user_id, sub_menu, primary_item_id, primary_item_name, from_location, to_destination, distance_km, travel_time_hours, duration_days, stay_mode, num_guests, max_group_limit, selected_activities, selected_services, vehicle_type, vehicle_unit_price_usd, vehicle_total_usd, site_stay_total_usd, activities_services_total_usd, grand_total_usd, travel_date, special_notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insBook->execute([
+            (int)$_SESSION['user_id'],
+            $item['category'],
+            (int)$item['item_id'],
+            $item['name'],
+            $fromLoc,
+            $toDestLabel,
+            (int)$item['distance_from_kampala_km'],
+            (float)$item['travel_time_hours'],
+            $durationDays,
+            $stayMode,
+            $numGuests,
+            (int)$item['max_group_limit'],
+            !empty($actNames) ? implode(', ', $actNames) : 'Standard Entry',
+            !empty($servNames) ? implode(', ', $servNames) : 'Standard Included Services',
+            $vehName,
+            $vehUnitUsd,
+            $vehTotalUsd,
+            $siteStayTotalUsd,
+            $actServTotalUsd,
+            $grandTotalUsd,
+            $travelDate,
+            $specialNotes
+        ]);
+
+        $_SESSION['booking_page_msg'] = "Success! Your booking for '{$item['name']}' (From $fromLoc to {$item['district_city']}, {$durationDays} Days, {$numGuests} Guests — Grand Total: " . formatMoney($grandTotalUsd) . ") has been recorded!";
+        header("Location: booking.php?tab=" . urlencode($retTab));
+        exit;
+    }
+}
+
+// Fetch Catalog Items for Current Tab
+$selectedDistrict = trim($_GET['district'] ?? '');
+if ($subMenu === 'destination') {
+    if ($selectedDistrict !== '') {
+        $stmt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE district_city LIKE ? AND category IN ('accommodation','heritage','other_site') ORDER BY star_rating DESC, name ASC");
+        $stmt->execute(['%' . $selectedDistrict . '%']);
+    } else {
+        $stmt = $pdo->query("SELECT * FROM booking_catalog_items WHERE category IN ('accommodation','heritage','other_site') ORDER BY district_city ASC, star_rating DESC");
+    }
+} else {
+    $stmt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE category = ? ORDER BY star_rating DESC, item_id ASC");
+    $stmt->execute([$subMenu]);
+}
+$items = $stmt->fetchAll();
+
+// Fetch all Tour Vehicles so user can attach a vehicle to any booking
+$allVehicles = $pdo->query("SELECT * FROM booking_catalog_items WHERE category = 'vehicle' ORDER BY price_day_usd ASC")->fetchAll();
+$ugDistricts = getUgandaDistrictsAndCities();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Safari, Hotel &amp; Heritage Booking - Pearl Discovery and Tourism Uganda</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+        .sub-tabs .btn { margin: 0; font-size: 13px; padding: 8px 13px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+        .sub-tabs .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,245,155,0.22); }
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; margin-top: 16px; }
+        .catalog-card {
+            background: #13201b;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        .catalog-card:hover { transform: translateY(-3px); border-color: var(--accent-neon); }
+        .star-badge { color: #ffb703; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+        .meta-pill {
+            display: inline-block;
+            background: #0b1310;
+            border: 1px solid var(--border-color);
+            color: var(--accent-neon);
+            font-size: 12px;
+            padding: 4px 9px;
+            border-radius: 6px;
+            margin: 3px 4px 3px 0;
+        }
+        .tag-list { margin: 8px 0; padding-left: 18px; font-size: 13px; color: #e2f1ec; }
+        .tag-list li { margin-bottom: 3px; }
+        .admin-editor-box {
+            background: #13201b;
+            border: 1px solid var(--accent-neon);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+        .booking-modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 19, 16, 0.88);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-y: auto;
+        }
+        .booking-modal-card {
+            background: #13201b;
+            border: 1.5px solid var(--accent-neon);
+            border-radius: 12px;
+            width: 100%;
+            max-width: 720px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 22px;
+        }
+    </style>
+</head>
+<body>
+<?php include 'navbar.php'; ?>
+
+<div class="container" style="max-width: 1280px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+            <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
+            <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa Processing &amp; Specialist Guides.</p>
+        </div>
+        <span style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 12px; border-radius:20px;">
+            1 USD = <?= number_format($currentRate, 2) ?> <?= htmlspecialchars($activeCurrency) ?>
+        </span>
+    </div>
+
+    <?php if ($feedback !== ''): ?>
+        <div class="alert <?= str_starts_with($feedback, 'Error:') ? 'error' : '' ?>" style="margin-top:12px;">
+            <?= htmlspecialchars($feedback) ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- 7 Sub-Menu Tabs -->
+    <div class="sub-tabs">
+        <?php foreach ($validTabs as $key => $label): ?>
+            <a href="booking.php?tab=<?= urlencode($key) ?>" class="btn <?= $subMenu === $key ? '' : 'btn-edit' ?>">
+                <?= htmlspecialchars($label) ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Destination Filter Bar (All Uganda Districts & Cities Linked to Tourism Sites) -->
+    <?php if ($subMenu === 'destination'): ?>
+        <div style="background:#13201b; border:1px solid var(--border-color); border-left:4px solid #ffb703; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
+            <form method="GET" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0;">
+                <input type="hidden" name="tab" value="destination">
+                <label style="margin:0; color:#ffb703; font-weight:700;">📍 Choose Uganda District or City:</label>
+                <select name="district" onchange="this.form.submit()" style="margin:0; width:auto; min-width:300px; flex:1;">
+                    <option value="">-- All Uganda Districts &amp; Cities (Show All Linked Sites) --</option>
+                    <?php foreach ($ugDistricts as $distKey => $distDesc): ?>
+                        <option value="<?= htmlspecialchars($distKey) ?>" <?= $selectedDistrict === $distKey ? 'selected' : '' ?>>
+                            <?= htmlspecialchars($distDesc) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if ($selectedDistrict !== ''): ?>
+                    <a href="booking.php?tab=destination" class="btn btn-edit" style="margin:0;">Show All Districts</a>
+                <?php endif; ?>
+            </form>
+        </div>
+    <?php endif; ?>
+
+    <!-- ADMIN PANEL: Add or Edit Hotels, Heritage Sites, Activities, Services, Vehicles, Guides -->
+    <?php if ($isAdmin): ?>
+        <details class="admin-editor-box" id="adminCatalogDrawer">
+            <summary style="cursor:pointer; font-weight:700; color:var(--accent-neon); font-size:15px;">
+                🛠️ Admin Catalog Manager: Add or Update Hotels, Heritage Sites, Activities, Services &amp; Prices
+            </summary>
+            <form method="POST" style="margin-top:14px;">
+                <input type="hidden" name="save_catalog_item" value="1">
+                <input type="hidden" name="item_id" id="admItemId" value="0">
+                <input type="hidden" name="return_tab" value="<?= htmlspecialchars($subMenu) ?>">
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                    <div>
+                        <label>Category / Sub-Menu *</label>
+                        <select name="category" id="admCategory">
+                            <option value="accommodation" <?= $subMenu === 'accommodation' ? 'selected' : '' ?>>Accommodation (Hotel / Safari Lodge)</option>
+                            <option value="heritage" <?= $subMenu === 'heritage' ? 'selected' : '' ?>>UG Heritage Site</option>
+                            <option value="other_site" <?= $subMenu === 'other_site' ? 'selected' : '' ?>>Other Tourism Site</option>
+                            <option value="vehicle" <?= $subMenu === 'vehicle' ? 'selected' : '' ?>>Tour Vehicle</option>
+                            <option value="visa" <?= $subMenu === 'visa' ? 'selected' : '' ?>>Visa Processing</option>
+                            <option value="guide" <?= $subMenu === 'guide' ? 'selected' : '' ?>>Tour Guide</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Hotel / Heritage Site / Vehicle Name *</label>
+                        <input type="text" name="name" id="admName" placeholder="e.g., Chobe Safari Lodge" required>
+                    </div>
+                    <div>
+                        <label>Uganda District / City *</label>
+                        <input type="text" name="district_city" id="admDistrict" placeholder="e.g., Nwoya / Masindi" required>
+                    </div>
+                    <div>
+                        <label>Exact Location Details *</label>
+                        <input type="text" name="location_details" id="admLocation" placeholder="e.g., North Bank River Nile, Murchison" required>
+                    </div>
+                    <div>
+                        <label>Star Ranking (1–5 Stars)</label>
+                        <select name="star_rating" id="admStars">
+                            <option value="5">★★★★★ (5 Star)</option>
+                            <option value="4" selected>★★★★☆ (4 Star)</option>
+                            <option value="3">★★★☆☆ (3 Star)</option>
+                            <option value="2">★★☆☆☆ (2 Star)</option>
+                            <option value="1">★☆☆☆☆ (1 Star)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Distance from Kampala (km)</label>
+                        <input type="number" name="distance_from_kampala_km" id="admDistKm" value="100" min="0">
+                    </div>
+                    <div>
+                        <label>Est. Travel Time (Hours)</label>
+                        <input type="number" step="0.1" name="travel_time_hours" id="admTimeHrs" value="2.0" min="0.2">
+                    </div>
+                    <div>
+                        <label>Group Limit (Max Guests)</label>
+                        <input type="number" name="max_group_limit" id="admMaxGroup" value="12" min="1">
+                    </div>
+                    <div>
+                        <label>Price Per Day (USD) *</label>
+                        <input type="number" step="0.01" name="price_day_usd" id="admPriceDay" value="50.00" min="0" required>
+                    </div>
+                    <div>
+                        <label>Price Per Day &amp; Night (USD) *</label>
+                        <input type="number" step="0.01" name="price_day_night_usd" id="admPriceDN" value="120.00" min="0" required>
+                    </div>
+                </div>
+
+                <label>Introduction &amp; Historical / Site Background</label>
+                <textarea name="intro_background" id="admIntro" rows="2" placeholder="Write introduction, history, and highlights..."></textarea>
+
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+                    <div>
+                        <label>Site Activities &amp; Prices (One per line: Activity Name:USD Price)</label>
+                        <textarea name="activities_lines" id="admActivities" rows="3" placeholder="Gorilla Tracking:800&#10;Nature Walk:35"></textarea>
+                    </div>
+                    <div>
+                        <label>Site Services &amp; Prices (One per line: Service Name:USD Price)</label>
+                        <textarea name="services_lines" id="admServices" rows="3" placeholder="Full Board Meals:55&#10;Armed Ranger Escort:30"></textarea>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px; display:flex; gap:10px;">
+                    <button type="submit" class="btn" style="margin:0;">💾 Save Catalog Entry</button>
+                    <button type="button" class="btn btn-edit" onclick="resetAdminCatalogForm()" style="margin:0;">Clear / New Entry</button>
+                </div>
+            </form>
+        </details>
+    <?php endif; ?>
+
+    <!-- Catalog Items Grid -->
+    <div class="catalog-grid">
+        <?php if (empty($items)): ?>
+            <p style="color:var(--text-muted);">No sites or entries found for this filter yet.</p>
+        <?php else: ?>
+            <?php foreach ($items as $it): ?>
+                <?php
+                    $acts  = json_decode($it['activities_json'] ?? '[]', true) ?: [];
+                    $servs = json_decode($it['services_json'] ?? '[]', true) ?: [];
+                    $stars = str_repeat('★', (int)$it['star_rating']) . str_repeat('☆', max(0, 5 - (int)$it['star_rating']));
+                ?>
+                <div class="catalog-card">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                            <h3 style="margin:0; font-size:17px; color:#f0fdf4;"><?= htmlspecialchars($it['name']) ?></h3>
+                            <span class="star-badge" title="<?= (int)$it['star_rating'] ?> Star Rating"><?= $stars ?></span>
+                        </div>
+
+                        <div style="margin:6px 0;">
+                            <span class="meta-pill">📍 <?= htmlspecialchars($it['district_city']) ?></span>
+                            <span class="meta-pill">🛣️ <?= (int)$it['distance_from_kampala_km'] ?> km (~<?= number_format((float)$it['travel_time_hours'], 1) ?> hrs)</span>
+                            <span class="meta-pill">👥 Max <?= (int)$it['max_group_limit'] ?> Guests</span>
+                        </div>
+
+                        <p style="font-size:12.5px; color:#ffb703; margin:4px 0 8px;"><?= htmlspecialchars($it['location_details']) ?></p>
+                        <p style="font-size:13.5px; color:var(--text-muted); line-height:1.45; margin:0 0 10px;"><?= htmlspecialchars($it['intro_background'] ?? '') ?></p>
+
+                        <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-bottom:10px; font-size:13px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                <span style="color:var(--text-muted);">☀️ Per Day Rate:</span>
+                                <strong style="color:var(--accent-neon);"><?= formatMoney((float)$it['price_day_usd']) ?></strong>
+                            </div>
+                            <div style="display:flex; justify-content:space-between;">
+                                <span style="color:var(--text-muted);">🌙 Per Day &amp; Night Rate:</span>
+                                <strong style="color:#ffb703;"><?= formatMoney((float)$it['price_day_night_usd']) ?></strong>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($acts)): ?>
+                            <strong style="font-size:12.5px; color:var(--accent-neon);">🎯 Site Activities:</strong>
+                            <ul class="tag-list">
+                                <?php foreach ($acts as $a): ?>
+                                    <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney((float)$a['price']) ?></strong></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+
+                        <?php if (!empty($servs)): ?>
+                            <strong style="font-size:12.5px; color:#ffb703;">🛎️ Services Offered:</strong>
+                            <ul class="tag-list">
+                                <?php foreach ($servs as $s): ?>
+                                    <li><?= htmlspecialchars($s['name']) ?> — <strong><?= formatMoney((float)$s['price']) ?></strong></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
+
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+                        <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>
+                            📅 Book &amp; Calculate Cost
+                        </button>
+                        <?php if ($isAdmin): ?>
+                            <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>Edit</button>
+                            <a href="booking.php?tab=<?= urlencode($subMenu) ?>&delete_item=<?= (int)$it['item_id'] ?>" class="btn btn-danger" style="margin:0;" onclick="return confirm('Delete this catalog item?')">Delete</a>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+</div>
+<!-- Interactive Booking & Live Grand Cost Calculator Modal -->
+<div id="customBookingModal" class="booking-modal-bg">
+    <div class="booking-modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+            <h3 style="margin:0; color:var(--accent-neon);" id="bkModalTitle">Book Site / Accommodation</h3>
+            <button type="button" onclick="closeCustomBookingModal()" style="background:transparent; border:none; color:#94a3b8; font-size:24px; cursor:pointer;">&times;</button>
+        </div>
+
+        <form method="POST">
+            <input type="hidden" name="submit_custom_booking" value="1">
+            <input type="hidden" name="primary_item_id" id="bkItemId">
+            <input type="hidden" name="return_tab" value="<?= htmlspecialchars($subMenu) ?>">
+
+            <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:13px;">
+                <div style="color:#ffb703; font-weight:700;" id="bkRouteSummary">Route: From Kampala -> Destination</div>
+                <div style="color:var(--text-muted); margin-top:3px;" id="bkGroupLimitBanner">Group Limit: Max 12 Guests</div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+                <div>
+                    <label>From Location (Origin) *</label>
+                    <input type="text" name="from_location" id="bkFromLocation" value="Kampala / Entebbe Airport" required oninput="recalcCustomGrandTotal()">
+                </div>
+                <div>
+                    <label>Travel Start Date *</label>
+                    <input type="date" name="travel_date" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
+                </div>
+                <div>
+                    <label>Duration (Number of Days) *</label>
+                    <input type="number" name="duration_days" id="bkDurationDays" value="2" min="1" max="60" required oninput="recalcCustomGrandTotal()">
+                </div>
+                <div>
+                    <label>Rate Mode (Day vs Day &amp; Night) *</label>
+                    <select name="stay_mode" id="bkStayMode" onchange="recalcCustomGrandTotal()">
+                        <option value="Day & Night">Day &amp; Night (Full Stay)</option>
+                        <option value="Day Only">Day Only (Day Visit)</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Number of Guests *</label>
+                    <input type="number" name="num_guests" id="bkNumGuests" value="2" min="1" max="50" required oninput="recalcCustomGrandTotal()">
+                </div>
+                <div>
+                    <label>Choose Tour Vehicle (Optional)</label>
+                    <select name="vehicle_item_id" id="bkVehicleSelect" onchange="recalcCustomGrandTotal()">
+                        <option value="0" data-price="0" data-cap="999">-- No Vehicle / Own Transport ($0/day) --</option>
+                        <?php foreach ($allVehicles as $v): ?>
+                            <option value="<?= (int)$v['item_id'] ?>" data-price="<?= (float)$v['price_day_usd'] ?>" data-cap="<?= (int)$v['max_group_limit'] ?>">
+                                <?= htmlspecialchars($v['name']) ?> (<?= formatMoney((float)$v['price_day_usd']) ?>/day • Max <?= (int)$v['max_group_limit'] ?> pax)
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:12px;">
+                <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px;">
+                    <strong style="font-size:13px; color:var(--accent-neon);">🎯 Select Activities (Per Guest):</strong>
+                    <div id="bkActivitiesChecklist" style="margin-top:6px; font-size:13px;"></div>
+                </div>
+                <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px;">
+                    <strong style="font-size:13px; color:#ffb703;">🛎️ Select Services (Per Day):</strong>
+                    <div id="bkServicesChecklist" style="margin-top:6px; font-size:13px;"></div>
+                </div>
+            </div>
+
+            <label style="margin-top:10px;">Special Itinerary / Dietary / Pickup Notes</label>
+            <input type="text" name="special_notes" placeholder="e.g., Pick up at Entebbe Airport at 8:00 AM, vegetarian meals...">
+
+            <!-- Live Cost Breakdown -->
+            <div style="background:#0b1310; border:1.5px solid var(--accent-neon); border-radius:10px; padding:12px 14px; margin-top:14px; font-size:13.5px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                    <span>Accommodation / Site Base Cost:</span>
+                    <strong id="costSiteStay">$0.00</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                    <span>Selected Activities &amp; Services Cost:</span>
+                    <strong id="costActServ">$0.00</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span id="costVehLabel">Vehicle Cost (Unit x Days):</span>
+                    <strong id="costVehicle">$0.00</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding-top:8px; border-top:1px solid var(--border-color); font-size:16px; color:var(--accent-neon);">
+                    <strong>GRAND TOTAL COST:</strong>
+                    <strong id="costGrandTotal">$0.00</strong>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                <button type="button" class="btn btn-edit" onclick="closeCustomBookingModal()" style="margin:0;">Cancel</button>
+                <?php if (isset($_SESSION['user_id'])): ?>
+                    <button type="submit" class="btn" style="margin:0;">✅ Confirm &amp; Submit Booking</button>
+                <?php else: ?>
+                    <a href="login.php" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const BK_RATE = <?= json_encode((float)$currentRate) ?>;
+const BK_SYMBOL = <?= json_encode($currencySymbol) ?>;
+const BK_DECIMALS = <?= in_array($activeCurrency, ['UGX', 'TZS', 'RWF'], true) ? 0 : 2 ?>;
+let activeBkItem = null;
+
+function fmtBkMoney(usdAmount) {
+    const val = usdAmount * BK_RATE;
+    return BK_SYMBOL + val.toLocaleString('en-US', { minimumFractionDigits: BK_DECIMALS, maximumFractionDigits: BK_DECIMALS });
+}
+
+function openCustomBookingModal(item) {
+    activeBkItem = item;
+    document.getElementById('bkItemId').value = item.item_id;
+    document.getElementById('bkModalTitle').textContent = 'Book: ' + item.name;
+    document.getElementById('bkRouteSummary').textContent =
+        'Destination: ' + item.district_city + ' (' + item.location_details + ') • Est. Distance: ' +
+        item.distance_from_kampala_km + ' km • Travel Time: ~' + item.travel_time_hours + ' hrs';
+    document.getElementById('bkGroupLimitBanner').textContent =
+        'Group Limit: Maximum ' + item.max_group_limit + ' Guests allowed per booking';
+
+    const guestEl = document.getElementById('bkNumGuests');
+    guestEl.max = item.max_group_limit;
+    if (parseInt(guestEl.value, 10) > parseInt(item.max_group_limit, 10)) {
+        guestEl.value = item.max_group_limit;
+    }
+
+    const actBox = document.getElementById('bkActivitiesChecklist');
+    const acts = JSON.parse(item.activities_json || '[]');
+    actBox.innerHTML = acts.length ? acts.map(a => `
+        <label style="display:flex; align-items:center; gap:7px; margin:5px 0; cursor:pointer; font-weight:400;">
+            <input type="checkbox" name="chosen_activities[]" value="${a.name.replace(/"/g, '&quot;')}" data-price="${a.price}" onchange="recalcCustomGrandTotal()" style="width:auto; margin:0;">
+            <span>${a.name} (<strong>${fmtBkMoney(parseFloat(a.price))}</strong>)</span>
+        </label>
+    `).join('') : '<span style="color:var(--text-muted);">Standard site entry included</span>';
+
+    const servBox = document.getElementById('bkServicesChecklist');
+    const servs = JSON.parse(item.services_json || '[]');
+    servBox.innerHTML = servs.length ? servs.map(s => `
+        <label style="display:flex; align-items:center; gap:7px; margin:5px 0; cursor:pointer; font-weight:400;">
+            <input type="checkbox" name="chosen_services[]" value="${s.name.replace(/"/g, '&quot;')}" data-price="${s.price}" onchange="recalcCustomGrandTotal()" style="width:auto; margin:0;">
+            <span>${s.name} (<strong>${fmtBkMoney(parseFloat(s.price))}</strong>/day)</span>
+        </label>
+    `).join('') : '<span style="color:var(--text-muted);">Standard site services included</span>';
+
+    document.getElementById('customBookingModal').style.display = 'flex';
+    recalcCustomGrandTotal();
+}
+
+function closeCustomBookingModal() {
+    document.getElementById('customBookingModal').style.display = 'none';
+}
+
+function recalcCustomGrandTotal() {
+    if (!activeBkItem) return;
+    const days = Math.max(1, parseInt(document.getElementById('bkDurationDays').value, 10) || 1);
+    const guests = Math.max(1, parseInt(document.getElementById('bkNumGuests').value, 10) || 1);
+    const mode = document.getElementById('bkStayMode').value;
+
+    const unitRate = (mode === 'Day Only') ? parseFloat(activeBkItem.price_day_usd) : parseFloat(activeBkItem.price_day_night_usd);
+    const siteStayUsd = unitRate * days * guests;
+
+    let actUsd = 0;
+    document.querySelectorAll('#bkActivitiesChecklist input[type="checkbox"]:checked').forEach(cb => {
+        actUsd += (parseFloat(cb.dataset.price) || 0) * guests;
+    });
+
+    let servUsd = 0;
+    document.querySelectorAll('#bkServicesChecklist input[type="checkbox"]:checked').forEach(cb => {
+        servUsd += (parseFloat(cb.dataset.price) || 0) * days;
+    });
+
+    const vehSel = document.getElementById('bkVehicleSelect');
+    const opt = vehSel.options[vehSel.selectedIndex];
+    const vehUnit = parseFloat(opt.dataset.price) || 0;
+    const vehCap = Math.max(1, parseInt(opt.dataset.cap, 10) || 999);
+    const vehCount = vehUnit > 0 ? Math.max(1, Math.ceil(guests / vehCap)) : 0;
+    const vehTotalUsd = vehUnit * days * vehCount;
+
+    const grandUsd = siteStayUsd + actUsd + servUsd + vehTotalUsd;
+
+    document.getElementById('costSiteStay').textContent = fmtBkMoney(siteStayUsd);
+    document.getElementById('costActServ').textContent = fmtBkMoney(actUsd + servUsd);
+    document.getElementById('costVehLabel').textContent = vehUnit > 0
+        ? `Vehicle (${vehCount}x @ ${fmtBkMoney(vehUnit)}/day x ${days}d):`
+        : 'Vehicle Cost:';
+    document.getElementById('costVehicle').textContent = fmtBkMoney(vehTotalUsd);
+    document.getElementById('costGrandTotal').textContent = fmtBkMoney(grandUsd);
+}
+
+function editAdminCatalogItem(item) {
+    const drawer = document.getElementById('adminCatalogDrawer');
+    if (drawer) drawer.open = true;
+    document.getElementById('admItemId').value = item.item_id;
+    document.getElementById('admCategory').value = item.category;
+    document.getElementById('admName').value = item.name;
+    document.getElementById('admDistrict').value = item.district_city;
+    document.getElementById('admLocation').value = item.location_details;
+    document.getElementById('admStars').value = item.star_rating;
+    document.getElementById('admDistKm').value = item.distance_from_kampala_km;
+    document.getElementById('admTimeHrs').value = item.travel_time_hours;
+    document.getElementById('admMaxGroup').value = item.max_group_limit;
+    document.getElementById('admPriceDay').value = item.price_day_usd;
+    document.getElementById('admPriceDN').value = item.price_day_night_usd;
+    document.getElementById('admIntro').value = item.intro_background || '';
+
+    const acts = JSON.parse(item.activities_json || '[]');
+    document.getElementById('admActivities').value = acts.map(a => a.name + ':' + a.price).join('\n');
+
+    const servs = JSON.parse(item.services_json || '[]');
+    document.getElementById('admServices').value = servs.map(s => s.name + ':' + s.price).join('\n');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetAdminCatalogForm() {
+    document.getElementById('admItemId').value = '0';
+    document.getElementById('admName').value = '';
+    document.getElementById('admDistrict').value = '';
+    document.getElementById('admLocation').value = '';
+    document.getElementById('admIntro').value = '';
+    document.getElementById('admActivities').value = '';
+    document.getElementById('admServices').value = '';
+}
+</script>
+<?php include 'footer.php'; ?>
+</body>
+</html>

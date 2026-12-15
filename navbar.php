@@ -226,6 +226,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
                 <a href="index.php" class="<?= ($currentPage === 'index.php' && !$isOffersView) ? 'active' : '' ?>">Packages</a>
                 <a href="index.php?offers=1" class="nav-offer-btn <?= $isOffersView ? 'active' : '' ?>">🔥 Offers</a>
+                <a href="booking.php" class="<?= $currentPage === 'booking.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">📅 Booking</a>
                 <a href="safari_map.php" class="<?= $currentPage === 'safari_map.php' ? 'active' : '' ?>">🗺️ Live Safari Map</a>
                 <a href="gallery.php" class="<?= $currentPage === 'gallery.php' ? 'active' : '' ?>">Gallery</a>
                 <a href="reviews.php" class="<?= $currentPage === 'reviews.php' ? 'active' : '' ?>">Feedback</a>
