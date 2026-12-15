@@ -81,6 +81,49 @@ if (!function_exists('initBookingCatalogSystem')) {
             $pdo->prepare("UPDATE custom_bookings SET special_notes = CONCAT(COALESCE(special_notes,''), ' [SYNCED_MAIN]') WHERE custom_booking_id = ?")->execute([(int)$lr['custom_booking_id']]);
         }
 
+                // Ensure official Uganda Tour Permits exist under 'visa' (Visa and Permit Processing)
+        $chkPermit = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items WHERE category = 'visa' AND name LIKE '%Permit%'")->fetchColumn();
+        if ($chkPermit === 0) {
+            $permits = [
+                [
+                    'visa', 'Bwindi & Mgahinga Mountain Gorilla Trekking Permit (UWA)', 'Kanungu / Kisoro', 'Uganda Wildlife Authority (UWA) — Bwindi & Mgahinga NP', 5,
+                    480, 8.5, 8, 800.00, 800.00,
+                    'Official Uganda Wildlife Authority (UWA) Mountain Gorilla tracking permit granting 1 full hour with a habituated gorilla family plus park entry and armed ranger escort.',
+                    json_encode([['name'=>'Standard Foreign Non-Resident Gorilla Permit','price'=>800],['name'=>'Foreign Resident Gorilla Permit','price'=>700],['name'=>'East African Citizen Gorilla Permit (UGX 300,000 eq.)','price'=>82]]),
+                    json_encode([['name'=>'UWA Official Permit Reservation & Booking Fee','price'=>25],['name'=>'Armed UWA Ranger & Tracker Escort','price'=>0],['name'=>'Official Gorilla Trekking Certificate','price'=>0]])
+                ],
+                [
+                    'visa', 'Bwindi Mountain Gorilla Habituation Experience Permit (4 Hours)', 'Kisoro', 'Rushaga / Nkuringo Sector, Southern Bwindi NP', 5,
+                    515, 9.0, 4, 1500.00, 1500.00,
+                    'Exclusive 4-hour research & habituation encounter alongside UWA scientists and trackers in southern Bwindi Impenetrable Forest.',
+                    json_encode([['name'=>'4-Hour Gorilla Habituation Permit (FNR)','price'=>1500],['name'=>'Foreign Resident Habituation Permit','price'=>1000]]),
+                    json_encode([['name'=>'UWA Research Team & Ranger Escort','price'=>0],['name'=>'Priority Permit Procurement Handling','price'=>30]])
+                ],
+                [
+                    'visa', 'Kibale & Budongo Chimpanzee Tracking Permit', 'Kabarole / Fort Portal', 'Kibale National Park & Budongo Forest Reserve', 5,
+                    305, 5.0, 12, 250.00, 250.00,
+                    'Official primate tracking permit for Kibale Forest (1,500+ chimpanzees) or Budongo Forest in Murchison Falls, including park entrance and primate tracker.',
+                    json_encode([['name'=>'Kibale Chimpanzee Tracking Permit (FNR)','price'=>250],['name'=>'Full-Day Chimpanzee Habituation Permit','price'=>300],['name'=>'Budongo Forest Chimp Permit','price'=>130]]),
+                    json_encode([['name'=>'Certified UWA Primate Guide','price'=>0],['name'=>'Permit Booking & Issuance Service','price'=>15]])
+                ],
+                [
+                    'visa', 'UWA National Park Entry, Golden Monkey & Boat Safari Permits', 'Kampala / Nationwide', 'Murchison Falls, Queen Elizabeth, Kidepo, Lake Mburo & Mgahinga', 5,
+                    0, 0.5, 30, 45.00, 90.00,
+                    'Pre-arranged Uganda Wildlife Authority 24-hour park conservation entry passes, Mgahinga Golden Monkey permits, and Kazinga/Nile launch cruise permits.',
+                    json_encode([['name'=>'24-Hour Savannah Park Entry Pass (FNR)','price'=>45],['name'=>'Mgahinga Golden Monkey Tracking Permit','price'=>100],['name'=>'Kazinga Channel / Victoria Nile Boat Permit','price'=>35]]),
+                    json_encode([['name'=>'UWA Gate Fast-Track Digital Clearance','price'=>10],['name'=>'Vehicle Park Entry Registration','price'=>15]])
+                ]
+            ];
+            $insPerm = $pdo->prepare("
+                INSERT INTO booking_catalog_items
+                (category, name, district_city, location_details, star_rating, distance_from_kampala_km, travel_time_hours, max_group_limit, price_day_usd, price_day_night_usd, intro_background, activities_json, services_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+            foreach ($permits as $pm) {
+                $insPerm->execute($pm);
+            }
+        }
+
         $count = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items")->fetchColumn();
         if ($count > 0) return;
 

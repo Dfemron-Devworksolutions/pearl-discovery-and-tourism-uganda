@@ -13,7 +13,7 @@ $validTabs = [
     'other_site'    => '🌿 Other Tourism Sites',
     'vehicle'       => '🚙 Tour Vehicles',
     'destination'   => '🗺️ Destinations (Districts & Cities)',
-    'visa'          => '🛂 Visa Processing',
+    'visa'          => '🛂 Visa and Permit Processing',
     'guide'         => '🧭 Tour Guides'
 ];
 if (!isset($validTabs[$subMenu])) {
@@ -350,7 +350,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
             <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
-            <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa Processing &amp; Specialist Guides.</p>
+            <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.</p>
         </div>
         <span style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 12px; border-radius:20px;">
             1 USD = <?= number_format($currentRate, 2) ?> <?= htmlspecialchars($activeCurrency) ?>
@@ -412,7 +412,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <option value="heritage" <?= $subMenu === 'heritage' ? 'selected' : '' ?>>UG Heritage Site</option>
                             <option value="other_site" <?= $subMenu === 'other_site' ? 'selected' : '' ?>>Other Tourism Site</option>
                             <option value="vehicle" <?= $subMenu === 'vehicle' ? 'selected' : '' ?>>Tour Vehicle</option>
-                            <option value="visa" <?= $subMenu === 'visa' ? 'selected' : '' ?>>Visa Processing</option>
+                            <option value="visa" <?= $subMenu === 'visa' ? 'selected' : '' ?>>Visa and Permit Processing</option>
                             <option value="guide" <?= $subMenu === 'guide' ? 'selected' : '' ?>>Tour Guide</option>
                         </select>
                     </div>
