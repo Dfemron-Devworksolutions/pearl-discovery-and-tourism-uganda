@@ -129,6 +129,8 @@ if (!function_exists('initBookingCatalogSystem')) {
             }
         }
 
+        syncBookingCatalogToWaypoints($pdo);
+
         $count = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items")->fetchColumn();
         if ($count > 0) return;
 
@@ -378,6 +380,99 @@ if (!function_exists('initBookingCatalogSystem')) {
         foreach ($seedItems as $row) {
             $ins->execute($row);
         }
+    }
+}
+
+if (!function_exists('getUgandaDistrictCoordinates')) {
+    function getUgandaDistrictCoordinates(string $districtOrPlace): array {
+        $map = [
+            'kampala'     => [0.3476, 32.5825],
+            'munyonyo'    => [0.2392, 32.6214],
+            'kasubi'      => [0.3292, 32.5533],
+            'wakiso'      => [0.0647, 32.4467],
+            'entebbe'     => [0.0512, 32.4637],
+            'namugongo'   => [0.3822, 32.6589],
+            'mukono'      => [0.3533, 32.7553],
+            'sezibwa'     => [0.3711, 32.8556],
+            'nagojje'     => [0.4321, 32.8794],
+            'jinja'       => [0.4479, 33.2026],
+            'kayunga'     => [0.7025, 32.8886],
+            'wildwaters'  => [0.5836, 33.1539],
+            'kanungu'     => [-0.9850, 29.6150],
+            'buhoma'      => [-0.9850, 29.6150],
+            'kisoro'      => [-1.2854, 29.6850],
+            'clouds'      => [-1.0919, 29.6625],
+            'kasese'      => [0.1833, 30.0833],
+            'mweya'       => [-0.1889, 29.8986],
+            'rwenzori'    => [0.3833, 29.8719],
+            'kabarole'    => [0.6546, 30.2746],
+            'fort portal' => [0.6546, 30.2746],
+            'kibale'      => [0.4867, 30.3894],
+            'nwoya'       => [2.2750, 31.5650],
+            'masindi'     => [1.6836, 31.7222],
+            'paraa'       => [2.2833, 31.5667],
+            'kaabong'     => [3.5167, 34.1333],
+            'apoka'       => [3.7333, 33.7833],
+            'kidepo'      => [3.7333, 33.7833],
+            'kiruhura'    => [-0.6000, 30.9500],
+            'mihingo'     => [-0.6250, 30.9167],
+            'kapchorwa'   => [1.3350, 34.4480],
+            'sipi'        => [1.3350, 34.4480],
+            'kalangala'   => [-0.3200, 32.2930],
+            'ssese'       => [-0.3200, 32.2930],
+            'nakasongola' => [1.4719, 32.0847],
+            'ziwa'        => [1.4719, 32.0847],
+            'kumi'        => [1.4711, 33.8489],
+            'nyero'       => [1.4711, 33.8489],
+            'sembabule'   => [-0.0750, 31.4567],
+            'bigo'        => [0.1583, 31.2611],
+            'hoima'       => [1.4331, 31.3524],
+            'mparo'       => [1.4547, 31.3758],
+            'gulu'        => [2.7724, 32.2881],
+            'patiko'      => [3.0167, 32.3167],
+            'kabale'      => [-1.2486, 29.9899],
+            'mbale'       => [1.0784, 34.1750],
+            'moroto'      => [2.5345, 34.6666],
+            'mbarara'     => [-0.6072, 30.6545]
+        ];
+        $needle = strtolower($districtOrPlace);
+        foreach ($map as $key => $coords) {
+            if (str_contains($needle, $key)) {
+                return $coords;
+            }
+        }
+        return [0.3476, 32.5825];
+    }
+}
+
+if (!function_exists('syncBookingCatalogToWaypoints')) {
+    function syncBookingCatalogToWaypoints(PDO $pdo): void {
+        try {
+            $rows = $pdo->query("SELECT * FROM booking_catalog_items WHERE category IN ('accommodation','heritage','other_site')")->fetchAll();
+            $chk = $pdo->prepare("SELECT waypoint_id FROM tour_waypoints WHERE place_name = ? LIMIT 1");
+            $ins = $pdo->prepare("INSERT INTO tour_waypoints (place_name, category, district_or_park, latitude, longitude, notes) VALUES (?, ?, ?, ?, ?, ?)");
+
+            foreach ($rows as $r) {
+                $chk->execute([$r['name']]);
+                if ($chk->fetchColumn()) continue;
+
+                $wpCat = match ($r['category']) {
+                    'accommodation' => 'Hotel / Lodge',
+                    'heritage'      => 'Heritage Site',
+                    default         => 'Tour Site'
+                };
+                [$lat, $lng] = getUgandaDistrictCoordinates($r['name'] . ' ' . $r['district_city'] . ' ' . $r['location_details']);
+                $offset = (($r['item_id'] % 9) - 4) * 0.0045;
+                $ins->execute([
+                    $r['name'],
+                    $wpCat,
+                    $r['district_city'],
+                    round($lat + $offset, 6),
+                    round($lng + $offset, 6),
+                    $r['location_details']
+                ]);
+            }
+        } catch (Throwable $e) {}
     }
 }
 

@@ -165,7 +165,7 @@ $allPayments = $pdo->query("
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Records Manager - Pearl Trails Tours &amp; Travel Ug Ltd</title>
+    <title>Records Manager - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
@@ -298,6 +298,7 @@ $allPayments = $pdo->query("
                 <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; text-align:center; padding:6px 8px; font-size:12px;">
                     🎟️ View E-Ticket (#<?= (int)$b['booking_id'] ?>)
                 </a>
+                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; text-align:center; padding:6px 8px; font-size:12px; margin-top:5px; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
             </td>
         </tr>
         <?php endforeach; ?>
@@ -418,7 +419,7 @@ $allPayments = $pdo->query("
             var adminMap = L.map('adminLiveMap').setView([1.3733, 32.2903], 7);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
-                attribution: '&copy; OpenStreetMap | Pearl Trails Admin Map'
+                attribution: '&copy; OpenStreetMap | Pearl Discovery and Tourism Uganda Admin Map'
             }).addTo(adminMap);
 
             setTimeout(function() { adminMap.invalidateSize(); }, 250);

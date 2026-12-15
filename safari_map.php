@@ -1,6 +1,10 @@
 <?php
 require 'db.php';
 require_once 'currency_helper.php';
+if (file_exists(__DIR__ . '/booking_data_helper.php')) {
+    require_once __DIR__ . '/booking_data_helper.php';
+    initBookingCatalogSystem($pdo);
+}
 
 $feedback = '';
 
@@ -240,7 +244,7 @@ document.addEventListener('DOMContentLoaded', function() {
         map = L.map('ugandaSafariMap').setView([1.3733, 32.2903], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 18,
-            attribution: '&copy; OpenStreetMap | Pearl Trails Tours & Travel Uganda Ltd'
+            attribution: '&copy; OpenStreetMap | Pearl Discovery and Tourism Uganda'
         }).addTo(map);
 
         // Force Leaflet to recalculate container dimensions cleanly
@@ -304,7 +308,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         ctx.fillStyle = '#00f59b';
         ctx.font = 'bold 14px Arial';
-        ctx.fillText('PEARL TRAILS UGANDA  INTERACTIVE GPS ROUTE PLOTTER (Click Anywhere to Drop Pin)', 18, 26);
+        ctx.fillText('PEARL DISCOVERY & TOURISM UGANDA — INTERACTIVE GPS ROUTE PLOTTER (Click Anywhere to Drop Pin)', 18, 26);
 
         function toXY(lat, lng) {
             var x = ((lng - 29.5) / 5.5) * canvas.width;
@@ -387,7 +391,7 @@ document.addEventListener('DOMContentLoaded', function() {
             legsUl.innerHTML = '<li style="color:var(--text-muted);">Click on the map or select a waypoint above to start mapping your route.</li>';
         } else if (routePins.length === 1) {
             // Fixed: Index  for first pin
-            legsUl.innerHTML = '<li><span><strong>Start Point:</strong> ' + routePins.name + '</span><strong style="color:var(--accent-neon);">0.0 km</strong></li>';
+            legsUl.innerHTML = '<li><span><strong>Start Point:</strong> ' + routePins[0].name + '</span><strong style="color:var(--accent-neon);">0.0 km</strong></li>';
         } else {
             window.ptActiveRoutePins = routePins.slice(); for (var i = 0; i < routePins.length - 1; i++) {
                 var p1 = routePins[i];
@@ -409,7 +413,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         window.ptActiveRoutePins = Array.isArray(routePins) ? routePins.slice() : []; if (routePins.length >= 2) {
             // Fixed: Index  for origin pin
-            var origin = routePins.lat + ',' + routePins.lng;
+            var origin = routePins[0].lat + ',' + routePins[0].lng;
             var dest = routePins[routePins.length - 1].lat + ',' + routePins[routePins.length - 1].lng;
             window.ptRouteOrigin = (typeof origin !== "undefined" && origin && String(origin).indexOf("undefined") === -1) ? String(origin) : window.ptRouteOrigin; window.ptRouteDest = (typeof dest !== "undefined" && dest && String(dest).indexOf("undefined") === -1) ? String(dest) : window.ptRouteDest;
 document.getElementById('googleMapsExternalBtn').removeAttribute("target");
@@ -469,6 +473,16 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
     document.getElementById('inputRatePerKm').addEventListener('change', recalcMapCosts);
 
     if (!map) drawOfflineCanvas();
+
+    setTimeout(function() {
+        if (Array.isArray(window.ptSavedBookingRoute) && window.ptSavedBookingRoute.length > 0 && routePins.length === 0) {
+            window.ptSavedBookingRoute.forEach(function(pin) {
+                if (pin && pin.lat != null && pin.lng != null) {
+                    addRoutePin(parseFloat(pin.lat), parseFloat(pin.lng), pin.name || 'Booked Waypoint');
+                }
+            });
+        }
+    }, 150);
 });
 </script>
 

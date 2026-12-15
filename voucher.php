@@ -60,8 +60,8 @@ foreach ($paymentList as $pItem) {
 }
 
 // Fixed: Index row  of $paymentList for the latest payment timestamp
-$latestPaidTime = (!empty($paymentList) && !empty($paymentList['paid_at']))
-    ? date('d M Y, h:i:s A', strtotime($paymentList['paid_at']))
+$latestPaidTime = (!empty($paymentList) && !empty($paymentList[0]['paid_at']))
+    ? date('d M Y, h:i:s A', strtotime($paymentList[0]['paid_at']))
     : 'Awaiting Payment Submission';
 
 $totalUsd = (float)$voucher['total_cost'];
@@ -73,7 +73,7 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Official Safari E-Ticket #<?= $bookingId ?> - Pearl Trails Tours &amp; Travel Ug Ltd</title>
+    <title>Official Safari E-Ticket #<?= $bookingId ?> - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .ticket-box {
@@ -162,7 +162,7 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
     <div class="ticket-top">
         <div>
             <span style="color:var(--accent-neon); font-weight:bold; font-size:12px; letter-spacing:1.5px;">OFFICIAL SAFARI BOARDING VOUCHER &amp; RECEIPT</span>
-            <h2 style="margin:4px 0;">Pearl Trails Tours &amp; Travel Ug Ltd</h2>
+            <h2 style="margin:4px 0;">Pearl Discovery and Tourism Uganda</h2>
             <p style="margin:0; font-size:13px; color:var(--text-muted);">Plot 14, Kampala–Jinja Highway, Nagojje, Mukono District, Uganda &bull; +256 772 845 910</p>
         </div>
         <div style="text-align:center;">
@@ -246,8 +246,14 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
             <?php endforeach; ?>
         </table>
     <?php endif; ?>
-    <p style="font-size:12.5px; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:12px;">
-        <strong>Boarding Note:</strong> Present this official digital or printed E-Ticket alongside your National ID or Passport to your assigned Pearl Trails Tour Guide at departure.
+        <?php if (!empty($voucher['status_reason'])): ?>
+        <div style="background:#0b1310; border:1px solid var(--border-color); border-left:4px solid #ffb703; border-radius:8px; padding:12px 14px; margin:14px 0; font-size:13px;">
+            <strong style="color:#ffb703; display:block; margin-bottom:4px;">📋 Booking Itinerary, Activities, Services &amp; Vehicle Details:</strong>
+            <span style="color:var(--text-light); line-height:1.45;"><?= htmlspecialchars($voucher['status_reason']) ?></span>
+        </div>
+    <?php endif; ?>
+<p style="font-size:12.5px; color:var(--text-muted); border-top:1px solid var(--border-color); padding-top:12px;">
+        <strong>Boarding Note:</strong> Present this official digital or printed E-Ticket alongside your National ID or Passport to your assigned Pearl Discovery and Tourism Uganda Tour Guide at departure.
     </p>
 
     <div class="voucher-bottom-actions no-print">

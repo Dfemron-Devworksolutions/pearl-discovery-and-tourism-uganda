@@ -225,15 +225,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
         $servSummary = !empty($servNames) ? implode(', ', $servNames) : 'Standard Included Services';
         $fullReason  = "From: $fromLoc -> {$item['district_city']} ({$item['distance_from_kampala_km']}km, ~{$item['travel_time_hours']}h) | {$durationDays}d ($stayMode) | Activities: $actSummary | Services: $servSummary | Vehicle: $vehName (Unit: $" . number_format($vehUnitUsd, 2) . ", Total: $" . number_format($vehTotalUsd, 2) . ")" . ($specialNotes !== '' ? " | Note: $specialNotes" : "");
 
-        $insMainBook = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status, status_reason) VALUES (?, ?, ?, ?, ?, 'Pending', ?)");
-        $insMainBook->execute([
-            (int)$_SESSION['user_id'],
-            $linkedPkgId,
-            $travelDate,
-            $numGuests,
-            $grandTotalUsd,
-            mb_substr($fullReason, 0, 950)
-        ]);
+        [$origLat, $origLng] = getUgandaDistrictCoordinates($fromLoc);
+        [$destLat, $destLng] = getUgandaDistrictCoordinates($item['name'] . ' ' . $item['district_city'] . ' ' . $item['location_details']);
+        $routePinsArr = [
+            ['name' => $fromLoc . ' (Origin)', 'lat' => round($origLat, 5), 'lng' => round($origLng, 5)],
+            ['name' => $item['name'] . ' (' . $item['district_city'] . ')', 'lat' => round($destLat, 5), 'lng' => round($destLng, 5)]
+        ];
+        $savedRouteJson  = json_encode($routePinsArr);
+        $routeSummaryStr = $fromLoc . ' -> ' . $item['name'] . ' (' . $item['district_city'] . ')';
+        $distKmVal       = max(1, (float)$item['distance_from_kampala_km']);
+        $hrsVal          = max(0.5, (float)$item['travel_time_hours']);
+        $ratePerKm       = $distKmVal > 0 ? round($vehTotalUsd / $distKmVal, 2) : 0.00;
+
+        try {
+            $insMainBook = $pdo->prepare("
+                INSERT INTO bookings (
+                    user_id, package_id, travel_date, num_guests, total_cost, status, status_reason,
+                    route_summary, total_distance_km, total_travel_hours, field_days, hire_rate_per_km_usd, saved_route_json
+                ) VALUES (?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?, ?, ?)
+            ");
+            $insMainBook->execute([
+                (int)$_SESSION['user_id'],
+                $linkedPkgId,
+                $travelDate,
+                $numGuests,
+                $grandTotalUsd,
+                $fullReason,
+                $routeSummaryStr,
+                $distKmVal,
+                $hrsVal,
+                $durationDays,
+                $ratePerKm,
+                $savedRouteJson
+            ]);
+        } catch (Throwable $e) {
+            $insMainBook = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status, status_reason) VALUES (?, ?, ?, ?, ?, 'Pending', ?)");
+            $insMainBook->execute([(int)$_SESSION['user_id'], $linkedPkgId, $travelDate, $numGuests, $grandTotalUsd, $fullReason]);
+        }
         $newMainBookingId = (int)$pdo->lastInsertId();
 
         // Mark custom_bookings row as synced so helper never duplicates it
