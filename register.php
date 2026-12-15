@@ -153,10 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 
 <div class="container" style="max-width:760px;">
     <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
-        <div style="text-align:center; margin-bottom:18px;">
-            <h2 style="margin-top:0; margin-bottom:6px;">Tourist &amp; Client Registration</h2>
-            <p style="color:var(--text-muted); margin:0;">Create your account with a unique <strong>Username</strong>, <strong>Profile Picture</strong>, and your <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
-        </div>
+        <h2 style="margin-top:0; text-align:center;">Tourist &amp; Client Registration</h2>
+        <p style="color:var(--text-muted); text-align:left;">Create your account with a unique <strong>Username</strong>, <strong>Profile Picture</strong>, and your <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
 
         <?php if ($error): ?>
             <div style="background:rgba(255,77,77,0.15); border-left:4px solid #ff4d4d; color:#ff8080; padding:12px; border-radius:6px; margin-bottom:16px;">
@@ -177,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
         <?php else: ?>
             <form method="POST" enctype="multipart/form-data" autocomplete="off">
                 <div style="background:#0b1310; border:1px solid var(--border-color); padding:12px; border-radius:8px; margin-bottom:16px;">
-                    <label style="display:block; margin-bottom:8px; color:#ffb703;"><strong>Choose Registration &amp; Verification Method *</strong></label>
+                    <label style="display:block; margin-bottom:10px; color:#ffb703; text-align:center;"><strong>Choose Registration &amp; Verification Method *</strong></label>
                     <div style="display:flex; flex-wrap:wrap; align-items:center; gap:20px;">
                         <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
                             <input type="radio" name="reg_choice" value="email" checked onclick="toggleRegMethod('email')" style="width:auto; margin:0;">
