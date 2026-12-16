@@ -59,6 +59,8 @@ $searchedWeather = ($searchPlace !== '') ? fetchLiveLocationWeather($searchPlace
 
 $ugandaHubs = ['Nagojje', 'Kampala', 'Bwindi', 'Murchison', 'Queen Elizabeth', 'Jinja', 'Kidepo', 'Entebbe', 'Kisoro', 'Kabale', 'Ntungamo', 'Bushenyi', 'Rubirizi', 'Buvuma', 'Iganga', 'Busia', 'Pallisa', 'Mukono', 'Isingiro', 'Ibanda', 'Mpigi', 'Kyankwanzi', 'Kiryandongo', 'Kanungu', 'Mitooma', 'Rukungiri', 'Fort Portal', 'Kasese', 'Mubende', 'Kyegegwa', 'Masindi', 'Hoima', 'Mbarara', 'Kiruhura', 'Buikwe', 'Lyantonde', 'Rakai', 'Sheema', 'Ishaka', 'Rutookye'];
 $worldHubs  = ['Nairobi', 'Kigali', 'Dar es Salaam', 'Kinshasa', 'Mogadishu', 'Khartoum', 'Cairo', 'Abu Dhabi', 'Dubai', 'Johannesburg', 'London', 'Bern', 'Oslo', 'Moscow', 'New York', 'Tokyo'];
+sort($ugandaHubs, SORT_NATURAL | SORT_FLAG_CASE);
+sort($worldHubs, SORT_NATURAL | SORT_FLAG_CASE);
 
 $climatePeriods = [];
 try {
