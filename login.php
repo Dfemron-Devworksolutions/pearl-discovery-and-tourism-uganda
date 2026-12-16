@@ -1,5 +1,23 @@
 <?php
 require_once 'db.php';
+
+// Capture originating protected page & section from GET, POST, or HTTP_REFERER
+$incomingRedirect = $_POST['redirect'] ?? $_GET['redirect'] ?? '';
+if ($incomingRedirect !== '') {
+    $rawRedir = trim((string)$incomingRedirect);
+    if (!preg_match('#^(https?:)?//#i', $rawRedir) && !str_contains($rawRedir, "\n") && !str_contains($rawRedir, "\r")) {
+        $_SESSION['login_redirect_url'] = ltrim($rawRedir, '/');
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($_SESSION['login_redirect_url']) && !empty($_SERVER['HTTP_REFERER'])) {
+    $refPath  = basename((string)parse_url($_SERVER['HTTP_REFERER'], PHP_URL_PATH));
+    $refQuery = (string)parse_url($_SERVER['HTTP_REFERER'], PHP_URL_QUERY);
+    $refFrag  = (string)parse_url($_SERVER['HTTP_REFERER'], PHP_URL_FRAGMENT);
+    if ($refPath !== '' && !in_array($refPath, ['login.php', 'register.php', 'forgot_password.php', 'logout.php'], true) && str_ends_with($refPath, '.php')) {
+        $_SESSION['login_redirect_url'] = $refPath
+            . ($refQuery !== '' ? '?' . $refQuery : '')
+            . ($refFrag !== '' ? '#' . $refFrag : '');
+    }
+}
 require_once 'currency_helper.php';
 require_once 'otp_helper.php';
 require_once 'user_profile_helper.php';
@@ -70,6 +88,7 @@ exit;
         <?php endif; ?>
 
         <form method="POST">
+                <input type="hidden" name="redirect" value="<?= htmlspecialchars($_SESSION['login_redirect_url'] ?? $_GET['redirect'] ?? '') ?>">
             <label>Username, Email Address, or Mobile Phone *</label>
             <input type="text" name="identifier" placeholder="e.g., drake_dennis, name@gmail.com, or 0785884677" required>
 

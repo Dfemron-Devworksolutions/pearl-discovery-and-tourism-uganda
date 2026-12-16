@@ -348,6 +348,74 @@ body.pt-modal-scroll-locked {
     });
 })();
 </script>
+<script>
+(function () {
+    const LOGIN_RETURN_KEY = 'pt_post_login_viewport';
+
+    // 1. Intercept ANY link or button across the entire system that sends the user to login.php
+    //    (except the top navbar "Login" link so normal navbar logins go to dashboard/packages)
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest('a[href*="login.php"]');
+        if (!link) return;
+        if (link.closest('header, nav, .navbar')) return;
+
+        const currentPage = window.location.pathname.split('/').pop() || 'index.php';
+        if (['login.php', 'register.php', 'forgot_password.php'].includes(currentPage)) return;
+
+        // Parse any explicit redirect target on the link (e.g. reviews.php#writeReviewSection)
+        let targetRel = currentPage + window.location.search + window.location.hash;
+        try {
+            const u = new URL(link.href, window.location.origin);
+            const paramRedir = u.searchParams.get('redirect');
+            if (paramRedir) {
+                targetRel = paramRedir;
+            } else {
+                u.searchParams.set('redirect', targetRel);
+                link.href = u.toString();
+            }
+        } catch (err) {}
+
+        // Save exact viewport scroll coordinates & target anchor for immediate post-login restoration
+        try {
+            sessionStorage.setItem(LOGIN_RETURN_KEY, JSON.stringify({
+                targetPage: targetRel.split('#')[0].split('?')[0],
+                hash: targetRel.includes('#') ? ('#' + targetRel.split('#')[1]) : '',
+                scrollX: window.scrollX || window.pageXOffset || 0,
+                scrollY: window.scrollY || window.pageYOffset || 0,
+                ts: Date.now()
+            }));
+        } catch (err) {}
+    }, true);
+
+    // 2. Right after login redirects back to the originating page, jump directly to that exact section / scroll position
+    window.addEventListener('DOMContentLoaded', function () {
+        let ret = null;
+        try {
+            const raw = sessionStorage.getItem(LOGIN_RETURN_KEY);
+            if (raw) {
+                ret = JSON.parse(raw);
+            }
+        } catch (err) {}
+
+        const currentPage = window.location.pathname.split('/').pop() || 'index.php';
+        if (ret && ret.targetPage === currentPage && (Date.now() - ret.ts) < 300000) {
+            try { sessionStorage.removeItem(LOGIN_RETURN_KEY); } catch (err) {}
+            setTimeout(function () {
+                if (ret.hash) {
+                    const anchorEl = document.querySelector(ret.hash);
+                    if (anchorEl) {
+                        const y = Math.max(0, window.scrollY + anchorEl.getBoundingClientRect().top - 86);
+                        window.scrollTo({ top: y, behavior: 'smooth' });
+                        anchorEl.classList.add('pt-panel-focused');
+                        return;
+                    }
+                }
+                window.scrollTo({ top: ret.scrollY, left: ret.scrollX, behavior: 'smooth' });
+            }, 90);
+        }
+    });
+})();
+</script>
 </body>
 </html>
 
