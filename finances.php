@@ -2,6 +2,25 @@
 require 'db.php';
 require_once 'currency_helper.php';
 
+// Ensure financial_ledger has standardized entry_type & account_title columns
+try {
+    $cols = $pdo->query("SHOW COLUMNS FROM financial_ledger")->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('entry_type', $cols, true)) {
+        $pdo->exec("ALTER TABLE financial_ledger ADD COLUMN entry_type VARCHAR(60) NOT NULL DEFAULT 'Operational Expense' AFTER entry_id");
+        if (in_array('category', $cols, true)) {
+            $pdo->exec("UPDATE financial_ledger SET entry_type = COALESCE(NULLIF(category, ''), 'Operational Expense')");
+        }
+    }
+    if (!in_array('account_title', $cols, true)) {
+        $pdo->exec("ALTER TABLE financial_ledger ADD COLUMN account_title VARCHAR(200) NOT NULL DEFAULT '' AFTER entry_type");
+        if (in_array('description', $cols, true)) {
+            $pdo->exec("UPDATE financial_ledger SET account_title = COALESCE(description, '')");
+        } elseif (in_array('title', $cols, true)) {
+            $pdo->exec("UPDATE financial_ledger SET account_title = COALESCE(title, '')");
+        }
+    }
+} catch (Throwable $e) {}
+
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
@@ -139,7 +158,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
                 <tr><td>Management &amp; Support Staff Monthly Payroll</td><td style="text-align:right;"><?= formatMoney($monthlyPayrollUsd) ?></td></tr>
                 <?php foreach ($expenseRows as $exp): ?>
                     <tr>
-                        <td><?= htmlspecialchars($exp['account_title']) ?> (<?= htmlspecialchars($exp['entry_date']) ?>)</td>
+                        <td><?= htmlspecialchars((string)($exp['account_title'] ?? $exp['description'] ?? 'Operational Expense')) ?> (<?= htmlspecialchars((string)($exp['entry_date'] ?? '')) ?>)</td>
                         <td style="text-align:right;"><?= formatMoney((float)$exp['amount_usd']) ?></td>
                     </tr>
                 <?php endforeach; ?>
@@ -206,8 +225,8 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
                 <?php foreach ($ledgerList as $entry): ?>
                 <tr>
                     <td><?= htmlspecialchars($entry['entry_date']) ?></td>
-                    <td><strong><?= htmlspecialchars($entry['entry_type']) ?></strong></td>
-                    <td><?= htmlspecialchars($entry['account_title']) ?></td>
+                    <td><strong><?= htmlspecialchars((string)($entry['entry_type'] ?? $entry['category'] ?? 'General')) ?></strong></td>
+                    <td><?= htmlspecialchars((string)($entry['account_title'] ?? $entry['description'] ?? '—')) ?></td>
                     <td><?= formatMoney((float)$entry['amount_usd']) ?></td>
                     <td>
                         <a href="?delete_entry=<?= (int)$entry['entry_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this ledger entry?');">Remove</a>
