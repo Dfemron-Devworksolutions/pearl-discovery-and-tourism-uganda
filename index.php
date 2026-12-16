@@ -510,20 +510,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // 2. Also check cards that had ::before / ::after "MOST POPULAR" in CSS (e.g. .popular-card / .featured-card)
-    document.querySelectorAll('.card, .package-card, [class*="popular"], [class*="featured"]').forEach(function (card) {
-        if (!card.matches('.card, .package-card, div')) return;
-        const beforeC = window.getComputedStyle(card, '::before').content || '';
-        const afterC  = window.getComputedStyle(card, '::after').content || '';
-        if ((beforeC + afterC).toUpperCase().includes('MOST POPULAR') && !card.querySelector('.pt-starred-gold-wrap')) {
-            if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
-            card.style.overflow = 'visible';
-            const wrap = document.createElement('div');
-            wrap.className = 'pt-starred-gold-wrap';
-            wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
-            card.appendChild(wrap);
-            attached = true;
-        }
+    // 2. Attach directly to any card with a popular/featured class or border highlight
+    const popularCards = Array.from(document.querySelectorAll('.card.popular, .popular-card, .most-popular, [class*="popular"], [class*="featured"]')).filter(function (el) {
+        return el.offsetHeight > 120 && el.offsetWidth > 180;
+    });
+
+    // Fallback: if CSS class was stripped, highlight the first package card in the grid
+    const targetCards = popularCards.length > 0
+        ? popularCards
+        : Array.from(document.querySelectorAll('.grid .card, .packages-grid .card')).slice(0, 1);
+
+    targetCards.forEach(function (card) {
+        if (card.querySelector('.pt-starred-gold-wrap')) return;
+        if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
+        card.style.overflow = 'visible';
+        const wrap = document.createElement('div');
+        wrap.className = 'pt-starred-gold-wrap';
+        wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
+        card.appendChild(wrap);
     });
 });
 </script>
