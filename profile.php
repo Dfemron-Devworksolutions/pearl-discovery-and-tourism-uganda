@@ -71,8 +71,8 @@ $me = $stmt->fetch();
 <?php include 'navbar.php'; ?>
 
 <div class="container" style="max-width:560px;">
-    <div class="card" style="position:relative; background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;"
-<button type="button" onclick="closeProfileWindow()" title="Close &amp; Return to Previous Window" aria-label="Close" style="position:absolute; top:16px; right:16px; width:38px; height:38px; border-radius:50%; background:#0b1310; border:1.5px solid #ff4d6d; color:#ff4d6d; font-size:20px; font-weight:800; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; margin:0; transition:all 0.2s ease;" onmouseover="this.style.background='#ff4d6d'; this.style.color='#0b1310';" onmouseout="this.style.background='#0b1310'; this.style.color='#ff4d6d';">&times;</button>>
+    <div class="card" style="position:relative; background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+<button type="button" onclick="closeProfileWindow()" title="Close &amp; Return to Previous Window" aria-label="Close" style="position:absolute; top:16px; right:16px; width:38px; height:38px; border-radius:50%; background:#0b1310; border:1.5px solid #ff4d6d; color:#ff4d6d; font-size:20px; font-weight:800; line-height:1; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; margin:0; transition:all 0.2s ease;" onmouseover="this.style.background='#ff4d6d'; this.style.color='#0b1310';" onmouseout="this.style.background='#0b1310'; this.style.color='#ff4d6d';">&times;</button>
         <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--border-color);">
             <?= renderUserAvatarHtml($me['profile_photo'] ?? null, $me['full_name'] ?? 'User', 72) ?>
             <div>
