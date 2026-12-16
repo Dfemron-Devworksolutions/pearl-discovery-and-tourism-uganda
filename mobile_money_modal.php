@@ -1,0 +1,262 @@
+<?php
+// mobile_money_modal.php — Global "Pay with Mobile Money" Webhook Popup & Audit Log
+?>
+<div id="momoPayModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.88); z-index:21000; align-items:center; justify-content:center; padding:14px; overflow-y:auto;">
+    <div style="background:#13201b; border:2px solid #ffb703; border-radius:14px; width:100%; max-width:640px; max-height:92vh; overflow-y:auto; padding:22px; box-shadow:0 20px 55px rgba(0,0,0,0.85);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:14px;">
+            <div>
+                <span style="background:rgba(255,183,3,0.16); color:#ffb703; font-size:11px; font-weight:800; padding:3px 9px; border-radius:20px; letter-spacing:0.8px;">MTN MoMo &amp; AIRTEL MONEY GATEWAY</span>
+                <h3 style="margin:5px 0 0; color:#f0fdf4; font-size:19px;">📱 Pay with Mobile Money</h3>
+            </div>
+            <button type="button" onclick="closeMobileMoneyModal('cancel')" style="background:transparent; border:none; color:#9eb3aa; font-size:26px; cursor:pointer; line-height:1;" title="Cancel & Close">&times;</button>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <button type="button" id="momoTabPayBtn" class="btn" style="margin:0; padding:7px 14px; font-size:13px;" onclick="switchMomoTab('pay')">💳 Authorize Payment</button>
+            <button type="button" id="momoTabLogBtn" class="btn btn-edit" style="margin:0; padding:7px 14px; font-size:13px;" onclick="switchMomoTab('logs')">📋 Transaction Records &amp; Reasons</button>
+        </div>
+
+        <div id="momoPaySection">
+            <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px 12px; margin-bottom:12px; font-size:12.5px;">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                    <span style="color:var(--accent-neon); font-weight:700;" id="momoWebhookBanner">🟢 Provider Webhook Ready (MTN MoMo / Airtel Money API)</span>
+                    <span style="color:#ffb703; font-weight:700;" id="momoAutoBookingTag">Booking: Auto-Detected</span>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                <div>
+                    <label style="font-size:12.5px;">Booking ID *</label>
+                    <input type="text" id="momoBookingIdInput" readonly style="background:#0b1310; color:var(--accent-neon); font-weight:700; margin:0;">
+                </div>
+                <div>
+                    <label style="font-size:12.5px;">Booking Number *</label>
+                    <input type="text" id="momoBookingNumberInput" readonly style="background:#0b1310; color:#ffb703; font-weight:700; margin:0;">
+                </div>
+            </div>
+
+            <div style="margin-top:10px;">
+                <label style="font-size:12.5px;">Select Active Booking to Pay *</label>
+                <select id="momoBookingSelect" onchange="onMomoBookingSelectChange()" style="margin:0;">
+                    <option value="">Loading your bookings...</option>
+                </select>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:10px;">
+                <div>
+                    <label style="font-size:12.5px;">Enter Mobile Money Number * (MTN / Airtel)</label>
+                    <input type="tel" id="momoPhoneInput" placeholder="e.g., 0772845910 or 0752845910" style="margin:0;">
+                </div>
+                <div>
+                    <label style="font-size:12.5px;">Enter Amount (UGX) *</label>
+                    <input type="number" id="momoAmountInput" min="500" step="100" placeholder="e.g., 150000" style="margin:0;">
+                </div>
+            </div>
+
+            <div style="margin-top:10px;">
+                <label style="font-size:12.5px;">Enter PIN (4–5 Digit Mobile Money PIN to Authorize) *</label>
+                <input type="password" id="momoPinInput" maxlength="5" inputmode="numeric" placeholder="••••" autocomplete="new-password" style="margin:0; letter-spacing:6px; font-size:18px; font-weight:700; max-width:220px;">
+                <small style="display:block; color:var(--text-muted); margin-top:4px;">Initializes provider STK Push webhook to authorize debit immediately.</small>
+            </div>
+
+            <div id="momoStatusFeedback" style="display:none; margin-top:12px; padding:11px 14px; border-radius:8px; font-size:13px; line-height:1.45;"></div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border-color);">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-danger" style="margin:0; padding:8px 12px; font-size:12.5px;" onclick="submitMobileMoneyTx('cancel')">Cancel Tx</button>
+                    <button type="button" class="btn btn-edit" style="margin:0; padding:8px 12px; font-size:12.5px;" onclick="submitMobileMoneyTx('terminate')">Simulate Timeout / Terminate</button>
+                </div>
+                <button type="button" id="momoAuthorizeBtn" class="btn" style="margin:0; padding:10px 20px; font-size:14px; font-weight:700;" onclick="submitMobileMoneyTx('authorize')">
+                    ✅ Authorize Mobile Money Payment
+                </button>
+            </div>
+        </div>
+
+        <div id="momoLogsSection" style="display:none;">
+            <p style="font-size:12.5px; color:var(--text-muted); margin-top:0;">
+                Complete audit log of Mobile Money webhook attempts (<strong>Successful</strong>, <strong>Failed</strong>, <strong>Cancelled</strong>, and <strong>Terminated</strong>) with exact technical &amp; user reasons.
+            </p>
+            <div id="momoLogsContainer" style="max-height:360px; overflow-y:auto;"></div>
+        </div>
+    </div>
+</div>
+<script>
+window.ptMomoBookingsList = [];
+window.ptMomoActiveStarted = false;
+
+function switchMomoTab(tab) {
+    const paySec = document.getElementById('momoPaySection');
+    const logSec = document.getElementById('momoLogsSection');
+    const payBtn = document.getElementById('momoTabPayBtn');
+    const logBtn = document.getElementById('momoTabLogBtn');
+    if (tab === 'logs') {
+        paySec.style.display = 'none';
+        logSec.style.display = 'block';
+        payBtn.className = 'btn btn-edit';
+        logBtn.className = 'btn';
+    } else {
+        paySec.style.display = 'block';
+        logSec.style.display = 'none';
+        payBtn.className = 'btn';
+        logBtn.className = 'btn btn-edit';
+    }
+}
+
+window.openMobileMoneyModal = async function (prefillBookingId = 0, prefillPhone = '', prefillAmountUgx = 0) {
+    const overlay = document.getElementById('momoPayModalOverlay');
+    if (!overlay) return;
+    overlay.style.display = 'flex';
+    switchMomoTab('pay');
+
+    const fb = document.getElementById('momoStatusFeedback');
+    fb.style.display = 'none';
+    document.getElementById('momoPinInput').value = '';
+    window.ptMomoActiveStarted = true;
+
+    try {
+        const res = await fetch('mobile_money_helper.php?momo_api=load_context&booking_id=' + encodeURIComponent(prefillBookingId || 0));
+        const data = await res.json();
+        if (data.status !== 'ok') {
+            window.location.href = 'login.php';
+            return;
+        }
+
+        window.ptMomoBookingsList = data.bookings || [];
+        const sel = document.getElementById('momoBookingSelect');
+
+        if (window.ptMomoBookingsList.length === 0) {
+            sel.innerHTML = '<option value="">No active bookings found — please book a safari or hotel first</option>';
+            document.getElementById('momoBookingIdInput').value = prefillBookingId || '';
+            document.getElementById('momoBookingNumberInput').value = prefillBookingId ? ('PTU-BK-' + String(prefillBookingId).padStart(5, '0')) : '';
+        } else {
+            sel.innerHTML = window.ptMomoBookingsList.map(b =>
+                `<option value="${b.booking_id}">${b.booking_number} — ${b.title} (Bal: UGX ${Number(b.balance_ugx).toLocaleString()})</option>`
+            ).join('');
+
+            const targetId = prefillBookingId > 0 ? prefillBookingId : window.ptMomoBookingsList[0].booking_id;
+            sel.value = String(targetId);
+            onMomoBookingSelectChange();
+        }
+
+        if (prefillPhone) document.getElementById('momoPhoneInput').value = prefillPhone;
+        if (prefillAmountUgx > 0) document.getElementById('momoAmountInput').value = Math.round(prefillAmountUgx);
+
+        renderMomoAuditLogs(data.logs || []);
+    } catch (e) {
+        fb.style.display = 'block';
+        fb.style.background = 'rgba(255,77,109,0.15)';
+        fb.style.color = '#ff4d6d';
+        fb.textContent = 'Unable to reach Mobile Money Webhook API. Check connection.';
+    }
+};
+
+function onMomoBookingSelectChange() {
+    const sel = document.getElementById('momoBookingSelect');
+    const id = parseInt(sel.value || '0', 10);
+    const found = window.ptMomoBookingsList.find(b => b.booking_id === id);
+    if (found) {
+        document.getElementById('momoBookingIdInput').value = found.booking_id;
+        document.getElementById('momoBookingNumberInput').value = found.booking_number;
+        document.getElementById('momoAutoBookingTag').textContent = 'Auto-Filled: ' + found.booking_number;
+        if (found.phone && !document.getElementById('momoPhoneInput').value) {
+            document.getElementById('momoPhoneInput').value = found.phone;
+        }
+        if (found.balance_ugx > 0) {
+            document.getElementById('momoAmountInput').value = found.balance_ugx;
+        }
+    }
+}
+
+function renderMomoAuditLogs(logs) {
+    const box = document.getElementById('momoLogsContainer');
+    if (!box) return;
+    if (!logs.length) {
+        box.innerHTML = '<div style="padding:14px; color:var(--text-muted);">No Mobile Money webhook transactions recorded yet.</div>';
+        return;
+    }
+    box.innerHTML = logs.map(tx => {
+        const col = tx.tx_status === 'Successful' ? '#00f59b' : (tx.tx_status === 'Failed' ? '#ff4d6d' : '#ffb703');
+        return `<div style="background:#0b1310; border:1px solid var(--border-color); border-left:4px solid ${col}; border-radius:8px; padding:10px 12px; margin-bottom:8px; font-size:12.5px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                <strong style="color:${col};">[${tx.tx_status.toUpperCase()}] ${tx.booking_number} — ${tx.provider}</strong>
+                <span style="color:var(--text-muted);">${tx.created_at}</span>
+            </div>
+            <div style="margin:4px 0; color:#f0fdf4;">Phone: <strong>${tx.msisdn}</strong> &bull; Amount: <strong>UGX ${Number(tx.amount_ugx).toLocaleString()}</strong> &bull; Webhook: <code>${tx.webhook_ref}</code></div>
+            <div style="color:#cbd5e1;"><strong>Reason:</strong> ${tx.status_reason}</div>
+        </div>`;
+    }).join('');
+}
+
+window.submitMobileMoneyTx = async function (outcomeMode) {
+    const bookingId = parseInt(document.getElementById('momoBookingIdInput').value || '0', 10);
+    const msisdn    = document.getElementById('momoPhoneInput').value.trim();
+    const amountUgx = parseFloat(document.getElementById('momoAmountInput').value || '0');
+    const pin       = document.getElementById('momoPinInput').value.trim();
+    const fb        = document.getElementById('momoStatusFeedback');
+    const authBtn   = document.getElementById('momoAuthorizeBtn');
+
+    fb.style.display = 'block';
+    fb.style.background = 'rgba(255,183,3,0.14)';
+    fb.style.color = '#ffb703';
+    fb.textContent = 'Initializing Mobile Money Provider Webhook & awaiting PIN authorization...';
+    if (authBtn) authBtn.disabled = true;
+
+    try {
+        const res = await fetch('mobile_money_helper.php?momo_api=process', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ booking_id: bookingId, msisdn: msisdn, amount_ugx: amountUgx, pin: pin, outcome: outcomeMode })
+        });
+        const data = await res.json();
+        window.ptMomoActiveStarted = false;
+
+        if (data.tx_status === 'Successful') {
+            fb.style.background = 'rgba(0,245,155,0.15)';
+            fb.style.color = '#00f59b';
+            fb.innerHTML = `<strong>Transaction Successful (${data.booking_number})!</strong><br>${data.message}<br><small>Webhook Ref: ${data.webhook_ref}</small>`;
+            setTimeout(() => { window.location.reload(); }, 1800);
+        } else {
+            fb.style.background = 'rgba(255,77,109,0.15)';
+            fb.style.color = '#ff4d6d';
+            fb.innerHTML = `<strong>Transaction ${data.tx_status} (${data.booking_number})</strong><br><strong>Reason:</strong> ${data.message}<br><small>Logged under Webhook Ref: ${data.webhook_ref}</small>`;
+        }
+
+        const logRes = await fetch('mobile_money_helper.php?momo_api=load_context&booking_id=' + bookingId);
+        const logData = await logRes.json();
+        if (logData.logs) renderMomoAuditLogs(logData.logs);
+    } catch (e) {
+        fb.style.background = 'rgba(255,77,109,0.15)';
+        fb.style.color = '#ff4d6d';
+        fb.textContent = 'Terminated: Network connection interrupted during Mobile Money webhook call.';
+    } finally {
+        if (authBtn) authBtn.disabled = false;
+    }
+};
+
+window.closeMobileMoneyModal = function (closeAction) {
+    const overlay = document.getElementById('momoPayModalOverlay');
+    const bookingId = parseInt(document.getElementById('momoBookingIdInput').value || '0', 10);
+    if (window.ptMomoActiveStarted && bookingId > 0 && closeAction === 'cancel') {
+        fetch('mobile_money_helper.php?momo_api=process', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                booking_id: bookingId,
+                msisdn: document.getElementById('momoPhoneInput').value.trim(),
+                amount_ugx: parseFloat(document.getElementById('momoAmountInput').value || '0'),
+                outcome: 'cancel'
+            })
+        }).catch(() => {});
+    }
+    window.ptMomoActiveStarted = false;
+    if (overlay) overlay.style.display = 'none';
+};
+
+document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('open_momo') === '1') {
+        const bId = parseInt(params.get('booking_id') || '0', 10);
+        window.openMobileMoneyModal(bId);
+    }
+});
+</script>

@@ -14,6 +14,9 @@
 if (file_exists(__DIR__ . '/chat_widget.php')) {
     include_once __DIR__ . '/chat_widget.php';
 }
+if (file_exists(__DIR__ . '/mobile_money_modal.php')) {
+    include_once __DIR__ . '/mobile_money_modal.php';
+}
 ?>
 
 <link rel="manifest" href="manifest.json">

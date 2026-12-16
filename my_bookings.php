@@ -101,6 +101,7 @@ $bookings = $stmt->fetchAll();
                 <td>
                     <?php if ($b['status'] !== 'Cancelled'): ?>
                         <div style="display:flex; flex-direction:column; gap:6px;">
+                            <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800;">📱 Pay with Mobile Money</button>
                             <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="text-align:center; padding:6px 10px;">
                                 <?= $balanceUsd > 0.01 ? '💳 Pay Deposit / Full' : '🧾 View Receipts' ?>
                             </a>

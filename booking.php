@@ -281,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
             );
         }
 
-        header("Location: payment_checkout.php?booking_id=" . $newMainBookingId);
+        header("Location: my_bookings.php?open_momo=1&booking_id=" . $newMainBookingId);
         exit;
     }
 }
