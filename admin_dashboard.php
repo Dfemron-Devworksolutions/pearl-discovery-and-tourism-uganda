@@ -173,6 +173,21 @@ $allPayments = $pdo->query("
         .badge-Concluded { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
         .badge-Pending { background: rgba(255, 183, 3, 0.15); color: var(--warn-neon); }
         .badge-Cancelled { background: rgba(255, 77, 109, 0.15); color: var(--danger-neon); }
+        td .btn-edit, td .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 84px;
+            min-width: 84px;
+            height: 34px;
+            padding: 0 12px;
+            margin: 3px 0;
+            box-sizing: border-box;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            vertical-align: middle;
+        }
     </style>
 </head>
 <body>

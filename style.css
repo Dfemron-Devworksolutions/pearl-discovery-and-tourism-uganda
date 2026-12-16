@@ -557,3 +557,17 @@ button:active,
     color: #000000 !important;
   }
 }
+
+/* Uniform Edit & Delete Action Tabs */
+table td .btn-edit,
+table td .btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 84px;
+    height: 34px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    text-align: center;
+    vertical-align: middle;
+}
