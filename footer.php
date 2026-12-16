@@ -267,9 +267,16 @@ body.pt-modal-scroll-locked {
             return;
         }
 
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
         const mainTarget = document.querySelector('#adminAlertsListContainer, .ticket-box, .container h1, .container h2, .container .card, .container table, .container');
         if (mainTarget) {
-            setTimeout(function () { scrollElementIntoViewOnce(mainTarget); }, 80);
+            const rect = mainTarget.getBoundingClientRect();
+            const targetY = Math.max(0, window.scrollY + rect.top - 86);
+            window.scrollTo(0, targetY);
+            mainTarget.classList.add('pt-panel-focused');
+            revealedOnce.add(mainTarget);
         }
     });
 })();
