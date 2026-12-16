@@ -3,7 +3,10 @@ require_once 'db.php';
 require_once 'currency_helper.php';
 require_once 'user_profile_helper.php';
 
-ensureUserProfileColumns($pdo);
+if (empty($_SESSION['pt_profile_schema_ok'])) {
+    ensureUserProfileColumns($pdo);
+    $_SESSION['pt_profile_schema_ok'] = 1;
+}
 
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
@@ -59,6 +62,7 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE user_id = ?");
 $stmt->execute([$uid]);
 $me = $stmt->fetch();
 ?>
+<?php if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); } ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -107,11 +111,23 @@ $me = $stmt->fetch();
 <?php include 'footer.php'; ?>
 <script>
 function closeProfileWindow() {
-    if (document.referrer && document.referrer.indexOf(window.location.host) !== -1 && document.referrer !== window.location.href) {
-        window.history.back();
-    } else {
-        window.location.href = '<?= (($_SESSION['role'] ?? '') === 'admin') ? 'admin_dashboard.php' : 'index.php' ?>';
+    const card = document.querySelector('.card');
+    if (card) {
+        card.style.opacity = '0.65';
+        card.style.transform = 'scale(0.99)';
+        card.style.transition = 'opacity 0.12s ease, transform 0.12s ease';
     }
+    let target = '';
+    try {
+        target = sessionStorage.getItem('pt_last_non_profile_url') || '';
+    } catch (e) {}
+    if (!target && document.referrer && document.referrer.indexOf(window.location.host) !== -1 && document.referrer.indexOf('profile.php') === -1) {
+        target = document.referrer;
+    }
+    if (!target) {
+        target = '<?= (($_SESSION['role'] ?? '') === 'admin') ? 'admin_dashboard.php' : 'index.php' ?>';
+    }
+    window.location.replace(target);
 }
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeProfileWindow();

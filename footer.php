@@ -416,6 +416,15 @@ body.pt-modal-scroll-locked {
     });
 })();
 </script>
+<script>
+(function () {
+    if (window.location.pathname.indexOf('profile.php') === -1) {
+        try {
+            sessionStorage.setItem('pt_last_non_profile_url', window.location.href);
+        } catch (e) {}
+    }
+})();
+</script>
 </body>
 </html>
 
