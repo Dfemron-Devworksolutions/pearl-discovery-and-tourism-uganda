@@ -230,6 +230,76 @@ updateNetworkBanner();
     });
 })();
 </script>
+<style>
+/* Prevent scroll-chaining from any modal, popup, alert panel, chat box, or scrollable container to the main page */
+.booking-modal-bg, .booking-modal-card,
+#momoPayModalOverlay, #momoPayModalOverlay > div,
+#adminAlertsDropdown, #adminAlertsPanel, .admin-alerts-dropdown,
+#safariChatBox, #settingsModal, #editHolidayModal, #editPhotoModal, #editVaultModal,
+#unsavedRouteWarningModal, #momoLogsContainer,
+textarea, [style*="overflow-y:auto"], [style*="overflow-y: auto"], [style*="overflow:auto"], [style*="overflow: auto"] {
+    overscroll-behavior: contain !important;
+}
+body.pt-modal-scroll-locked {
+    overflow: hidden !important;
+}
+</style>
+<script>
+(function () {
+    const MODAL_SELECTORS = [
+        '.booking-modal-bg',
+        '#momoPayModalOverlay',
+        '#settingsModal',
+        '#editHolidayModal',
+        '#editPhotoModal',
+        '#editVaultModal',
+        '#unsavedRouteWarningModal',
+        '#liveSafariRouteModal',
+        '#inAppGoogleMapModal'
+    ];
+
+    function syncBodyModalScrollLock() {
+        let anyOpen = false;
+        for (let i = 0; i < MODAL_SELECTORS.length; i++) {
+            const nodes = document.querySelectorAll(MODAL_SELECTORS[i]);
+            for (let j = 0; j < nodes.length; j++) {
+                const st = window.getComputedStyle(nodes[j]);
+                if (st.display !== 'none' && st.visibility !== 'hidden') {
+                    anyOpen = true;
+                    break;
+                }
+            }
+            if (anyOpen) break;
+        }
+        document.body.classList.toggle('pt-modal-scroll-locked', anyOpen);
+    }
+
+    // Watch for any modal opening or closing across the entire system
+    const observer = new MutationObserver(syncBodyModalScrollLock);
+    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('DOMContentLoaded', syncBodyModalScrollLock);
+
+    // Strictly trap wheel scrolling inside any scrollable sub-window/panel/dropdown when cursor is over it
+    document.addEventListener('wheel', function (e) {
+        let el = e.target;
+        while (el && el !== document.body && el !== document.documentElement) {
+            const st = window.getComputedStyle(el);
+            const overflowY = st.overflowY;
+            const isScrollable = (overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight;
+
+            if (isScrollable) {
+                const atTop = el.scrollTop <= 0;
+                const atBottom = Math.ceil(el.scrollTop + el.clientHeight) >= el.scrollHeight;
+                if ((e.deltaY < 0 && atTop) || (e.deltaY > 0 && atBottom)) {
+                    e.preventDefault();
+                }
+                return;
+            }
+            el = el.parentElement;
+        }
+    }, { passive: false });
+})();
+</script>
 </body>
 </html>
 
