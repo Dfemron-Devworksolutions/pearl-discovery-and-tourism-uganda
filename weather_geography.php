@@ -57,7 +57,7 @@ if (!isset($UGANDA_GEO_FACTS)) {
 $searchPlace = trim($_GET['place'] ?? '');
 $searchedWeather = ($searchPlace !== '') ? fetchLiveLocationWeather($searchPlace) : null;
 
-$ugandaHubs = ['Nagojje', 'Kampala', 'Bwindi', 'Murchison', 'Queen Elizabeth', 'Jinja', 'Kidepo', 'Entebbe'];
+$ugandaHubs = ['Nagojje', 'Kampala', 'Bwindi', 'Murchison', 'Queen Elizabeth', 'Jinja', 'Kidepo', 'Entebbe', 'Kisoro', 'Kabale', 'Ntungamo', 'Bushenyi', 'Rubirizi', 'Buvuma', 'Iganga', 'Busia', 'Pallisa', 'Mukono', 'Isingiro', 'Ibanda', 'Mpigi', 'Kyankwanzi', 'Kiryandongo', 'Kanungu', 'Mitooma', 'Rukungiri', 'Fort Portal', 'Kasese', 'Mubende', 'Kyegegwa', 'Masindi', 'Hoima', 'Mbarara', 'Buikwe', 'Lyantonde', 'Rakai', 'Sheema', 'Ishaka', 'Rutookye'];
 $worldHubs  = ['Nairobi', 'Kigali', 'Dar es Salaam', 'Kinshasa', 'Mogadishu', 'Khartoum', 'Cairo', 'Abu Dhabi', 'Dubai', 'Johannesburg', 'London', 'Bern', 'Oslo', 'Moscow', 'New York', 'Tokyo'];
 
 $climatePeriods = [];
