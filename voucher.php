@@ -194,7 +194,7 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
         <div class="ticket-cell"><small>Safari Package</small><strong><?= htmlspecialchars($voucher['title']) ?></strong></div>
         <div class="ticket-cell"><small>Destination &amp; Duration</small><strong><?= htmlspecialchars($voucher['destination']) ?> (<?= (int)$voucher['duration_days'] ?> Days)</strong></div>
         <div class="ticket-cell"><small>Scheduled Departure &amp; Guests</small><strong><?= htmlspecialchars($voucher['travel_date']) ?> &bull; <?= (int)$voucher['num_guests'] ?> Guest(s)</strong></div>
-        <div class="ticket-cell"><small>Total Package Cost</small><strong><?= formatMoney($totalUsd) ?></strong></div>
+        <div class="ticket-cell"><small>Grand Total Cost (Incl. 18% URA VAT)</small><strong><?= formatMoney($totalUsd) ?></strong></div>
         <div class="ticket-cell"><small>Amount Paid &amp; Balance Due</small><strong style="color:var(--accent-neon);">Paid: <?= formatMoney($paidUsd) ?> | Bal: <?= formatMoney($balanceUsd) ?></strong></div>
         <div class="ticket-cell"><small>Latest Payment Date &amp; Time</small><strong style="color:#ffb703;"><?= htmlspecialchars($latestPaidTime) ?></strong></div>
     </div>

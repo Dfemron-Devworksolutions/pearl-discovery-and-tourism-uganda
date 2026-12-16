@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_custom_route']))
     } else {
         $packageCostUsd = (float)$pkg['price_usd'] * $numGuests;
         $vehicleHireUsd = $totalKm * $ratePerKmUsd;
-        $grandTotalUsd  = $packageCostUsd + $vehicleHireUsd;
+        $subTotalUsd    = $packageCostUsd + $vehicleHireUsd; $vatUsd = round($subTotalUsd * 0.18, 2); $grandTotalUsd = round($subTotalUsd + $vatUsd, 2);
         $note = "Custom Mapped Route ({$totalKm} km, {$totalHours} hrs, {$fieldDays} field days @ \${$ratePerKmUsd}/km)";
         $savedRouteJson = !empty($_POST['saved_route_json'])
             ? $_POST['saved_route_json']
@@ -216,7 +216,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <button type="submit" name="book_custom_route" style="width:100%; margin-top:10px;">Confirm Mapped Route &amp; Proceed to Pay</button>
                 <?php else: ?>
-                    <a href="login.php" class="btn" style="width:100%; box-sizing:border-box; margin-top:10px;">Login to Book Mapped Route</a>
+                    <a href="login.php" class="btn" style="width:100%; box-sizing:border-box; margin-top:10px;">🔐 Login to Book Mapped Route</a><a href="register.php" class="btn btn-edit" style="width:100%; box-sizing:border-box; margin-top:8px;">📝 Don't have an account? Register</a>
                 <?php endif; ?>
             </form>
         </div>
@@ -486,7 +486,7 @@ document.getElementById('googleMapsExternalBtn').onclick = function(e) {
     function recalcMapCosts() {
         var rateUsd = parseFloat(document.getElementById('inputRatePerKm').value) || 1.50;
         var fieldDays = parseInt(document.getElementById('inputFieldDays').value, 10) || 1;
-        var totalHireUsd = currentTotalKm * rateUsd;
+        var totalHireUsd = (currentTotalKm * rateUsd) * 1.18;
 
         document.getElementById('dispTotalKm').textContent = currentTotalKm.toFixed(1) + ' km';
         document.getElementById('dispTotalHours').textContent = currentTotalHours.toFixed(1) + ' hrs';

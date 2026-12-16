@@ -315,7 +315,7 @@ $packages = $stmt->fetchAll();
                             </button>
                         </form>
                     <?php elseif (!isset($_SESSION['user_id'])): ?>
-                        <a href="login.php" class="btn" style="width:100%; box-sizing:border-box;">Login to Book</a>
+                        <a href="login.php" class="btn" style="width:100%; box-sizing:border-box;">Login to Book</a> <a href="register.php" class="btn btn-edit" style="margin-top:6px;">📝 Don't have an account? Register</a>
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>

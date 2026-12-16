@@ -173,7 +173,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
         }
 
         $actServTotalUsd = $actTotalUsd + $servTotalUsd;
-        $grandTotalUsd   = $siteStayTotalUsd + $actServTotalUsd + $vehTotalUsd;
+        $subTotalUsd     = $siteStayTotalUsd + $actServTotalUsd + $vehTotalUsd;
+        $vatAmountUsd    = round($subTotalUsd * 0.18, 2);
+        $grandTotalUsd   = round($subTotalUsd + $vatAmountUsd, 2);
         $toDestLabel     = $item['name'] . ' — ' . $item['location_details'] . ' (' . $item['district_city'] . ')';
 
         $insBook = $pdo->prepare("
@@ -223,7 +225,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
 
         $actSummary  = !empty($actNames) ? implode(', ', $actNames) : 'Standard Entry';
         $servSummary = !empty($servNames) ? implode(', ', $servNames) : 'Standard Included Services';
-        $fullReason  = "From: $fromLoc -> {$item['district_city']} ({$item['distance_from_kampala_km']}km, ~{$item['travel_time_hours']}h) | {$durationDays}d ($stayMode) | Activities: $actSummary | Services: $servSummary | Vehicle: $vehName (Unit: $" . number_format($vehUnitUsd, 2) . ", Total: $" . number_format($vehTotalUsd, 2) . ")" . ($specialNotes !== '' ? " | Note: $specialNotes" : "");
+        $fullReason  = "From: $fromLoc -> {$item['district_city']} ({$item['distance_from_kampala_km']}km, ~{$item['travel_time_hours']}h) | {$durationDays}d ($stayMode) | Activities: $actSummary | Services: $servSummary | Vehicle: $vehName (Unit: $" . number_format($vehUnitUsd, 2) . ", Total: $" . number_format($vehTotalUsd, 2) . ")" . (" | Sub-Total: $" . number_format($subTotalUsd, 2) . " + VAT (18%): $" . number_format($vatAmountUsd, 2)) . ($specialNotes !== '' ? " | Note: $specialNotes" : "");
 
         [$origLat, $origLng] = getUgandaDistrictCoordinates($fromLoc);
         [$destLat, $destLng] = getUgandaDistrictCoordinates($item['name'] . ' ' . $item['district_city'] . ' ' . $item['location_details']);
@@ -680,9 +682,13 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     <span>Selected Activities &amp; Services Cost:</span>
                     <strong id="costActServ">$0.00</strong>
                 </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                     <span id="costVehLabel">Vehicle Cost (Unit x Days):</span>
                     <strong id="costVehicle">$0.00</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#ffb703;">
+                    <span>URA Value Added Tax (VAT 18%):</span>
+                    <strong id="costVatAmount">$0.00</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; padding-top:8px; border-top:1px solid var(--border-color); font-size:16px; color:var(--accent-neon);">
                     <strong>GRAND TOTAL COST:</strong>
@@ -696,6 +702,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     <button type="submit" class="btn" style="margin:0;">✅ Confirm &amp; Submit Booking</button>
                 <?php else: ?>
                     <a href="login.php" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
+                    <a href="register.php" class="btn" style="margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">📝 Don't have an account? Register</a>
                 <?php endif; ?>
             </div>
         </form>
@@ -781,7 +788,9 @@ function recalcCustomGrandTotal() {
     const vehCount = vehUnit > 0 ? Math.max(1, Math.ceil(guests / vehCap)) : 0;
     const vehTotalUsd = vehUnit * days * vehCount;
 
-    const grandUsd = siteStayUsd + actUsd + servUsd + vehTotalUsd;
+    const subTotalUsd = siteStayUsd + actUsd + servUsd + vehTotalUsd;
+    const vatUsd = subTotalUsd * 0.18;
+    const grandUsd = subTotalUsd + vatUsd;
 
     document.getElementById('costSiteStay').textContent = fmtBkMoney(siteStayUsd);
     document.getElementById('costActServ').textContent = fmtBkMoney(actUsd + servUsd);
@@ -789,6 +798,8 @@ function recalcCustomGrandTotal() {
         ? `Vehicle (${vehCount}x @ ${fmtBkMoney(vehUnit)}/day x ${days}d):`
         : 'Vehicle Cost:';
     document.getElementById('costVehicle').textContent = fmtBkMoney(vehTotalUsd);
+    const vatEl = document.getElementById('costVatAmount');
+    if (vatEl) vatEl.textContent = fmtBkMoney(vatUsd);
     document.getElementById('costGrandTotal').textContent = fmtBkMoney(grandUsd);
 }
 
