@@ -277,9 +277,6 @@ $packages = $stmt->fetchAll();
                     <ul class="tier-features">
                         <li>Destination: <?= htmlspecialchars($p['destination']) ?></li>
                         <li>Duration: <?= (int)$p['duration_days'] ?> Days Guided Safari</li>
-                    <ul class="tier-features">
-                        <li>Destination: <?= htmlspecialchars($p['destination']) ?></li>
-                        <li>Duration: <?= (int)$p['duration_days'] ?> Days Guided Safari</li>
                         <li>Group Limit: Up to <?= (int)$p['max_capacity'] ?> Guests</li>
                         <?php if ($hasOffer): ?>
                             <li style="color:#ffb703; font-weight:600;">
