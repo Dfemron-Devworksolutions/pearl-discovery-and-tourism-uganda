@@ -358,13 +358,13 @@ $allPayments = $pdo->query("
                         <option value="Cancelled" <?= $b['status']=='Cancelled'?'selected':'' ?>>Cancelled</option>
                     </select>
                     <input type="text" name="status_reason" placeholder="Reason (e.g. Awaiting deposit)" value="<?= htmlspecialchars($b['status_reason'] ?? '') ?>" style="margin:0;">
-                    <button type="submit" name="update_booking_status">Update</button>
+                    <button type="submit" name="update_booking_status" style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:12.5px; margin:0;">Update</button>
                 </form>
 
-                <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; text-align:center; padding:6px 8px; font-size:12px;">
+                <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; width:100% !important; min-width:100% !important; height:auto !important; box-sizing:border-box; text-align:center; padding:8px 10px !important; font-size:12.5px; margin:0 0 5px 0;">
                     🎟️ View E-Ticket (#<?= (int)$b['booking_id'] ?>)
                 </a>
-                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; text-align:center; padding:6px 8px; font-size:12px; margin-top:5px; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
+                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; width:100%; box-sizing:border-box; text-align:center; padding:8px 10px; font-size:12.5px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
             </td>
         </tr>
         <?php endforeach; ?>
