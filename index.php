@@ -148,6 +148,70 @@ $packages = $stmt->fetchAll();
             100% { transform: translateX(-50%); }
         }
     </style>
+<style>
+@keyframes ptStarSpin {
+    0%   { transform: rotate(0deg) scale(1); }
+    50%  { transform: rotate(180deg) scale(1.22); }
+    100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes ptGoldGlitter {
+    0%, 100% {
+        box-shadow: 0 0 10px rgba(255, 183, 3, 0.55), 0 0 22px rgba(245, 158, 11, 0.35), inset 0 1px 1px rgba(255,255,255,0.75);
+        filter: brightness(1);
+    }
+    50% {
+        box-shadow: 0 0 16px rgba(253, 224, 71, 0.9), 0 0 32px rgba(245, 158, 11, 0.65), inset 0 1px 2px rgba(255,255,255,0.95);
+        filter: brightness(1.12);
+    }
+}
+@keyframes ptGoldSweep {
+    0%   { left: -60%; }
+    60%, 100% { left: 130%; }
+}
+.popular-badge, .most-popular-badge, [class*="popular"] {
+    position: absolute !important;
+    top: 14px !important;
+    right: 14px !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 13px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #fef08a 0%, #fbbf24 38%, #d97706 75%, #fde047 100%) !important;
+    color: #1c1102 !important;
+    font-weight: 900 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.9px !important;
+    text-transform: uppercase !important;
+    border: 1.5px solid #fef9c3 !important;
+    overflow: hidden !important;
+    z-index: 10 !important;
+    animation: ptGoldGlitter 2.2s ease-in-out infinite !important;
+}
+.popular-badge::after, .most-popular-badge::after, [class*="popular"]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+    transform: skewX(-22deg);
+    animation: ptGoldSweep 2.8s ease-in-out infinite;
+    pointer-events: none;
+}
+.pt-spinning-star {
+    display: inline-block;
+    font-size: 13px;
+    line-height: 1;
+    color: #78350f;
+    text-shadow: 0 0 4px #ffffff;
+    animation: ptStarSpin 2.6s linear infinite;
+}
+</style>
 </head>
 <body>
 <?php include 'navbar.php'; ?>
