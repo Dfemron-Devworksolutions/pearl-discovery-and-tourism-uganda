@@ -216,7 +216,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <button type="submit" name="book_custom_route" style="width:100%; margin-top:10px;">Confirm Mapped Route &amp; Proceed to Pay</button>
                 <?php else: ?>
-                    <a href="login.php" class="btn" style="width:100%; box-sizing:border-box; margin-top:10px;">🔐 Login to Book Mapped Route</a><a href="register.php" class="btn btn-edit" style="width:100%; box-sizing:border-box; margin-top:8px;">📝 Don't have an account? Register</a>
+                    <a href="login.php?redirect=safari_map.php" class="btn" style="width:100%; box-sizing:border-box; margin-top:10px;">🔐 Login to Book Mapped Route</a><a href="register.php" class="btn btn-edit" style="width:100%; box-sizing:border-box; margin-top:8px;">📝 Don't have an account? Register</a>
                 <?php endif; ?>
             </form>
         </div>

@@ -169,7 +169,7 @@ $allReviews = $pdo->query("
 
     <!-- Tourist Review Submission Form -->
     <?php if (isset($_SESSION['user_id']) && $_SESSION['role'] === 'tourist'): ?>
-        <div class="card" style="margin-top: 25px;">
+        <div id="writeReviewSection" class="card" style="margin-top: 25px;">
             <h3 style="margin-top:0; color:#f0fdf4;">Write a Safari Review</h3>
             <form method="POST">
                 <label>Select Safari Package</label>
@@ -198,7 +198,7 @@ $allReviews = $pdo->query("
             </form>
         </div>
     <?php elseif (!isset($_SESSION['user_id'])): ?>
-        <p style="margin-top:20px;"><a href="login.php" class="btn">Login as a Tourist to Leave a Review</a></p>
+        <p style="margin-top:20px;"><a href="login.php?redirect=reviews.php%23writeReviewSection" class="btn">Login as a Tourist to Leave a Review</a></p>
     <?php endif; ?>
 
     <!-- Display All Reviews -->

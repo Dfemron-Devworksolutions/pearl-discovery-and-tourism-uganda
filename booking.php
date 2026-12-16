@@ -701,7 +701,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <button type="submit" class="btn" style="margin:0;">✅ Confirm &amp; Submit Booking</button>
                 <?php else: ?>
-                    <a href="login.php" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
+                    <a href="login.php?redirect=booking.php" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
                     <a href="register.php" class="btn" style="margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">📝 Don't have an account? Register</a>
                 <?php endif; ?>
             </div>
