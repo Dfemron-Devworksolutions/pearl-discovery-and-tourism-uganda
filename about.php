@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>About Us & Contacts - Pearl Trails Uganda</title>
+    <title>About Us & Contacts - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .info-list { list-style: none; padding: 0; margin: 12px 0 0; }
@@ -67,9 +67,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
 <?php include 'navbar.php'; ?>
 
 <div class="container">
-    <h2> About Pearl Trails Tours &amp; Travel Uganda Ltd</p></h2>
+    <h2>About Pearl Discovery and Tourism Uganda</h2>
     <p style="color: var(--text-muted); max-width: 820px; text-align: justify; line-height: 1.6;">
-        <strong>Pearl Trails Tours &amp; Travel Uganda Ltd</strong> is a licensed Ugandan eco-tourism and safari operator dedicated to delivering unforgettable Gorilla trekking, Wildlife game drives, Fresh water lakes visiting, Salt water lakes visiting, Skying, Gaming, Bird viewing, Crater lakes visits, Hotsprings visits, Beautiful Water falls, Source of the Nile, River trekking, adventure, Mountain Climbing, Game park viewing, cultural heritage tours, Guiding and adventure expeditions across the Pearl of Africa.
+        <strong>Pearl Discovery and Tourism Uganda</strong> is a licensed Ugandan eco-tourism and safari operator dedicated to delivering unforgettable Gorilla trekking, Wildlife game drives, Fresh water lakes visiting, Salt water lakes visiting, Skying, Gaming, Bird viewing, Crater lakes visits, Hotsprings visits, Beautiful Water falls, Source of the Nile, River trekking, adventure, Mountain Climbing, Game park viewing, cultural heritage tours, Guiding and adventure expeditions across the Pearl of Africa.
         We also do Tour license clearing, Airport picking and Dropping, Cab hire and Rental services, Tour Guiding services, Hotel Bookings and Visa processing.
     </p>
 
@@ -155,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
             </a>
             <a href="https://youtube.com" target="_blank" onclick="fetch('about.php?social_ping=YouTube')" class="social-card">
                 <strong>▶️ YouTube Channel</strong>
-                <span>Pearl Trails Uganda TV</span>
+                <span>Pearl Discovery and Tourism Uganda TV</span>
             </a>
             <a href="https://tiktok.com" target="_blank" onclick="fetch('about.php?social_ping=TikTok')" class="social-card">
                 <strong>🎵 TikTok Account</strong>
@@ -164,5 +164,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
         </div>
     </div>
 </div>
+<?php include 'footer.php'; ?>
 </body>
 </html>

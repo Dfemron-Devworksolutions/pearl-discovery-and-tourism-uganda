@@ -13,6 +13,11 @@ if (!in_array($statusFilter, $allowedStatuses, true)) {
     $statusFilter = 'ALL';
 }
 
+// Ensure fast composite index on system_logs so multi-period analytics execute instantaneously
+try {
+    $pdo->exec("CREATE INDEX idx_syslogs_event_created ON system_logs (event_type, created_at)");
+} catch (Throwable $e) {}
+
 // 1. MULTI-PERIOD TRAFFIC, LOGIN & REGISTRATION ANALYTICS
 $trafficStats = $pdo->query("
     SELECT
@@ -92,7 +97,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Disposition: attachment; filename="pearl_trails_report_' . strtolower($statusFilter) . '_' . strtolower($activeCurrency) . '_' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
 
-    fputcsv($out, ['PEARL TRAILS TOURS & TRAVEL UGANDA LTD - ANALYTICS REPORT (' . $activeCurrency . ')']);
+    fputcsv($out, ['PEARL DISCOVERY AND TOURISM UGANDA - ANALYTICS REPORT (' . $activeCurrency . ')']);
     fputcsv($out, ['Period', 'Page Visits', 'User Logins', 'New Registrations']);
     fputcsv($out, ['Last 1 Hour', (int)$trafficStats['visits_hour'], (int)$trafficStats['logins_hour'], (int)$trafficStats['reg_hour']]);
     fputcsv($out, ['Today (Day)', (int)$trafficStats['visits_day'], (int)$trafficStats['logins_day'], (int)$trafficStats['reg_day']]);
@@ -118,7 +123,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>System Traffic, Users &amp; Financial Reports - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
+    <title>System Traffic, Users &amp; Financial Reports - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
         <style>
         .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; margin: 18px 0; }
@@ -341,50 +346,59 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     </table>
 </div>
 
-<script src="https://jsdelivr.net"></script>
 <script>
-if (typeof Chart !== 'undefined') {
-    new Chart(document.getElementById('bookingChart'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Confirmed', 'Concluded', 'Pending', 'Cancelled'],
-            datasets: [{
-                data: [<?= (int)$kpi['confirmed_count'] ?>, <?= (int)$kpi['concluded_count'] ?>, <?= (int)$kpi['pending_count'] ?>, <?= (int)$kpi['cancelled_count'] ?>],
-                backgroundColor: ['#00f59b', '#38bdf8', '#ffb703', '#ff4d6d'],
-                borderWidth: 0
-            }]
-        },
-        options: { plugins: { legend: { labels: { color: '#f0fdf4' } } } }
-    });
+(function() {
+    // Fast native HTML5 Canvas charts (0ms render, zero external CDN timeout)
+    const bCanvas = document.getElementById('bookingChart');
+    if (bCanvas && bCanvas.getContext) {
+        const ctx = bCanvas.getContext('2d');
+        const vals = [<?= (int)$kpi['confirmed_count'] ?>, <?= (int)$kpi['concluded_count'] ?>, <?= (int)$kpi['pending_count'] ?>, <?= (int)$kpi['cancelled_count'] ?>];
+        const labels = ['Confirmed', 'Concluded', 'Pending', 'Cancelled'];
+        const colors = ['#00f59b', '#38bdf8', '#ffb703', '#ff4d6d'];
+        const total = vals.reduce((a, b) => a + b, 0) || 1;
+        let start = -Math.PI / 2;
+        vals.forEach((v, i) => {
+            const slice = (v / total) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(95, 95);
+            ctx.arc(95, 95, 75, start, start + slice);
+            ctx.closePath();
+            ctx.fillStyle = colors[i];
+            ctx.fill();
+            start += slice;
+        });
+        ctx.beginPath(); ctx.arc(95, 95, 42, 0, Math.PI * 2); ctx.fillStyle = '#13201b'; ctx.fill();
+        labels.forEach((lbl, i) => {
+            ctx.fillStyle = colors[i];
+            ctx.fillRect(190, 28 + i * 32, 14, 14);
+            ctx.fillStyle = '#f0fdf4';
+            ctx.font = '13px Arial';
+            ctx.fillText(lbl + ': ' + vals[i], 212, 40 + i * 32);
+        });
+    }
 
-    new Chart(document.getElementById('trafficChart'), {
-        type: 'bar',
-        data: {
-            labels: ['Last 1 Hr', 'Today', 'This Week', 'This Month', 'This Year'],
-            datasets: [
-                {
-                    label: 'Page Visits',
-                    data: [<?= (int)$trafficStats['visits_hour'] ?>, <?= (int)$trafficStats['visits_day'] ?>, <?= (int)$trafficStats['visits_week'] ?>, <?= (int)$trafficStats['visits_month'] ?>, <?= (int)$trafficStats['visits_year'] ?>],
-                    backgroundColor: '#00f59b'
-                },
-                {
-                    label: 'Logins',
-                    data: [<?= (int)$trafficStats['logins_hour'] ?>, <?= (int)$trafficStats['logins_day'] ?>, <?= (int)$trafficStats['logins_week'] ?>, <?= (int)$trafficStats['logins_month'] ?>, <?= (int)$trafficStats['logins_year'] ?>],
-                    backgroundColor: '#ffb703'
-                }
-            ]
-        },
-        options: {
-            scales: {
-                x: { ticks: { color: '#9eb3aa' } },
-                y: { ticks: { color: '#9eb3aa' }, beginAtZero: true }
-            },
-            plugins: { legend: { labels: { color: '#f0fdf4' } } }
-        }
-    });
-}
+    const tCanvas = document.getElementById('trafficChart');
+    if (tCanvas && tCanvas.getContext) {
+        const ctx = tCanvas.getContext('2d');
+        const visits = [<?= (int)$trafficStats['visits_hour'] ?>, <?= (int)$trafficStats['visits_day'] ?>, <?= (int)$trafficStats['visits_week'] ?>, <?= (int)$trafficStats['visits_month'] ?>, <?= (int)$trafficStats['visits_year'] ?>];
+        const logins = [<?= (int)$trafficStats['logins_hour'] ?>, <?= (int)$trafficStats['logins_day'] ?>, <?= (int)$trafficStats['logins_week'] ?>, <?= (int)$trafficStats['logins_month'] ?>, <?= (int)$trafficStats['logins_year'] ?>];
+        const periods = ['1 Hr', 'Today', 'Week', 'Month', 'Year'];
+        const maxVal = Math.max(1, ...visits, ...logins);
+        periods.forEach((p, i) => {
+            const x = 24 + i * 68;
+            const vh = (visits[i] / maxVal) * 115;
+            const lh = (logins[i] / maxVal) * 115;
+            ctx.fillStyle = '#00f59b';
+            ctx.fillRect(x, 145 - vh, 18, vh);
+            ctx.fillStyle = '#ffb703';
+            ctx.fillRect(x + 21, 145 - lh, 18, lh);
+            ctx.fillStyle = '#9eb3aa';
+            ctx.font = '11px Arial';
+            ctx.fillText(p, x + 4, 165);
+        });
+    }
+})();
 </script>
-<?php include 'footer.php'; ?>
 <?php
 $vaultReportRows = $pdo->query("
     SELECT
@@ -432,5 +446,7 @@ $albumLabels = [
         <?php endforeach; ?>
     </table>
 </div>
+</div>
+<?php include 'footer.php'; ?>
 </body>
 </html>
