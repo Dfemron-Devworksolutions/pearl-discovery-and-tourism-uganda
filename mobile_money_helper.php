@@ -13,6 +13,7 @@ function ensureMobileMoneyTable(PDO $pdo): void {
             msisdn VARCHAR(30) NOT NULL,
             amount_ugx DECIMAL(14,2) NOT NULL DEFAULT 0.00,
             amount_usd DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            payment_purpose VARCHAR(255) NULL,
             webhook_ref VARCHAR(80) NOT NULL,
             provider_tx_ref VARCHAR(80) NULL,
             tx_status ENUM('Initiated','Successful','Failed','Cancelled','Terminated') NOT NULL DEFAULT 'Initiated',
@@ -22,11 +23,13 @@ function ensureMobileMoneyTable(PDO $pdo): void {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+    try {
+        $pdo->exec("ALTER TABLE mobile_money_transactions ADD COLUMN payment_purpose VARCHAR(255) NULL AFTER amount_usd");
+    } catch (Throwable $e) {}
 }
 
 ensureMobileMoneyTable($pdo);
 
-// Handle AJAX API calls from the "Pay with Mobile Money" popup
 if (isset($_GET['momo_api'])) {
     header('Content-Type: application/json; charset=utf-8');
 
@@ -38,8 +41,8 @@ if (isset($_GET['momo_api'])) {
     $userId  = (int)$_SESSION['user_id'];
     $isAdmin = (($_SESSION['role'] ?? '') === 'admin');
     $action  = $_GET['momo_api'];
+    $ugxRate = max(1, (float)($exchangeRates['UGX'] ?? 3700));
 
-    // A. Load user's bookings + recent Mobile Money audit log
     if ($action === 'load_context') {
         $prefillBookingId = (int)($_GET['booking_id'] ?? 0);
 
@@ -52,7 +55,7 @@ if (isset($_GET['momo_api'])) {
                 JOIN users u ON b.user_id = u.user_id
                 WHERE b.status != 'Cancelled'
                 ORDER BY b.booking_id DESC
-                LIMIT 30
+                LIMIT 40
             ");
         } else {
             $bStmt = $pdo->prepare("
@@ -70,7 +73,6 @@ if (isset($_GET['momo_api'])) {
         $bookings = [];
         foreach ($bStmt->fetchAll() as $row) {
             $balUsd = max(0, (float)$row['total_cost'] - (float)$row['paid_usd']);
-            $ugxRate = (float)($exchangeRates['UGX'] ?? 3700);
             $bookings[] = [
                 'booking_id'     => (int)$row['booking_id'],
                 'booking_number' => 'PTU-BK-' . str_pad((string)$row['booking_id'], 5, '0', STR_PAD_LEFT),
@@ -94,7 +96,7 @@ if (isset($_GET['momo_api'])) {
 
         echo json_encode([
             'status'             => 'ok',
-            'ugx_rate'           => (float)($exchangeRates['UGX'] ?? 3700),
+            'ugx_rate'           => $ugxRate,
             'prefill_booking_id' => $prefillBookingId,
             'bookings'           => $bookings,
             'logs'               => $logStmt->fetchAll()
@@ -102,43 +104,35 @@ if (isset($_GET['momo_api'])) {
         exit;
     }
 
-    // B. Initialize Webhook & Process PIN Authorization or User Cancellation/Termination
     if ($action === 'process' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $data       = json_decode(file_get_contents('php://input'), true) ?: [];
         $bookingId  = (int)($data['booking_id'] ?? 0);
         $msisdn     = preg_replace('/\s+/', '', trim((string)($data['msisdn'] ?? '')));
         $amountUgx  = (float)($data['amount_ugx'] ?? 0);
+        $purpose    = trim((string)($data['purpose'] ?? ''));
         $pin        = trim((string)($data['pin'] ?? ''));
-        $outcomeReq = trim((string)($data['outcome'] ?? 'authorize')); // authorize | cancel | terminate
+        $outcomeReq = trim((string)($data['outcome'] ?? 'authorize'));
 
-        $bkNum = 'PTU-BK-' . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT);
-        $ugxRate = max(1, (float)($exchangeRates['UGX'] ?? 3700));
+        $bkNum     = 'PTU-BK-' . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT);
         $amountUsd = round($amountUgx / $ugxRate, 2);
 
-        // Detect Uganda Mobile Money Operator from prefix
         $digits = preg_replace('/^\+?256/', '0', $msisdn);
-        $provider = 'MTN MoMo Uganda';
-        if (preg_match('/^0(70|74|75)/', $digits)) {
-            $provider = 'Airtel Money Uganda';
-        } elseif (preg_match('/^0(76|77|78|39)/', $digits)) {
-            $provider = 'MTN MoMo Uganda';
-        }
+        $provider = preg_match('/^0(70|74|75)/', $digits) ? 'Airtel Money Uganda' : 'MTN MoMo Uganda';
 
-        $webhookRef = 'WHK-' . strtoupper(substr(md5(uniqid((string)$bookingId, true)), 0, 10));
+        $webhookRef  = 'WHK-' . strtoupper(substr(md5(uniqid((string)$bookingId, true)), 0, 10));
         $providerRef = 'MOMO-' . date('YmdHis') . '-' . rand(100, 999);
         $webhookPayload = json_encode([
-            'event'          => 'collection.requesttopay',
-            'webhook_ref'    => $webhookRef,
-            'provider'       => $provider,
-            'booking_id'     => $bookingId,
-            'booking_number' => $bkNum,
-            'msisdn'         => $msisdn,
-            'amount_ugx'     => $amountUgx,
-            'currency'       => 'UGX',
-            'timestamp'      => date('c')
+            'event'           => 'collection.requesttopay',
+            'webhook_ref'     => $webhookRef,
+            'provider'        => $provider,
+            'booking_id'      => $bookingId,
+            'booking_number'  => $bkNum,
+            'msisdn'          => $msisdn,
+            'amount_ugx'      => $amountUgx,
+            'payment_purpose' => $purpose,
+            'timestamp'       => date('c')
         ]);
 
-        // Determine Transaction Outcome & Clear Technical/User Reason
         $finalStatus = 'Failed';
         $reason = '';
 
@@ -147,7 +141,7 @@ if (isset($_GET['momo_api'])) {
             $reason = 'Cancelled by payer before PIN authorization prompt was completed.';
         } elseif ($outcomeReq === 'terminate') {
             $finalStatus = 'Terminated';
-            $reason = 'Session terminated due to USSD/STK Push timeout or gateway connection drop (Code: USSD_TIMEOUT_408).';
+            $reason = 'Session terminated due to USSD/STK Push timeout or gateway drop (Code: USSD_TIMEOUT_408).';
         } elseif ($bookingId <= 0) {
             $finalStatus = 'Failed';
             $reason = 'Missing or invalid Booking ID reference in collection payload (Code: ERR_INVALID_BOOKING).';
@@ -157,37 +151,36 @@ if (isset($_GET['momo_api'])) {
         } elseif ($amountUgx < 500) {
             $finalStatus = 'Failed';
             $reason = 'Transaction amount below minimum Mobile Money threshold of UGX 500 (Code: MIN_AMOUNT_422).';
+        } elseif ($purpose === '') {
+            $finalStatus = 'Failed';
+            $reason = 'Missing Payment Reason / Purpose description from payer (Code: ERR_PURPOSE_REQUIRED).';
         } elseif (!preg_match('/^\d{4,5}$/', $pin)) {
             $finalStatus = 'Failed';
-            $reason = 'Invalid Mobile Money PIN format — subscriber entered non-numeric or incomplete PIN (Code: AUTH_PIN_INVALID).';
+            $reason = 'Invalid Mobile Money PIN format — enter 4 or 5 digits (Code: AUTH_PIN_INVALID).';
         } elseif ($pin === '0000' || $pin === '00000') {
             $finalStatus = 'Failed';
             $reason = 'Subscriber Mobile Money wallet declined transaction: Insufficient funds or wrong PIN (Code: WALLET_DECLINED_402).';
         } else {
             $finalStatus = 'Successful';
-            $reason = "Authorized via $provider STK Push ($msisdn) — Ref: $providerRef.";
+            $reason = "Authorized via $provider ($msisdn) for '$purpose' — Ref: $providerRef.";
         }
 
-        // 1. Always log the audit record in mobile_money_transactions (Successful, Failed, Cancelled, or Terminated)
         $insLog = $pdo->prepare("
             INSERT INTO mobile_money_transactions
-            (booking_id, booking_number, user_id, provider, msisdn, amount_ugx, amount_usd, webhook_ref, provider_tx_ref, tx_status, status_reason, webhook_payload)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (booking_id, booking_number, user_id, provider, msisdn, amount_ugx, amount_usd, payment_purpose, webhook_ref, provider_tx_ref, tx_status, status_reason, webhook_payload)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $insLog->execute([
             $bookingId, $bkNum, $userId, $provider, $msisdn ?: 'N/A', $amountUgx, $amountUsd,
-            $webhookRef, $providerRef, $finalStatus, $reason, $webhookPayload
+            $purpose, $webhookRef, $providerRef, $finalStatus, $reason, $webhookPayload
         ]);
 
-        // 2. If Successful, post into `payments`, mark booking Confirmed, and alert Admin
         if ($finalStatus === 'Successful' && $bookingId > 0) {
             $companyDest = ($provider === 'Airtel Money Uganda')
                 ? 'Airtel Money Merchant (+256 752 845 910 - Pearl Discovery & Tourism Uganda)'
                 : 'MTN MoMo Merchant (+256 772 845 910 - Pearl Discovery & Tourism Uganda)';
-            $amtFormatted = 'UGX ' . number_format($amountUgx, 0);
+            $amtFormatted = 'UGX ' . number_format($amountUgx, 0) . ' (' . $purpose . ')';
 
-            $insPay = $pdo->prepare("
-                INSERT INTO payments
             $insPay = $pdo->prepare("
                 INSERT INTO payments
                 (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_reference, amount_paid_usd, amount_in_currency, payment_status)
@@ -197,8 +190,7 @@ if (isset($_GET['momo_api'])) {
                 $bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $amountUsd, $amtFormatted
             ]);
 
-            $updBook = $pdo->prepare("UPDATE bookings SET status = 'Confirmed' WHERE booking_id = ?");
-            $updBook->execute([$bookingId]);
+            $pdo->prepare("UPDATE bookings SET status = 'Confirmed' WHERE booking_id = ?")->execute([$bookingId]);
 
             if (function_exists('triggerAdminAlert')) {
                 triggerAdminAlert(
@@ -206,7 +198,7 @@ if (isset($_GET['momo_api'])) {
                     'MOMO_PAYMENT_SUCCESS',
                     'INFO',
                     "Mobile Money Payment Received ($bkNum)",
-                    "$provider payment of $amtFormatted ($" . number_format($amountUsd, 2) . ") from $msisdn verified via webhook $webhookRef.",
+                    "$provider payment of UGX " . number_format($amountUgx, 0) . " from $msisdn for '$purpose' verified ($webhookRef).",
                     'Mobile Money Webhook'
                 );
             }

@@ -260,6 +260,7 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
         <a href="<?= htmlspecialchars($backUrl) ?>" onclick="if(window.opener){window.close(); return false;}" class="btn btn-edit" style="min-width: 140px; text-align: center;">
             &larr; Back
         </a>
+        <button type="button" onclick="openMobileMoneyModal(<?= (int)$bookingId ?>)" style="min-width: 195px; background:#ffb703; color:#0b1310; font-weight:800;">📱 Pay with Mobile Money</button>
         <button type="button" onclick="window.print()" style="min-width: 170px;">
             💾 Save / Print Voucher
         </button>
