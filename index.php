@@ -148,7 +148,6 @@ $packages = $stmt->fetchAll();
             100% { transform: translateX(-50%); }
         }
     </style>
-
 <style>
 @keyframes ptStarSpin {
     0%   { transform: rotate(0deg); }
@@ -164,10 +163,10 @@ $packages = $stmt->fetchAll();
         filter: brightness(1.15);
     }
 }
-.pt-gold-popular-pill {
+.pt-most-popular-badge {
     position: absolute !important;
-    top: 10px !important;
-    right: 10px !important;
+    top: 12px !important;
+    right: 12px !important;
     bottom: auto !important;
     left: auto !important;
     transform: none !important;
