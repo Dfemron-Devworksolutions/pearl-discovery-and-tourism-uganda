@@ -429,19 +429,28 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 @keyframes ptGoldGlitter {
     0%, 100% {
-        filter: drop-shadow(0 0 5px rgba(255, 183, 3, 0.75)) brightness(1);
+        filter: drop-shadow(0 0 6px rgba(255, 183, 3, 0.8)) brightness(1);
     }
     50% {
-        filter: drop-shadow(0 0 11px rgba(254, 240, 138, 0.98)) brightness(1.18);
+        filter: drop-shadow(0 0 12px rgba(254, 240, 138, 1)) brightness(1.18);
     }
 }
-.pt-starred-gold-badge {
+/* Hide any old bottom MOST POPULAR pseudo-element on .tier-card */
+.tier-card::after, .tier-card::before {
+    content: none !important;
+    display: none !important;
+}
+.pt-starred-gold-wrap {
     position: absolute !important;
-    top: -10px !important;
+    top: -12px !important;
     right: -10px !important;
-    bottom: auto !important;
-    left: auto !important;
-    transform: none !important;
+    width: 52px !important;
+    height: 52px !important;
+    z-index: 30 !important;
+    animation: ptGoldGlitter 1.8s ease-in-out infinite !important;
+    pointer-events: none;
+}
+.pt-starred-gold-badge {
     width: 52px !important;
     height: 52px !important;
     clip-path: polygon(
@@ -462,22 +471,6 @@ document.addEventListener('DOMContentLoaded', () => {
     line-height: 1.05 !important;
     letter-spacing: 0.2px !important;
     text-transform: uppercase !important;
-    z-index: 25 !important;
-    pointer-events: none;
-}
-.pt-starred-gold-wrap {
-    position: absolute !important;
-    top: -10px !important;
-    right: -10px !important;
-    width: 52px !important;
-    height: 52px !important;
-    z-index: 25 !important;
-    animation: ptGoldGlitter 1.8s ease-in-out infinite !important;
-    pointer-events: none;
-}
-.pt-starred-gold-wrap .pt-starred-gold-badge {
-    top: 0 !important;
-    right: 0 !important;
 }
 .pt-spin-star {
     display: inline-block !important;
@@ -491,43 +484,36 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Check any real DOM element containing MOST POPULAR
-    let attached = false;
-    document.querySelectorAll('span, div, small, strong, b, label, p').forEach(function (el) {
-        const txt = (el.textContent || '').replace(/★/g, '').trim().toUpperCase();
-        if (txt === 'MOST POPULAR' && el.children.length <= 1) {
-            const card = el.closest('.card, .package-card, [class*="card"]') || el.parentElement;
-            if (card) {
-                if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
-                card.style.overflow = 'visible';
-                el.remove();
-                const wrap = document.createElement('div');
-                wrap.className = 'pt-starred-gold-wrap';
-                wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
-                card.appendChild(wrap);
-                attached = true;
-            }
+    const tierCards = Array.from(document.querySelectorAll('.tier-card'));
+    if (tierCards.length === 0) return;
+
+    // Find cards marked popular/featured, or default to the highlighted middle/first card
+    let popularCards = tierCards.filter(function (c) {
+        return /popular|featured|highlight/i.test(c.className) || c.hasAttribute('data-popular');
+    });
+    if (popularCards.length === 0) {
+        popularCards = [tierCards[tierCards.length >= 2 ? 1 : 0]];
+    }
+
+    popularCards.forEach(function (card) {
+        if (window.getComputedStyle(card).position === 'static') {
+            card.style.position = 'relative';
         }
-    });
-
-    // 2. Attach directly to any card with a popular/featured class or border highlight
-    const popularCards = Array.from(document.querySelectorAll('.card.popular, .popular-card, .most-popular, [class*="popular"], [class*="featured"]')).filter(function (el) {
-        return el.offsetHeight > 120 && el.offsetWidth > 180;
-    });
-
-    // Fallback: if CSS class was stripped, highlight the first package card in the grid
-    const targetCards = popularCards.length > 0
-        ? popularCards
-        : Array.from(document.querySelectorAll('.grid .card, .packages-grid .card')).slice(0, 1);
-
-    targetCards.forEach(function (card) {
-        if (card.querySelector('.pt-starred-gold-wrap')) return;
-        if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
         card.style.overflow = 'visible';
-        const wrap = document.createElement('div');
-        wrap.className = 'pt-starred-gold-wrap';
-        wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
-        card.appendChild(wrap);
+
+        // Remove any old inline MOST POPULAR badge element inside this card
+        card.querySelectorAll('span, div, small, strong, b').forEach(function (el) {
+            if (el.children.length === 0 && (el.textContent || '').replace(/★/g, '').trim().toUpperCase() === 'MOST POPULAR') {
+                el.remove();
+            }
+        });
+
+        if (!card.querySelector('.pt-starred-gold-wrap')) {
+            const wrap = document.createElement('div');
+            wrap.className = 'pt-starred-gold-wrap';
+            wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
+            card.appendChild(wrap);
+        }
     });
 });
 </script>
