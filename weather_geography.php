@@ -58,7 +58,7 @@ $searchPlace = trim($_GET['place'] ?? '');
 $searchedWeather = ($searchPlace !== '') ? fetchLiveLocationWeather($searchPlace) : null;
 
 $ugandaHubs = ['Nagojje', 'Kampala', 'Bwindi', 'Murchison', 'Queen Elizabeth', 'Jinja', 'Kidepo', 'Entebbe'];
-$worldHubs  = ['Nairobi', 'London', 'New York', 'Dubai', 'Tokyo', 'Johannesburg'];
+$worldHubs  = ['Nairobi', 'Kigali', 'Dar es Salaam', 'Kinshasa', 'Mogadishu', 'Khartoum', 'Cairo', 'Abu Dhabi', 'Dubai', 'Johannesburg', 'London', 'Bern', 'Oslo', 'Moscow', 'New York', 'Tokyo'];
 
 $climatePeriods = [];
 try {

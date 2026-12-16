@@ -61,7 +61,7 @@ if (preg_match('/\b(weather|forecast|temperature|rain|rainy|sunny|climate|cold|h
     }
 
     $targetPlace = 'Kampala';
-    $knownPlaces = ['nagojje', 'bwindi', 'murchison', 'queen elizabeth', 'jinja', 'kidepo', 'entebbe', 'kampala', 'nairobi', 'london', 'new york', 'dubai', 'tokyo', 'paris', 'johannesburg', 'kigali', 'dar es salaam'];
+    $knownPlaces = ['nagojje', 'bwindi', 'murchison', 'queen elizabeth', 'jinja', 'kidepo', 'entebbe', 'kampala', 'nairobi', 'london', 'new york', 'dubai', 'tokyo', 'paris', 'johannesburg', 'kigali', 'dar es salaam', 'moscow', 'abu dhabi', 'cairo', 'khartoum', 'oslo', 'bern', 'kinshasa', 'mogadishu'];
     foreach ($knownPlaces as $kp) {
         if (strpos($q, $kp) !== false) {
             $targetPlace = ucwords($kp);
