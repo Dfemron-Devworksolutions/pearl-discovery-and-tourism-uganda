@@ -80,12 +80,12 @@ updateNetworkBanner();
 </script>
 <style>
 @keyframes ptAlertPulse {
-    0%   { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0.55); }
+    0%   { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0.50); }
     70%  { box-shadow: 0 0 0 10px rgba(0, 245, 155, 0); }
     100% { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0); }
 }
 .pt-alert-highlight, .pt-panel-focused {
-    animation: ptAlertPulse 1.3s ease-out 1;
+    animation: ptAlertPulse 1.2s ease-out 1;
 }
 .booking-modal-bg, .booking-modal-card,
 #momoPayModalOverlay, #momoPayModalOverlay > div,
@@ -107,8 +107,9 @@ body.pt-modal-scroll-locked {
         '#editHolidayModal', '#editPhotoModal', '#editVaultModal',
         '#unsavedRouteWarningModal', '#liveSafariRouteModal', '#inAppGoogleMapModal'
     ];
+    const revealedOnce = new WeakSet();
 
-    function scrollElementToTopOfScreen(el) {
+    function scrollElementIntoViewOnce(el) {
         if (!el || !(el instanceof HTMLElement)) return;
         const st = window.getComputedStyle(el);
         if (st.display === 'none' || st.visibility === 'hidden') return;
@@ -116,20 +117,26 @@ body.pt-modal-scroll-locked {
         if (st.position === 'fixed') {
             el.style.alignItems = 'center';
             el.style.justifyContent = 'center';
-            el.scrollTop = 0;
-            if (el.firstElementChild) {
-                el.firstElementChild.scrollTop = 0;
-                el.firstElementChild.classList.add('pt-panel-focused');
+            if (!revealedOnce.has(el)) {
+                revealedOnce.add(el);
+                el.scrollTop = 0;
+                if (el.firstElementChild) {
+                    el.firstElementChild.scrollTop = 0;
+                    el.firstElementChild.style.maxHeight = '90vh';
+                    el.firstElementChild.style.overflowY = 'auto';
+                }
             }
             return;
         }
 
+        if (revealedOnce.has(el)) return;
         const rect = el.getBoundingClientRect();
         if (rect.height < 18) return;
+        revealedOnce.add(el);
+
         const topOffset = 86;
         const targetY = Math.max(0, window.scrollY + rect.top - topOffset);
         window.scrollTo({ top: targetY, behavior: 'smooth' });
-        el.scrollTop = 0;
         el.classList.add('pt-panel-focused');
     }
 
@@ -144,7 +151,6 @@ body.pt-modal-scroll-locked {
         } catch (e) {}
     }
 
-    // 1. Save scroll position ONLY on form submissions or in-place delete/update links (never when opening receipts/alerts/panels)
     document.addEventListener('submit', function () {
         saveActionPosition();
     }, true);
@@ -153,16 +159,14 @@ body.pt-modal-scroll-locked {
         const btn = e.target.closest('button, input[type="submit"], a[href]');
         if (!btn) return;
 
-        // If clicking an in-page tab/button that reveals a panel, receipt, or form, scroll straight to the opened target
         if (btn.tagName === 'BUTTON' && btn.type !== 'submit') {
             setTimeout(function () {
                 const openTarget = document.querySelector(
                     '#momoLogsSection:not([style*="display: none"]), ' +
                     '#momoPaySection:not([style*="display: none"]), ' +
-                    '.ticket-box, #adminAlertsListContainer, details[open], ' +
-                    '.booking-modal-bg[style*="flex"], #momoPayModalOverlay[style*="flex"]'
+                    'details[open], .booking-modal-bg[style*="flex"], #momoPayModalOverlay[style*="flex"]'
                 );
-                if (openTarget) scrollElementToTopOfScreen(openTarget);
+                if (openTarget) scrollElementIntoViewOnce(openTarget);
             }, 80);
             return;
         }
@@ -178,7 +182,6 @@ body.pt-modal-scroll-locked {
         }
     }, true);
 
-    // 2. Lock background scroll while any modal overlay is open & prevent scroll chaining
     function syncBodyModalScrollLock() {
         let anyOpen = false;
         for (let i = 0; i < MODAL_SELECTORS.length; i++) {
@@ -198,22 +201,31 @@ body.pt-modal-scroll-locked {
     const observer = new MutationObserver(function (mutations) {
         syncBodyModalScrollLock();
         for (let i = 0; i < mutations.length; i++) {
-            const t = mutations[i].target;
+            const m = mutations[i];
+            if (m.attributeName === 'class') continue;
+            const t = m.target;
             if (t instanceof HTMLElement && t.matches('form, table, .card, .ticket-box, #adminAlertsListContainer, #momoLogsSection, .booking-modal-bg, [id*="Modal"], [id*="Receipt"], [id*="receipt"]')) {
                 const st = window.getComputedStyle(t);
-                if (st.display !== 'none' && st.visibility !== 'hidden') {
-                    setTimeout(function () { scrollElementToTopOfScreen(t); }, 60);
+                if (st.display === 'none' || st.visibility === 'hidden') {
+                    revealedOnce.delete(t);
+                } else {
+                    setTimeout(function () { scrollElementIntoViewOnce(t); }, 60);
                 }
             }
         }
     });
 
     document.addEventListener('toggle', function (e) {
-        if (e.target && e.target.tagName === 'DETAILS' && e.target.open) {
-            setTimeout(function () { scrollElementToTopOfScreen(e.target); }, 60);
+        if (e.target && e.target.tagName === 'DETAILS') {
+            if (e.target.open) {
+                setTimeout(function () { scrollElementIntoViewOnce(e.target); }, 60);
+            } else {
+                revealedOnce.delete(e.target);
+            }
         }
     }, true);
 
+    // Prevent background scroll chaining ONLY when cursor reaches top/bottom boundary of an inner scrollable box
     document.addEventListener('wheel', function (e) {
         let el = e.target;
         while (el && el !== document.body && el !== document.documentElement) {
@@ -228,9 +240,8 @@ body.pt-modal-scroll-locked {
         }
     }, { passive: false });
 
-    // 3. On page load: focus any notification banner OR jump directly to top of opened receipt/alerts/table
     window.addEventListener('DOMContentLoaded', function () {
-        observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class', 'hidden'] });
+        observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'hidden'] });
         syncBodyModalScrollLock();
 
         let saved = null;
@@ -247,20 +258,18 @@ body.pt-modal-scroll-locked {
         });
 
         if (alerts.length > 0) {
-            scrollElementToTopOfScreen(alerts[0]);
+            scrollElementIntoViewOnce(alerts[0]);
             return;
         }
 
         if (saved && saved.path === window.location.pathname && (Date.now() - saved.ts) < 15000) {
             window.scrollTo(saved.scrollX, saved.scrollY);
-            setTimeout(function () { window.scrollTo(saved.scrollX, saved.scrollY); }, 120);
             return;
         }
 
-        // Newly opened page (System Alerts, View Receipts, Checkout, Voucher, Reports, etc.): show top of content immediately
         const mainTarget = document.querySelector('#adminAlertsListContainer, .ticket-box, .container h2, .container table, .container');
         if (mainTarget) {
-            setTimeout(function () { scrollElementToTopOfScreen(mainTarget); }, 80);
+            setTimeout(function () { scrollElementIntoViewOnce(mainTarget); }, 80);
         }
     });
 })();
