@@ -148,63 +148,6 @@ $packages = $stmt->fetchAll();
             100% { transform: translateX(-50%); }
         }
     </style>
-<style>
-@keyframes ptStarSpin {
-    0%   { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-@keyframes ptGoldGlitter {
-    0%, 100% {
-        box-shadow: 0 0 8px rgba(255, 183, 3, 0.65), 0 0 14px rgba(245, 158, 11, 0.4), inset 0 1px 1px rgba(255,255,255,0.85);
-        filter: brightness(1);
-    }
-    50% {
-        box-shadow: 0 0 13px rgba(253, 224, 71, 0.95), 0 0 22px rgba(245, 158, 11, 0.7), inset 0 1px 2px rgba(255,255,255,1);
-        filter: brightness(1.15);
-    }
-}
-.pt-most-popular-badge {
-    position: absolute !important;
-    top: 12px !important;
-    right: 12px !important;
-    bottom: auto !important;
-    left: auto !important;
-    transform: none !important;
-    width: 48px !important;
-    height: 48px !important;
-    min-width: 48px !important;
-    max-width: 48px !important;
-    min-height: 48px !important;
-    max-height: 48px !important;
-    padding: 2px !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
-    background: radial-gradient(circle at 30% 30%, #fef9c3 0%, #fbbf24 45%, #d97706 100%) !important;
-    color: #1c1102 !important;
-    font-weight: 900 !important;
-    font-size: 6.5px !important;
-    line-height: 1.05 !important;
-    letter-spacing: 0.2px !important;
-    text-transform: uppercase !important;
-    border: 1.5px solid #fef08a !important;
-    z-index: 10 !important;
-    overflow: hidden !important;
-    animation: ptGoldGlitter 2s ease-in-out infinite !important;
-}
-.pt-spinning-star {
-    display: inline-block !important;
-    font-size: 13px !important;
-    line-height: 1 !important;
-    margin-bottom: 1px !important;
-    color: #78350f !important;
-    text-shadow: 0 0 3px #ffffff !important;
-    animation: ptStarSpin 2.4s linear infinite !important;
-}
-</style>
 </head>
 <body>
 <?php include 'navbar.php'; ?>
@@ -479,5 +422,89 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <?php include 'footer.php'; ?>
+<style>
+@keyframes ptStarSpin {
+    0%   { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+@keyframes ptGoldGlitter {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(255, 183, 3, 0.7), 0 0 15px rgba(245, 158, 11, 0.45), inset 0 1px 2px rgba(255,255,255,0.9);
+        filter: brightness(1);
+    }
+    50% {
+        box-shadow: 0 0 14px rgba(254, 240, 138, 0.98), 0 0 24px rgba(245, 158, 11, 0.75), inset 0 1px 2px rgba(255,255,255,1);
+        filter: brightness(1.16);
+    }
+}
+.pt-starred-gold-badge {
+    position: absolute !important;
+    top: -12px !important;
+    right: -10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    max-width: 52px !important;
+    min-height: 52px !important;
+    max-height: 52px !important;
+    padding: 3px !important;
+    border-radius: 50% !important;
+    /* Starburst / Starred scalloped round outline */
+    clip-path: polygon(
+        50% 0%, 63% 7%, 79% 6%, 86% 20%, 98% 30%, 95% 46%,
+        100% 61%, 89% 73%, 86% 88%, 71% 92%, 58% 100%, 42% 100%,
+        29% 92%, 14% 88%, 11% 73%, 0% 61%, 5% 46%, 2% 30%,
+        14% 20%, 21% 6%, 37% 7%
+    ) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #facc15 38%, #eab308 72%, #b45309 100%) !important;
+    color: #1c1102 !important;
+    font-weight: 900 !important;
+    font-size: 6.5px !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0.2px !important;
+    text-transform: uppercase !important;
+    z-index: 20 !important;
+    animation: ptGoldGlitter 1.9s ease-in-out infinite !important;
+}
+.pt-starred-gold-badge .pt-spin-star {
+    display: inline-block !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    margin-bottom: 1px !important;
+    color: #78350f !important;
+    text-shadow: 0 0 4px #ffffff !important;
+    animation: ptStarSpin 2.4s linear infinite !important;
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('span, div, small, strong, b, label').forEach(function (el) {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').replace(/★/g, '').trim().toUpperCase();
+        if (txt === 'MOST POPULAR') {
+            const badgeEl = (el.parentElement && el.parentElement.textContent.replace(/★/g, '').trim().toUpperCase() === 'MOST POPULAR' && el.parentElement.offsetHeight < 60)
+                ? el.parentElement
+                : el;
+            const card = badgeEl.closest('.card, .package-card, [class*="card"]') || badgeEl.parentElement;
+            if (card) {
+                if (window.getComputedStyle(card).position === 'static') {
+                    card.style.position = 'relative';
+                }
+                card.style.overflow = 'visible';
+            }
+            badgeEl.className = 'pt-starred-gold-badge';
+            badgeEl.innerHTML = '<span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span>';
+        }
+    });
+});
+</script>
 </body>
 </html>
