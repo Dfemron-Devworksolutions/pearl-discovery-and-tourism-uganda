@@ -1,3 +1,19 @@
+<style>
+/* Lock Real-Time System Alerts header & close button at top while scrolling notifications */
+#adminAlertsDropdown, #adminAlertsPanel, .admin-alerts-dropdown {
+    overflow: hidden !important;
+}
+#adminAlertsDropdown > div:first-child,
+#adminAlertsPanel > div:first-child,
+.admin-alerts-dropdown > div:first-child {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 25 !important;
+    background: #13201b !important;
+    border-bottom: 1px solid #1e332b !important;
+    padding-bottom: 10px !important;
+}
+</style>
 <?php
 require_once 'currency_helper.php';
 require_once 'user_profile_helper.php';
@@ -364,14 +380,14 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 </header>
 <?php if (isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
     <div id="adminAlertDrawer" style="display:none; position:fixed; top:128px; right:20px; width:380px; max-width:94vw; max-height:75vh; overflow-y:auto; background:#13201b; border:2px solid var(--accent-neon); border-radius:12px; padding:16px; z-index:2500; box-shadow:0 12px 35px rgba(0,0,0,0.85);">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="position:sticky; top:0; z-index:25; background:#13201b; border-bottom:1px solid #1e332b; padding-bottom:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <strong style="color:var(--accent-neon);">🔔 Real-Time System Alerts</strong>
             <div>
                 <button type="button" onclick="window.markAllAlertsRead()" style="padding:3px 8px; font-size:11px;">Mark Read</button>
                 <button type="button" onclick="window.toggleAdminAlerts()" style="padding:3px 8px; font-size:11px; background:var(--danger-neon); border-color:var(--danger-neon); color:#fff;">✕</button>
             </div>
         </div>
-        <div id="adminAlertsList" style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+        <div id="adminAlertsList" style="max-height:360px; overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:8px; font-size:13px;">
             <p style="color:var(--text-muted);">Loading live alerts...</p>
         </div>
     </div>
