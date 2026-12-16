@@ -99,8 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
                         +256 785884677 (Chat Now ↗)
                     </a>
                 </li>
-                <li><span class="info-label">General Inquiries Email:</span> <span class="info-val">info@pearltrails.ug</span></li>
-                <li><span class="info-label">Reservations & Bookings:</span> <span class="info-val">bookings@pearltrails.ug</span></li>
+                <li><span class="info-label">General Inquiries Email:</span> <span class="info-val">info@pearldiscoverytourism.ug</span></li>
+                <li><span class="info-label">Reservations & Bookings:</span> <span class="info-val">bookings@pearldiscoverytourism.ug</span></li>
                 <li><span class="info-label">Operating Hours:</span> <span class="info-val">Mon – Sun: 7:00 AM – 9:00 PM EAT</span></li>
             </ul>
         </div>
@@ -120,11 +120,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
                     <select name="channel">
                         <option value="Web Inquiry Form">Web Inquiry Form</option>
                         <option value="WhatsApp (+256 785884677)">WhatsApp</option>
-                        <option value="Facebook (@PearlTrailsUganda)">Facebook</option>
-                        <option value="Instagram (@pearltrails.ug)">Instagram</option>
-                        <option value="X Handle (@PearlTrailsUG)">X (Twitter)</option>
-                        <option value="YouTube (@PearlTrailsUgandaTV)">YouTube</option>
-                        <option value="TikTok (@pearltrailsuganda)">TikTok</option>
+                        <option value="Facebook (@PearlDiscoveryTourismUG)">Facebook</option>
+                        <option value="Instagram (@pearldiscoverytourism.ug)">Instagram</option>
+                        <option value="X Handle (@PearlDiscoveryUG)">X (Twitter)</option>
+                        <option value="YouTube (@PearlDiscoveryTourismUGTV)">YouTube</option>
+                        <option value="TikTok (@pearldiscoverytourismug)">TikTok</option>
                     </select>
                 </div>
             </div>
@@ -143,15 +143,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
             </a>
             <a href="https://facebook.com" target="_blank" onclick="fetch('about.php?social_ping=Facebook')" class="social-card">
                 <strong>📘 Facebook Page</strong>
-                <span>@PearlTrailsUganda</span>
+                <span>@PearlDiscoveryTourismUG</span>
             </a>
             <a href="https://instagram.com" target="_blank" onclick="fetch('about.php?social_ping=Instagram')" class="social-card">
                 <strong>📸 Instagram</strong>
-                <span>@pearltrails.ug</span>
+                <span>@pearldiscoverytourism.ug</span>
             </a>
             <a href="https://x.com" target="_blank" onclick="fetch('about.php?social_ping=X-Twitter')" class="social-card">
                 <strong>𝕏 X (Twitter) Handle</strong>
-                <span>@PearlTrailsUG</span>
+                <span>@PearlDiscoveryUG</span>
             </a>
             <a href="https://youtube.com" target="_blank" onclick="fetch('about.php?social_ping=YouTube')" class="social-card">
                 <strong>▶️ YouTube Channel</strong>
@@ -159,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
             </a>
             <a href="https://tiktok.com" target="_blank" onclick="fetch('about.php?social_ping=TikTok')" class="social-card">
                 <strong>🎵 TikTok Account</strong>
-                <span>@pearltrailsuganda</span>
+                <span>@pearldiscoverytourismug</span>
             </a>
         </div>
     </div>
