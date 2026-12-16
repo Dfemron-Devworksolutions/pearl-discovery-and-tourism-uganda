@@ -64,6 +64,35 @@ sort($worldHubs, SORT_NATURAL | SORT_FLAG_CASE);
 
 $climatePeriods = [];
 try {
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS climate_records (
+            record_id INT AUTO_INCREMENT PRIMARY KEY,
+            region_name VARCHAR(120) NOT NULL,
+            period_label VARCHAR(120) NOT NULL,
+            record_type VARCHAR(40) NOT NULL DEFAULT 'Expected / Forecast',
+            weather_rating VARCHAR(50) NOT NULL DEFAULT 'Good Weather',
+            avg_temp_c DECIMAL(5,1) NOT NULL DEFAULT 25.0,
+            rainfall_mm INT NOT NULL DEFAULT 80,
+            summary_notes VARCHAR(255) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    ");
+    $cCount = (int)$pdo->query("SELECT COUNT(*) FROM climate_records")->fetchColumn();
+    if ($cCount === 0) {
+        $seedRows = [
+            ['Bwindi Impenetrable NP', 'Jan – Feb 2025 (Dry Peak)', 'Past / Happened', 'Good Weather', 21.5, 48, 'Clear forest trails; optimal gorilla tracking visibility'],
+            ['Bwindi Impenetrable NP', 'Apr – May 2025 (Heavy Rains)', 'Past / Happened', 'Harsh Weather', 16.0, 245, 'Steep muddy trails, dense mist & heavy afternoon downpours'],
+            ['Murchison Falls NP', 'Dec 2025 – Feb 2026 (Dry Savanna)', 'Past / Happened', 'Good Weather', 31.8, 22, 'Wildlife congregates along Victoria Nile banks; open game tracks'],
+            ['Queen Elizabeth NP', 'Jun – Aug 2026 (Dry Season)', 'Past / Happened', 'Good Weather', 28.4, 38, 'Prime Kazinga Channel boat cruises & Kasenyi plains game drives'],
+            ['Kidepo Valley NP', 'Oct – Nov 2026 (Short Rains)', 'Past / Happened', 'Moderate Weather', 29.0, 115, 'Lush green Narus Valley; occasional afternoon convective showers'],
+            ['Nagojje & Central Uganda', 'Dec 2026 – Feb 2027', 'Expected / Forecast', 'Good Weather', 27.8, 40, 'Warm sunny skies; ideal Kampala–Jinja highway & Lake Victoria excursions'],
+            ['Bwindi & Rwenzori Highlands', 'Mar – May 2027 (Long Rains)', 'Expected / Forecast', 'Harsh Weather', 15.8, 260, 'Heavy mountain precipitation; 4x4 high-clearance vehicle mandatory'],
+            ['Murchison & Kidepo North', 'Jun – Sep 2027 (Mid-Year Dry)', 'Expected / Forecast', 'Good Weather', 30.6, 45, 'High visibility across northern savanna tracks & Nile delta']
+        ];
+        $insC = $pdo->prepare("INSERT INTO climate_records (region_name, period_label, record_type, weather_rating, avg_temp_c, rainfall_mm, summary_notes) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        foreach ($seedRows as $sr) {
+            $insC->execute($sr);
+        }
+    }
     $climatePeriods = $pdo->query("SELECT * FROM climate_records ORDER BY record_type ASC, record_id DESC")->fetchAll();
 } catch (PDOException $e) {
     $climatePeriods = [
