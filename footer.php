@@ -129,7 +129,8 @@ updateNetworkBanner();
             }
         } catch (e) {}
 
-        const isSamePage = saved && saved.path === window.location.pathname && (Date.now() - saved.ts) < 20000;
+        const isViewingDedicatedPanel = /\/(system_alerts|payment_checkout|voucher|safari_map)\.php$/i.test(window.location.pathname);
+        const isSamePage = !isViewingDedicatedPanel && saved && saved.path === window.location.pathname && (Date.now() - saved.ts) < 20000;
 
         if (isSamePage) {
             if ('scrollRestoration' in history) {
@@ -342,14 +343,13 @@ body.pt-modal-scroll-locked {
         // For inline forms, receipts, tables, <details> drawers, or floating panels:
         // If any part is obstructed below or above the current screen, smoothly scroll it directly into view
         const rect = el.getBoundingClientRect();
-        if (rect.height < 25 || rect.width < 40) return;
+        if (rect.height < 20 || rect.width < 40) return;
 
-        const vh = window.innerHeight || document.documentElement.clientHeight;
-        const isObstructed = rect.top < 12 || rect.bottom > (vh - 12);
-
-        if (isObstructed) {
-            el.scrollIntoView({ behavior: 'smooth', block: rect.height > vh * 0.85 ? 'start' : 'center' });
-        }
+        // Always align top of the opened panel/receipt/table to top of viewport (with header offset) so the first 10 records are immediately visible
+        const headerOffset = 88;
+        const targetY = Math.max(0, window.scrollY + rect.top - headerOffset);
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+        el.scrollTop = 0;
         el.classList.add('pt-panel-focused');
     }
 
@@ -382,6 +382,16 @@ body.pt-modal-scroll-locked {
             subtree: true,
             attributeFilter: ['style', 'class', 'hidden']
         });
+
+        if (isViewingDedicatedPanel) {
+            const primaryPanel = document.querySelector('#adminAlertsListContainer, .ticket-box, .container table, .container .card, .container');
+            if (primaryPanel) {
+                setTimeout(function () {
+                    const r = primaryPanel.getBoundingClientRect();
+                    window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 88), behavior: 'smooth' });
+                }, 100);
+            }
+        }
 
         // 3. Also auto-scroll if URL hash or query opens a specific receipt/form/section
         if (window.location.hash && window.location.hash.length > 1) {
