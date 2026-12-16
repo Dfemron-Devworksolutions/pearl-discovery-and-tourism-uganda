@@ -429,30 +429,21 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 @keyframes ptGoldGlitter {
     0%, 100% {
-        box-shadow: 0 0 8px rgba(255, 183, 3, 0.7), 0 0 15px rgba(245, 158, 11, 0.45), inset 0 1px 2px rgba(255,255,255,0.9);
-        filter: brightness(1);
+        filter: drop-shadow(0 0 5px rgba(255, 183, 3, 0.75)) brightness(1);
     }
     50% {
-        box-shadow: 0 0 14px rgba(254, 240, 138, 0.98), 0 0 24px rgba(245, 158, 11, 0.75), inset 0 1px 2px rgba(255,255,255,1);
-        filter: brightness(1.16);
+        filter: drop-shadow(0 0 11px rgba(254, 240, 138, 0.98)) brightness(1.18);
     }
 }
 .pt-starred-gold-badge {
     position: absolute !important;
-    top: -12px !important;
+    top: -10px !important;
     right: -10px !important;
     bottom: auto !important;
     left: auto !important;
     transform: none !important;
     width: 52px !important;
     height: 52px !important;
-    min-width: 52px !important;
-    max-width: 52px !important;
-    min-height: 52px !important;
-    max-height: 52px !important;
-    padding: 3px !important;
-    border-radius: 50% !important;
-    /* Starburst / Starred scalloped round outline */
     clip-path: polygon(
         50% 0%, 63% 7%, 79% 6%, 86% 20%, 98% 30%, 95% 46%,
         100% 61%, 89% 73%, 86% 88%, 71% 92%, 58% 100%, 42% 100%,
@@ -464,17 +455,31 @@ document.addEventListener('DOMContentLoaded', () => {
     align-items: center !important;
     justify-content: center !important;
     text-align: center !important;
-    background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #facc15 38%, #eab308 72%, #b45309 100%) !important;
+    background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #facc15 40%, #eab308 74%, #b45309 100%) !important;
     color: #1c1102 !important;
     font-weight: 900 !important;
-    font-size: 6.5px !important;
+    font-size: 6.2px !important;
     line-height: 1.05 !important;
     letter-spacing: 0.2px !important;
     text-transform: uppercase !important;
-    z-index: 20 !important;
-    animation: ptGoldGlitter 1.9s ease-in-out infinite !important;
+    z-index: 25 !important;
+    pointer-events: none;
 }
-.pt-starred-gold-badge .pt-spin-star {
+.pt-starred-gold-wrap {
+    position: absolute !important;
+    top: -10px !important;
+    right: -10px !important;
+    width: 52px !important;
+    height: 52px !important;
+    z-index: 25 !important;
+    animation: ptGoldGlitter 1.8s ease-in-out infinite !important;
+    pointer-events: none;
+}
+.pt-starred-gold-wrap .pt-starred-gold-badge {
+    top: 0 !important;
+    right: 0 !important;
+}
+.pt-spin-star {
     display: inline-block !important;
     font-size: 13px !important;
     line-height: 1 !important;
@@ -486,22 +491,38 @@ document.addEventListener('DOMContentLoaded', () => {
 </style>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('span, div, small, strong, b, label').forEach(function (el) {
-        if (el.children.length > 0) return;
+    // 1. Check any real DOM element containing MOST POPULAR
+    let attached = false;
+    document.querySelectorAll('span, div, small, strong, b, label, p').forEach(function (el) {
         const txt = (el.textContent || '').replace(/★/g, '').trim().toUpperCase();
-        if (txt === 'MOST POPULAR') {
-            const badgeEl = (el.parentElement && el.parentElement.textContent.replace(/★/g, '').trim().toUpperCase() === 'MOST POPULAR' && el.parentElement.offsetHeight < 60)
-                ? el.parentElement
-                : el;
-            const card = badgeEl.closest('.card, .package-card, [class*="card"]') || badgeEl.parentElement;
+        if (txt === 'MOST POPULAR' && el.children.length <= 1) {
+            const card = el.closest('.card, .package-card, [class*="card"]') || el.parentElement;
             if (card) {
-                if (window.getComputedStyle(card).position === 'static') {
-                    card.style.position = 'relative';
-                }
+                if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
                 card.style.overflow = 'visible';
+                el.remove();
+                const wrap = document.createElement('div');
+                wrap.className = 'pt-starred-gold-wrap';
+                wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
+                card.appendChild(wrap);
+                attached = true;
             }
-            badgeEl.className = 'pt-starred-gold-badge';
-            badgeEl.innerHTML = '<span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span>';
+        }
+    });
+
+    // 2. Also check cards that had ::before / ::after "MOST POPULAR" in CSS (e.g. .popular-card / .featured-card)
+    document.querySelectorAll('.card, .package-card, [class*="popular"], [class*="featured"]').forEach(function (card) {
+        if (!card.matches('.card, .package-card, div')) return;
+        const beforeC = window.getComputedStyle(card, '::before').content || '';
+        const afterC  = window.getComputedStyle(card, '::after').content || '';
+        if ((beforeC + afterC).toUpperCase().includes('MOST POPULAR') && !card.querySelector('.pt-starred-gold-wrap')) {
+            if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
+            card.style.overflow = 'visible';
+            const wrap = document.createElement('div');
+            wrap.className = 'pt-starred-gold-wrap';
+            wrap.innerHTML = '<div class="pt-starred-gold-badge"><span class="pt-spin-star">★</span><span>MOST<br>POPULAR</span></div>';
+            card.appendChild(wrap);
+            attached = true;
         }
     });
 });

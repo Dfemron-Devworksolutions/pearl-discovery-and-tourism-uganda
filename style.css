@@ -168,22 +168,7 @@ header nav a.active::after {
   border-color: var(--accent-neon);
   position: relative;
   box-shadow: 0 0 22px rgba(0, 245, 155, 0.12);
-}
-
-.tier-card.popular::before {
-  content: "MOST POPULAR";
-  position: absolute;
-  bottom: -12px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--accent-neon);
-  color: var(--bg-dark);
-  padding: 4px 12px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  border-radius: 12px;
-  box-shadow: 0 0 12px rgba(0, 245, 155, 0.5);
-}
+}/* Replaced old bottom MOST POPULAR pill */
 
 .price {
   font-size: 2.5rem;
