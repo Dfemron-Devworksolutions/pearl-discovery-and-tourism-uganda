@@ -61,7 +61,7 @@ if (preg_match('/\b(weather|forecast|temperature|rain|rainy|sunny|climate|cold|h
     }
 
     $targetPlace = 'Kampala';
-    $knownPlaces = ['nagojje', 'bwindi', 'murchison', 'queen elizabeth', 'jinja', 'kidepo', 'entebbe', 'kampala', 'nairobi', 'london', 'new york', 'dubai', 'tokyo', 'paris', 'johannesburg', 'kigali', 'dar es salaam', 'moscow', 'abu dhabi', 'cairo', 'khartoum', 'oslo', 'bern', 'kinshasa', 'mogadishu', 'kisoro', 'kabale', 'ntungamo', 'bushenyi', 'rubirizi', 'buvuma', 'iganga', 'busia', 'pallisa', 'mukono', 'isingiro', 'ibanda', 'mpigi', 'kyankwanzi', 'kiryandongo', 'kanungu', 'mitooma', 'rukungiri', 'fort portal', 'kasese', 'mubende', 'kyegegwa', 'masindi', 'hoima', 'mbarara', 'buikwe', 'lyantonde', 'rakai', 'sheema', 'ishaka', 'rutookye'];
+    $knownPlaces = ['nagojje', 'bwindi', 'murchison', 'queen elizabeth', 'jinja', 'kidepo', 'entebbe', 'kampala', 'nairobi', 'london', 'new york', 'dubai', 'tokyo', 'paris', 'johannesburg', 'kigali', 'dar es salaam', 'moscow', 'abu dhabi', 'cairo', 'khartoum', 'oslo', 'bern', 'kinshasa', 'mogadishu', 'kisoro', 'kabale', 'ntungamo', 'bushenyi', 'rubirizi', 'buvuma', 'iganga', 'busia', 'pallisa', 'mukono', 'isingiro', 'ibanda', 'mpigi', 'kyankwanzi', 'kiryandongo', 'kanungu', 'mitooma', 'rukungiri', 'fort portal', 'kasese', 'mubende', 'kyegegwa', 'masindi', 'hoima', 'mbarara', 'kiruhura', 'buikwe', 'lyantonde', 'rakai', 'sheema', 'ishaka', 'rutookye'];
     foreach ($knownPlaces as $kp) {
         if (strpos($q, $kp) !== false) {
             $targetPlace = ucwords($kp);

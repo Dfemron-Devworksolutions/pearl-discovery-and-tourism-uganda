@@ -39,6 +39,7 @@ function getAllRegisteredWeatherLocations(): array {
         'masindi'         => ['name' => 'Masindi (Uganda)', 'lat' => 1.6836, 'lon' => 31.7222, 'elev' => 1140, 'temp' => 27.9, 'hum' => 62, 'wind' => 13.5, 'cond' => '🌤️ Budongo Forest Edge'],
         'hoima'           => ['name' => 'Hoima (Uganda)', 'lat' => 1.4331, 'lon' => 31.3524, 'elev' => 1120, 'temp' => 27.6, 'hum' => 65, 'wind' => 14.1, 'cond' => '🌤️ Albertine Rift Sun'],
         'mbarara'         => ['name' => 'Mbarara (Uganda)', 'lat' => -0.6072, 'lon' => 30.6545, 'elev' => 1420, 'temp' => 24.7, 'hum' => 64, 'wind' => 13.0, 'cond' => '🌤️ Ankole Plains Sun'],
+        'kiruhura'        => ['name' => 'Kiruhura (Uganda)', 'lat' => -0.2000, 'lon' => 30.8000, 'elev' => 1310, 'temp' => 25.6, 'hum' => 61, 'wind' => 13.4, 'cond' => '🌤️ Lake Mburo Savanna Sun'],
         'buikwe'          => ['name' => 'Buikwe (Uganda)', 'lat' => 0.3333, 'lon' => 33.0333, 'elev' => 1170, 'temp' => 26.2, 'hum' => 72, 'wind' => 12.6, 'cond' => '⛅ Mabira & Nile Breeze'],
         'lyantonde'       => ['name' => 'Lyantonde (Uganda)', 'lat' => -0.4031, 'lon' => 31.1572, 'elev' => 1280, 'temp' => 25.8, 'hum' => 61, 'wind' => 13.7, 'cond' => '🌤️ Lake Mburo Corridor'],
         'rakai'           => ['name' => 'Rakai (Uganda)', 'lat' => -0.7167, 'lon' => 31.4000, 'elev' => 1250, 'temp' => 25.5, 'hum' => 66, 'wind' => 12.9, 'cond' => '⛅ Southern Lake Basin'],
