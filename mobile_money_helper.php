@@ -186,7 +186,7 @@ if (isset($_GET['momo_api'])) {
                 $companyDest = ($provider === 'Airtel Money Uganda')
                     ? 'Airtel Money Merchant (+256 752 845 910 - Pearl Discovery & Tourism Uganda)'
                     : 'MTN MoMo Merchant (+256 772 845 910 - Pearl Discovery & Tourism Uganda)';
-                $amtFormatted = 'UGX ' . number_format($amountUgx, 0) . ' (' . mb_substr($purpose, 0, 80) . ')';
+                $amtFormatted = round($amountUgx, 2);
 
                 $insPay = $pdo->prepare("
                     INSERT INTO payments
