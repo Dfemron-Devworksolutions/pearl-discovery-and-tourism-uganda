@@ -281,6 +281,73 @@ body.pt-modal-scroll-locked {
     });
 })();
 </script>
+<script>
+(function () {
+    let activeCodeVersion = null;
+    let reloadQueued = false;
+
+    function isUserBusyTypingOrInModal() {
+        const el = document.activeElement;
+        if (el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) {
+            return true;
+        }
+        const openModals = document.querySelectorAll('.booking-modal-bg, .modal-backdrop, #momoPayModalOverlay, #settingsModal, #editHolidayModal, #editPhotoModal, #editVaultModal, #unsavedRouteWarningModal');
+        for (let i = 0; i < openModals.length; i++) {
+            const st = window.getComputedStyle(openModals[i]);
+            if (st.display !== 'none' && st.visibility !== 'hidden') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    async function performSeamlessRefresh() {
+        try {
+            sessionStorage.setItem('pt_action_scroll_state', JSON.stringify({
+                path: window.location.pathname,
+                scrollX: window.scrollX || window.pageXOffset || 0,
+                scrollY: window.scrollY || window.pageYOffset || 0,
+                ts: Date.now()
+            }));
+        } catch (e) {}
+
+        if ('caches' in window) {
+            try {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            } catch (e) {}
+        }
+        window.location.reload();
+    }
+
+    async function checkForSystemUpdate() {
+        if (document.hidden) return;
+        try {
+            const res = await fetch('version_check.php?_=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || !data.version) return;
+
+            if (activeCodeVersion === null) {
+                activeCodeVersion = data.version;
+            } else if (data.version !== activeCodeVersion) {
+                activeCodeVersion = data.version;
+                reloadQueued = true;
+            }
+
+            if (reloadQueued && !isUserBusyTypingOrInModal()) {
+                reloadQueued = false;
+                await performSeamlessRefresh();
+            }
+        } catch (e) {}
+    }
+
+    setInterval(checkForSystemUpdate, 3500);
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkForSystemUpdate();
+    });
+})();
+</script>
 </body>
 </html>
 
