@@ -300,6 +300,99 @@ body.pt-modal-scroll-locked {
     }, { passive: false });
 })();
 </script>
+<style>
+@keyframes ptPanelRevealGlow {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0.50); }
+    70%  { box-shadow: 0 0 0 10px rgba(0, 245, 155, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0); }
+}
+.pt-panel-focused {
+    animation: ptPanelRevealGlow 1.3s ease-out 1;
+}
+</style>
+<script>
+(function () {
+    const IGNORE_IDS = new Set([
+        'offlineStatusBanner',
+        'installPwaAppBtn',
+        'safariChatToggle',
+        'safariChatBox'
+    ]);
+
+    function bringElementIntoView(el) {
+        if (!el || !(el instanceof HTMLElement)) return;
+        if (el.id && IGNORE_IDS.has(el.id)) return;
+
+        const st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden') return;
+
+        // If it is a fixed overlay modal, center it on the active viewport and reset its inner scroll to top
+        if (st.position === 'fixed') {
+            el.style.alignItems = 'center';
+            el.style.justifyContent = 'center';
+            el.scrollTop = 0;
+            const innerCard = el.firstElementChild;
+            if (innerCard) {
+                innerCard.scrollTop = 0;
+                innerCard.classList.add('pt-panel-focused');
+            }
+            return;
+        }
+
+        // For inline forms, receipts, tables, <details> drawers, or floating panels:
+        // If any part is obstructed below or above the current screen, smoothly scroll it directly into view
+        const rect = el.getBoundingClientRect();
+        if (rect.height < 25 || rect.width < 40) return;
+
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const isObstructed = rect.top < 12 || rect.bottom > (vh - 12);
+
+        if (isObstructed) {
+            el.scrollIntoView({ behavior: 'smooth', block: rect.height > vh * 0.85 ? 'start' : 'center' });
+        }
+        el.classList.add('pt-panel-focused');
+    }
+
+    // 1. Auto-scroll when any <details> drawer opens (e.g. Admin Catalog Manager)
+    document.addEventListener('toggle', function (e) {
+        if (e.target && e.target.tagName === 'DETAILS' && e.target.open) {
+            setTimeout(function () { bringElementIntoView(e.target); }, 60);
+        }
+    }, true);
+
+    // 2. Watch for any hidden form, receipt, table, popup, or floating panel becoming visible
+    const revealObserver = new MutationObserver(function (mutations) {
+        for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'attributes' && m.target instanceof HTMLElement) {
+                const target = m.target;
+                if (target.matches('form, table, .card, .stmt-box, .booking-modal-bg, [id*="Modal"], [id*="Panel"], [id*="Receipt"], [id*="receipt"], [id*="Dropdown"], [class*="modal"], [class*="receipt"], [class*="panel"]')) {
+                    const st = window.getComputedStyle(target);
+                    if (st.display !== 'none' && st.visibility !== 'hidden') {
+                        setTimeout(function () { bringElementIntoView(target); }, 60);
+                    }
+                }
+            }
+        }
+    });
+
+    window.addEventListener('DOMContentLoaded', function () {
+        revealObserver.observe(document.body, {
+            attributes: true,
+            subtree: true,
+            attributeFilter: ['style', 'class', 'hidden']
+        });
+
+        // 3. Also auto-scroll if URL hash or query opens a specific receipt/form/section
+        if (window.location.hash && window.location.hash.length > 1) {
+            const hashTarget = document.querySelector(window.location.hash);
+            if (hashTarget) {
+                setTimeout(function () { bringElementIntoView(hashTarget); }, 140);
+            }
+        }
+    });
+})();
+</script>
 </body>
 </html>
 
