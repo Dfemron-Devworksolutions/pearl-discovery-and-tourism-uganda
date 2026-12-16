@@ -55,6 +55,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_holiday'])) {
     }
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['edit_holiday'])) {
+    $hId   = (int)$_POST['holiday_id'];
+    $hDate = trim($_POST['holiday_date'] ?? '');
+    $hName = trim($_POST['holiday_name'] ?? '');
+    if ($hId > 0 && $hDate !== '' && $hName !== '') {
+        try {
+            $stmt = $pdo->prepare("UPDATE uganda_holidays SET holiday_date = ?, holiday_name = ? WHERE holiday_id = ?");
+            $stmt->execute([$hDate, $hName, $hId]);
+            $message = "Public holiday updated to '{$hName}' ({$hDate}).";
+        } catch (PDOException $e) {
+            $message = "Error: Another holiday already uses that date.";
+        }
+    }
+}
+
 if (isset($_GET['delete_holiday'])) {
     $stmt = $pdo->prepare("DELETE FROM uganda_holidays WHERE holiday_id = ?");
     $stmt->execute([(int)$_GET['delete_holiday']]);
@@ -266,10 +281,46 @@ $allPayments = $pdo->query("
             <td><strong><?= htmlspecialchars($h['holiday_date']) ?></strong></td>
             <td><?= htmlspecialchars($h['holiday_name']) ?></td>
             <td><?= date('l', strtotime($h['holiday_date'])) ?></td>
-            <td><a href="?delete_holiday=<?= (int)$h['holiday_id'] ?>" class="btn btn-danger">Remove</a></td>
+            <td style="white-space:nowrap;">
+                <button type="button" class="btn btn-edit" style="margin-right:6px;" onclick='openEditHolidayModal(<?= (int)$h["holiday_id"] ?>, <?= json_encode($h["holiday_date"]) ?>, <?= json_encode($h["holiday_name"]) ?>)'>Edit</button>
+                <a href="?delete_holiday=<?= (int)$h['holiday_id'] ?>" class="btn btn-danger" onclick="return confirm('Remove this public holiday?');">Remove</a>
+            </td>
         </tr>
         <?php endforeach; ?>
     </table>
+
+    <!-- Edit Public Holiday Modal -->
+    <div id="editHolidayModal" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.86); z-index:10000; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#13201b; border:1.5px solid var(--accent-neon); border-radius:12px; width:100%; max-width:440px; padding:22px; box-shadow:0 16px 40px rgba(0,0,0,0.75);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; color:var(--accent-neon);">Edit Ugandan Public Holiday</h3>
+                <button type="button" onclick="closeEditHolidayModal()" style="background:none; border:none; font-size:22px; color:var(--text-muted); cursor:pointer;">&times;</button>
+            </div>
+            <form method="POST">
+                <input type="hidden" name="edit_holiday" value="1">
+                <input type="hidden" name="holiday_id" id="modalHolidayId">
+                <label for="modalHolidayDate">Holiday Date *</label>
+                <input type="date" name="holiday_date" id="modalHolidayDate" required>
+                <label for="modalHolidayName">Public Holiday Name *</label>
+                <input type="text" name="holiday_name" id="modalHolidayName" required>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                    <button type="button" class="btn btn-edit" onclick="closeEditHolidayModal()" style="margin:0;">Cancel</button>
+                    <button type="submit" class="btn" style="margin:0;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+    function openEditHolidayModal(id, dateStr, nameStr) {
+        document.getElementById('modalHolidayId').value = id;
+        document.getElementById('modalHolidayDate').value = dateStr;
+        document.getElementById('modalHolidayName').value = nameStr;
+        document.getElementById('editHolidayModal').style.display = 'flex';
+    }
+    function closeEditHolidayModal() {
+        document.getElementById('editHolidayModal').style.display = 'none';
+    }
+    </script>
 
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <h2>4. Manage Customer Bookings &amp; Issue E-Tickets</h2>
