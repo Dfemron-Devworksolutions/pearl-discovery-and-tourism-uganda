@@ -20,7 +20,7 @@ require_once 'currency_helper.php';
     </div>
 
     <p style="color:#ffb703; font-weight:600; margin-bottom:16px;">
-        Effective Date: November 2026 &bull; Applicable to Web Portal, Android/iOS Mobile App &amp; REST APIs
+        Effective Date: November 2026 &bull; Applicable to Web Portal, Android/iOS Pay with Mobile Money &amp; REST APIs
     </p>
 
     <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:10px; padding:18px; margin-bottom:14px; line-height:1.65;">
