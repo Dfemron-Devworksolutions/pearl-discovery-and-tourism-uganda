@@ -366,7 +366,7 @@ $allPayments = $pdo->query("
         </p>
 
                 <link rel="stylesheet" href="https://unpkg.com" />
-        <div id="adminLiveMap" style="height:360px; width:100%; border-radius:10px; border:2px solid var(--accent-neon); margin-bottom:14px; background:#0b1310; z-index:1;"></div>
+        <div id="adminLiveMap" style="height:1050px; width:100%; border-radius:10px; border:2px solid var(--accent-neon); margin-bottom:14px; background:#0b1310; z-index:1;"></div>
 
         <form method="POST" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-top:0;">
             <input type="text" name="place_name" placeholder="Place Name (e.g., Paraa Lodge)" required style="margin:0;">
@@ -447,7 +447,7 @@ $allPayments = $pdo->query("
             });
         } else {
             // Self-Contained Offline Uganda GPS Coordinate Plotter Fallback
-            adminMapBox.innerHTML = '<canvas id="adminOfflineCanvas" width="900" height="350" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
+            adminMapBox.innerHTML = '<canvas id="adminOfflineCanvas" width="1150" height="1050" style="width:100%; height:100%; cursor:crosshair; display:block;"></canvas>';
             var canvas = document.getElementById('adminOfflineCanvas');
             var selectedPt = null;
 
@@ -466,19 +466,59 @@ $allPayments = $pdo->query("
                 ctx.fillText('ADMIN GPS PIN MAP — Click Anywhere to Capture Coordinates for Hotels, Tour, Camping & Landing Sites', 16, 24);
 
                 function toXY(lat, lng) {
+                    var padX = 48, padTop = 52, padBottom = 42;
+                    var usableW = canvas.width - (padX * 2);
+                    var usableH = canvas.height - (padTop + padBottom);
                     return {
-                        x: ((lng - 29.5) / 5.5) * canvas.width,
-                        y: ((4.2 - lat) / 5.7) * canvas.height
+                        x: padX + ((lng - 29.45) / 5.30) * usableW,
+                        y: padTop + ((3.95 - lat) / 5.40) * usableH
                     };
                 }
 
-                existingAdminPins.forEach(function(wp) {
+                var placedAdminLabels = [];
+                var sortedAdminPins = existingAdminPins.slice().sort(function(a, b) {
+                    return parseFloat(b.latitude) - parseFloat(a.latitude);
+                });
+
+                sortedAdminPins.forEach(function(wp) {
                     var pt = toXY(parseFloat(wp.latitude), parseFloat(wp.longitude));
                     ctx.fillStyle = '#38bdf8';
                     ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#9eb3aa';
+
                     ctx.font = '11px Arial';
-                    ctx.fillText(wp.place_name + ' [' + wp.category + ']', pt.x + 8, pt.y + 4);
+                    var labelText = wp.place_name + ' [' + wp.category + ']';
+                    var textW = ctx.measureText(labelText).width;
+                    var lx = pt.x + 9;
+                    var ly = pt.y + 4;
+
+                    if (lx + textW > canvas.width - 12) {
+                        lx = Math.max(12, pt.x - textW - 9);
+                    }
+
+                    var attempts = 0;
+                    while (attempts < 32) {
+                        var collision = placedAdminLabels.some(function(box) {
+                            return !(lx + textW + 6 < box.x || lx > box.x + box.w + 6 || ly - 13 > box.y || ly < box.y - 13);
+                        });
+                        if (!collision) break;
+                        ly += (attempts % 2 === 0 ? 15 : -15) * Math.ceil((attempts + 1) / 2);
+                        ly = Math.max(42, Math.min(canvas.height - 10, ly));
+                        attempts++;
+                    }
+
+                    placedAdminLabels.push({ x: lx, y: ly, w: textW });
+
+                    if (Math.abs(ly - (pt.y + 4)) > 6) {
+                        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(pt.x, pt.y);
+                        ctx.lineTo(lx - 2, ly - 3);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.fillText(labelText, lx, ly);
                 });
 
                 if (selectedPt) {
@@ -495,8 +535,13 @@ $allPayments = $pdo->query("
                 var rect = canvas.getBoundingClientRect();
                 var xRatio = (e.clientX - rect.left) / rect.width;
                 var yRatio = (e.clientY - rect.top) / rect.height;
-                var lat = parseFloat((4.2 - yRatio * 5.7).toFixed(6));
-                var lng = parseFloat((29.5 + xRatio * 5.5).toFixed(6));
+                var padX = 48, padTop = 52, padBottom = 42;
+                var px = xRatio * canvas.width;
+                var py = yRatio * canvas.height;
+                var normX = Math.max(0, Math.min(1, (px - padX) / (canvas.width - padX * 2)));
+                var normY = Math.max(0, Math.min(1, (py - padTop) / (canvas.height - padTop - padBottom)));
+                var lat = parseFloat((3.95 - normY * 5.40).toFixed(6));
+                var lng = parseFloat((29.45 + normX * 5.30).toFixed(6));
                 latInput.value = lat;
                 lngInput.value = lng;
                 selectedPt = { lat: lat, lng: lng };
