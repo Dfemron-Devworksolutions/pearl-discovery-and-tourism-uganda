@@ -379,22 +379,45 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
     const tCanvas = document.getElementById('trafficChart');
     if (tCanvas && tCanvas.getContext) {
+        tCanvas.width = 440;
+        tCanvas.height = 200;
+        tCanvas.style.width = '100%';
         const ctx = tCanvas.getContext('2d');
         const visits = [<?= (int)$trafficStats['visits_hour'] ?>, <?= (int)$trafficStats['visits_day'] ?>, <?= (int)$trafficStats['visits_week'] ?>, <?= (int)$trafficStats['visits_month'] ?>, <?= (int)$trafficStats['visits_year'] ?>];
         const logins = [<?= (int)$trafficStats['logins_hour'] ?>, <?= (int)$trafficStats['logins_day'] ?>, <?= (int)$trafficStats['logins_week'] ?>, <?= (int)$trafficStats['logins_month'] ?>, <?= (int)$trafficStats['logins_year'] ?>];
-        const periods = ['1 Hr', 'Today', 'Week', 'Month', 'Year'];
+        const periods = ['Last 1 Hr', 'Today', 'Week', 'Month', 'Year'];
         const maxVal = Math.max(1, ...visits, ...logins);
+
+        // Legend at top
+        ctx.fillStyle = '#00f59b'; ctx.fillRect(18, 8, 12, 12);
+        ctx.fillStyle = '#f0fdf4'; ctx.font = '12px Arial'; ctx.fillText('Page Visits', 35, 18);
+        ctx.fillStyle = '#ffb703'; ctx.fillRect(125, 8, 12, 12);
+        ctx.fillStyle = '#f0fdf4'; ctx.fillText('User Logins', 142, 18);
+
+        // Horizontal baseline
+        ctx.strokeStyle = '#1e332b';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(16, 165); ctx.lineTo(424, 165); ctx.stroke();
+
         periods.forEach((p, i) => {
-            const x = 24 + i * 68;
-            const vh = (visits[i] / maxVal) * 115;
-            const lh = (logins[i] / maxVal) * 115;
+            const x = 22 + i * 80;
+            const vh = visits[i] > 0 ? Math.max(6, (visits[i] / maxVal) * 115) : 3;
+            const lh = logins[i] > 0 ? Math.max(6, (logins[i] / maxVal) * 115) : 3;
+
             ctx.fillStyle = '#00f59b';
-            ctx.fillRect(x, 145 - vh, 18, vh);
+            ctx.fillRect(x, 165 - vh, 22, vh);
+            ctx.fillStyle = '#f0fdf4';
+            ctx.font = 'bold 11px Arial';
+            ctx.fillText(String(visits[i]), x + 4, 160 - vh);
+
             ctx.fillStyle = '#ffb703';
-            ctx.fillRect(x + 21, 145 - lh, 18, lh);
+            ctx.fillRect(x + 26, 165 - lh, 22, lh);
+            ctx.fillStyle = '#ffb703';
+            ctx.fillText(String(logins[i]), x + 30, 160 - lh);
+
             ctx.fillStyle = '#9eb3aa';
             ctx.font = '11px Arial';
-            ctx.fillText(p, x + 4, 165);
+            ctx.fillText(p, x + 2, 184);
         });
     }
 })();
