@@ -75,6 +75,92 @@ window.addEventListener('online', updateNetworkBanner);
 window.addEventListener('offline', updateNetworkBanner);
 updateNetworkBanner();
 </script>
+<style>
+@keyframes ptAlertPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0.55); }
+    70%  { box-shadow: 0 0 0 10px rgba(0, 245, 155, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 245, 155, 0); }
+}
+.pt-alert-highlight {
+    animation: ptAlertPulse 1.4s ease-out 2;
+}
+</style>
+<script>
+(function () {
+    const STORAGE_KEY = 'pt_action_scroll_state';
+
+    function saveCurrentActionPosition() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+                path: window.location.pathname,
+                scrollX: window.scrollX || window.pageXOffset || 0,
+                scrollY: window.scrollY || window.pageYOffset || 0,
+                ts: Date.now()
+            }));
+        } catch (e) {}
+    }
+
+    // Capture exact cursor/scroll position on every form submit or action button/link click
+    document.addEventListener('submit', function () {
+        saveCurrentActionPosition();
+    }, true);
+
+    document.addEventListener('click', function (e) {
+        const actionEl = e.target.closest('button, input[type="submit"], a[href]');
+        if (!actionEl) return;
+        if (actionEl.tagName === 'A') {
+            const href = actionEl.getAttribute('href') || '';
+            if (href === '' || href.startsWith('#') || href.startsWith('javascript:')) return;
+        }
+        saveCurrentActionPosition();
+    }, true);
+
+    // Restore exact position after reload, or scroll smoothly to any off-screen notification banner
+    window.addEventListener('DOMContentLoaded', function () {
+        let saved = null;
+        try {
+            const raw = sessionStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                saved = JSON.parse(raw);
+                sessionStorage.removeItem(STORAGE_KEY);
+            }
+        } catch (e) {}
+
+        const isSamePage = saved && saved.path === window.location.pathname && (Date.now() - saved.ts) < 20000;
+
+        if (isSamePage) {
+            if ('scrollRestoration' in history) {
+                history.scrollRestoration = 'manual';
+            }
+            window.scrollTo(saved.scrollX, saved.scrollY);
+        }
+
+        // Check for any visible notification/alert banner on the page
+        const alerts = Array.from(document.querySelectorAll('.alert, [role="alert"]')).filter(function (el) {
+            return el.offsetParent !== null && el.textContent.trim() !== '';
+        });
+
+        if (alerts.length > 0) {
+            const targetAlert = alerts[0];
+            targetAlert.classList.add('pt-alert-highlight');
+
+            const rect = targetAlert.getBoundingClientRect();
+            const isInViewport = rect.top >= 0 && rect.bottom <= (window.innerHeight || document.documentElement.clientHeight);
+
+            if (!isInViewport) {
+                setTimeout(function () {
+                    targetAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 120);
+            }
+        } else if (isSamePage) {
+            // Re-apply after images/tables finish layout so long pages stay pinned at your exact action row
+            setTimeout(function () {
+                window.scrollTo(saved.scrollX, saved.scrollY);
+            }, 120);
+        }
+    });
+})();
+</script>
 </body>
 </html>
 
