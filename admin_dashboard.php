@@ -275,13 +275,13 @@ $allPayments = $pdo->query("
         </form>
     </div>
     <table>
-        <tr><th>Date</th><th>Public Holiday Name</th><th>Day of Week</th><th>Action</th></tr>
+        <tr><th>Date</th><th>Public Holiday Name</th><th>Day of Week</th><th style="text-align:right; padding-right:16px;">Action</th></tr>
         <?php foreach ($holidays as $h): ?>
         <tr>
             <td><strong><?= htmlspecialchars($h['holiday_date']) ?></strong></td>
             <td><?= htmlspecialchars($h['holiday_name']) ?></td>
             <td><?= date('l', strtotime($h['holiday_date'])) ?></td>
-            <td style="white-space:nowrap;">
+            <td style="white-space:nowrap; text-align:right; padding-right:16px;">
                 <button type="button" class="btn btn-edit" style="margin-right:6px;" onclick='openEditHolidayModal(<?= (int)$h["holiday_id"] ?>, <?= json_encode($h["holiday_date"]) ?>, <?= json_encode($h["holiday_name"]) ?>)'>Edit</button>
                 <a href="?delete_holiday=<?= (int)$h['holiday_id'] ?>" class="btn btn-danger" onclick="return confirm('Remove this public holiday?');">Remove</a>
             </td>

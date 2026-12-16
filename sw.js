@@ -1,3 +1,9 @@
+self.addEventListener('fetch', function(event) {
+    if (event.request.url.includes('version_check.php') || event.request.mode === 'navigate') {
+        event.respondWith(fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request)));
+        return;
+    }
+});
 const CACHE_NAME = "pearl-trails-ug-offline-v1";
 const OFFLINE_ASSETS = [
   "./",
