@@ -267,7 +267,7 @@ body.pt-modal-scroll-locked {
             return;
         }
 
-        const mainTarget = document.querySelector('#adminAlertsListContainer, .ticket-box, .container h2, .container table, .container');
+        const mainTarget = document.querySelector('#adminAlertsListContainer, .ticket-box, .container h1, .container h2, .container .card, .container table, .container');
         if (mainTarget) {
             setTimeout(function () { scrollElementIntoViewOnce(mainTarget); }, 80);
         }
