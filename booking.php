@@ -303,12 +303,12 @@ if ($subMenu === 'destination') {
     $stmt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE category = ? ORDER BY star_rating DESC, item_id ASC");
     $stmt->execute([$subMenu]);
 }
-$items = $stmt->fetchAll();
+$items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $visaItems   = array_values(array_filter($items, fn($r) => $r['category'] === 'visa'));
 $permitItems = array_values(array_filter($items, fn($r) => $r['category'] === 'permit'));
 
 // Fetch all Tour Vehicles so user can attach a vehicle to any booking
-$allVehicles = $pdo->query("SELECT * FROM booking_catalog_items WHERE category = 'vehicle' ORDER BY price_day_usd ASC")->fetchAll();
+$allVehicles = $pdo->query("SELECT * FROM booking_catalog_items WHERE category = 'vehicle' ORDER BY price_day_usd ASC")->fetchAll(PDO::FETCH_ASSOC);
 $ugDistricts = getUgandaDistrictsAndCities();
 ?>
 <!DOCTYPE html>
@@ -538,7 +538,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
             <p style="color:var(--text-muted);">No sites or entries found for this filter yet.</p>
         <?php else: ?>
             <?php $shownPermitBanner = false; ?>
-            <?php foreach ((is_array($items) ? $items : []) as $it): if (!is_array($it)) continue; ?>
+            <?php foreach ((is_array($items) ? $items : []) as $it): $it = (array)$it; if (empty($it['name'])) continue; ?>
                 <?php if ($subMenu === 'visa' && $it['category'] === 'permit' && !$shownPermitBanner): $shownPermitBanner = true; ?>
                     </div>
                     <div style="background:#13201b; border-left:4px solid #ffb703; padding:10px 16px; border-radius:8px; margin:26px 0 8px;">
