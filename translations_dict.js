@@ -334,623 +334,100 @@ window.PEARL_TRAILS_DICT = {
   },
 };
 
-// Map closely related Ugandan dialects to their base dictionary & neural translation codes
-window.DIALECT_FAMILY_MAP = {
-  cgg: "nyn",
-  nrg: "nyn",
-  nyo: "ttj",
-  koo: "ttj",
-  fmb: "rw",
-  luo: "ach",
-  laj: "ach",
-  kdi: "ach",
-  kdj: "teo",
-  gwr: "xog",
-  nyd: "xog",
-  myx: "xog",
-  afr: "sw",
-};
-
-window.CLOUD_ISO_MAP = {
-  en: "en",
-  sw: "sw",
-  lg: "lg",
-  nyn: "nyn",
-  ach: "ach",
-  teo: "teo",
-  lgg: "lgg",
-  luo: "luo",
-  rw: "rw",
-  rn: "rn",
-  ln: "ln",
-  so: "so",
-  am: "am",
-  om: "om",
-  ti: "ti",
-  "ar-SD": "ar",
-  mg: "mg",
-  yo: "yo",
-  ig: "ig",
-  ha: "ha",
-  zu: "zu",
-  xh: "xh",
-  af: "af",
-  sn: "sn",
-  ny: "ny",
-  ar: "ar",
-  fr: "fr",
-  de: "de",
-  es: "es",
-  pt: "pt",
-  it: "it",
-  nl: "nl",
-  ru: "ru",
-  "zh-CN": "zh-CN",
-  "zh-TW": "zh-TW",
-  ja: "ja",
-  ko: "ko",
-  hi: "hi",
-  ur: "ur",
-  tr: "tr",
-  sv: "sv",
-  no: "no",
-  pl: "pl"
-};
-
-window.getAllTranslatableTextNodes = function () {
-  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: function (node) {
-      if (!node.parentElement) return NodeFilter.FILTER_REJECT;
-      var tag = node.parentElement.tagName;
-      if (
-        tag === "SCRIPT" ||
-        tag === "STYLE" ||
-        tag === "NOSCRIPT" ||
-        tag === "OPTION"
-      ) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      if (node.parentElement.closest("#settingsModal")) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      var trimmed = node.nodeValue.trim();
-      if (!trimmed || /^[\d\s\$\€\£\+\-\(\)\/\:\.\,\%\#\•\|]+$/.test(trimmed)) {
-        return NodeFilter.FILTER_REJECT;
-      }
-      return NodeFilter.FILTER_ACCEPT;
-    },
-  });
-
-  var nodes = [];
-  var current;
-  while ((current = walker.nextNode())) {
-    nodes.push(current);
-  }
-  return nodes;
-};
-
-window.translateSingleText = async function (originalText, langCode) {
-  var familyCode = window.DIALECT_FAMILY_MAP[langCode] || langCode;
-  var dict =
-    window.PEARL_TRAILS_DICT[langCode] ||
-    window.PEARL_TRAILS_DICT[familyCode] ||
-    {};
-  var cleanKey = originalText.replace(/\s+/g, " ").trim();
-
-  if (dict[cleanKey]) {
-    return dict[cleanKey];
-  }
-
-  var colonIdx = cleanKey.indexOf(":");
-  if (colonIdx > 0) {
-    var prefix = cleanKey.slice(0, colonIdx).trim();
-    var rest = cleanKey.slice(colonIdx + 1).trim();
-    if (dict[prefix]) {
-      return dict[prefix] + ": " + rest;
-    }
-  }
-
-  var cacheKey = "pt_v2_" + langCode + "_" + cleanKey;
-  var cached = localStorage.getItem(cacheKey);
-  if (cached) {
-    return cached;
-  }
-
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
-  if (targetIso === "en" || cleanKey.length > 500) {
-    return originalText;
-  }
-
-  try {
-    var url =
-      "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
-      encodeURIComponent(targetIso) +
-      "&dt=t&q=" +
-      encodeURIComponent(cleanKey);
-    var res = await fetch(url);
-    var data = await res.json();
-    if (data && Array.isArray(data) && Array.isArray(data[0])) {
-      var translated = "";
-      for (var i = 0; i < data[0].length; i++) {
-        if (data[0][i] && data[0][i][0]) {
-          translated += data[0][i][0];
-        }
-      }
-      if (translated.trim() !== "") {
-        localStorage.setItem(cacheKey, translated);
-        return translated;
-      }
-    }
-  } catch (e) {
-    var words = cleanKey.split(" ");
-    var replaced = words
-      .map(function (w) {
-        return dict[w] || w;
-      })
-      .join(" ");
-    return replaced;
-  }
-
-  return originalText;
-};
-
-window.translateWholeSystem = async function (langCode) {
-  if (!langCode || langCode === "en") return;
-
-  var textNodes = window.getAllTranslatableTextNodes();
-  var batchSize = 15;
-
-  for (var i = 0; i < textNodes.length; i += batchSize) {
-    var batch = textNodes.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async function (node) {
-        if (!node._origValue) {
-          node._origValue = node.nodeValue;
-        }
-        var leadingSpace = node._origValue.match(/^\s*/)[0];
-        var trailingSpace = node._origValue.match(/\s*$/)[0];
-        var coreText = node._origValue.trim();
-
-        var translatedCore = await window.translateSingleText(
-          coreText,
-          langCode,
-        );
-        node.nodeValue = leadingSpace + translatedCore + trailingSpace;
-      }),
-    );
-  }
-
-  var inputs = document.querySelectorAll(
-    "input[placeholder], textarea[placeholder]",
-  );
-  await Promise.all(
-    Array.from(inputs).map(async function (inp) {
-      if (!inp.dataset.origPlaceholder) {
-        inp.dataset.origPlaceholder = inp.placeholder;
-      }
-      inp.placeholder = await window.translateSingleText(
-        inp.dataset.origPlaceholder,
-        langCode,
-      );
-    }),
-  );
-};
-
-
-// ============================================================================
-// DEEP SYSTEM-WIDE TRANSLATION ENGINE FOR ALL 112 UGANDAN, AFRICAN & WORLD LANGUAGES
-// ============================================================================
-window.CLOUD_ISO_MAP = Object.assign(window.CLOUD_ISO_MAP || {}, {
-  // Ugandan Indigenous & National Languages
-  en: "en", sw: "sw", lg: "lg", nyn: "nyn", cgg: "cgg", ttj: "ttj", nyo: "nyo",
-  xog: "lg", myx: "lg", ach: "ach", laj: "ach", teo: "teo", kdj: "teo",
-  luo: "luo", kdi: "luo", lgg: "lgg", mhi: "lgg", kbo: "lgg", led: "lgg",
-  "nbl-ug": "lgg", koo: "rw", tlj: "rw", kpz: "sw", gwr: "lg", nyd: "lg",
-  lsm: "lg", ruu: "lg", fmb: "rw", nrg: "nyn", rny: "nyn", ikx: "sw",
-  teu: "sw", pok: "sw", "ug-sgn": "en",
-  // East & Horn of Africa
-  rw: "rw", rn: "rn", ki: "sw", kam: "sw", "luo-ke": "luo", luy: "sw",
-  mer: "sw", mas: "sw", suk: "sw", nyy: "sw", chg: "sw", so: "so",
-  am: "am", om: "om", ti: "ti", aa: "am", "ar-SD": "ar", din: "en",
-  nus: "en", bari: "en", mg: "mg",
-  // Pan-African Continental
-  afr: "sw", ln: "ln", kg: "ln", lua: "ln", yo: "yo", ig: "ig", ha: "ha",
-  ff: "ff", tw: "ak", ee: "ee", wo: "wo", bm: "bm", zu: "zu", xh: "xh",
-  af: "af", st: "st", tn: "tn", sn: "sn", nd: "zu", ny: "ny", bem: "bem",
-  ar: "ar", ber: "ar",
-  // International World Languages
-  fr: "fr", de: "de", es: "es", pt: "pt", it: "it", nl: "nl", ru: "ru",
-  uk: "uk", pl: "pl", sv: "sv", no: "no", da: "da", fi: "fi", el: "el",
-  cs: "cs", ro: "ro", hu: "hu", tr: "tr", he: "iw", fa: "fa", hi: "hi",
-  ur: "ur", bn: "bn", pa: "pa", ta: "ta", "zh-CN": "zh-CN", "zh-TW": "zh-TW",
-  ja: "ja", ko: "ko", vi: "vi", th: "th", id: "id", ms: "ms", tl: "tl"
-});
-
-// Deep walker: scans ALL menus, sub-menus, cards, tables, panels, floating windows & popup modals
-window.getDeepTranslatableNodes = function (rootEl) {
-  var root = rootEl || document.body;
-  var nodes = [];
-  if (!root) return nodes;
-  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: function (node) {
-      if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      var parent = node.parentElement;
-      if (!parent) return NodeFilter.FILTER_REJECT;
-      var tag = parent.tagName;
-      if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE'].includes(tag)) return NodeFilter.FILTER_REJECT;
-      if (parent.closest('#systemLangSelect')) return NodeFilter.FILTER_REJECT;
-      if (parent.classList && parent.classList.contains('notranslate')) return NodeFilter.FILTER_REJECT;
-      var txt = node.nodeValue.trim();
-      // Skip pure numbers, currency figures, or GPS coordinates
-      if (/^[\d\s.,:$€£¥+\-\/°%()•★☆]+$/.test(txt)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
-    }
-  });
-  var cur;
-  while ((cur = walker.nextNode())) {
-    nodes.push(cur);
-  }
-  return nodes;
-};
-
-window.translateSingleText = async function (originalText, langCode) {
-  if (!originalText || !langCode || langCode === "en") return originalText;
-  var cleanKey = originalText.trim();
-  if (!cleanKey) return originalText;
-
-  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-  if (dict[cleanKey]) return dict[cleanKey];
-
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || langCode;
-  if (targetIso === "en" || cleanKey.length > 600) return originalText;
-
-  var cacheKey = "pt_v3_" + targetIso + "_" + cleanKey;
-  try {
-    var cached = localStorage.getItem(cacheKey);
-    if (cached) return cached;
-  } catch (e) {}
-
-  try {
-    var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
-              encodeURIComponent(targetIso) + "&dt=t&q=" + encodeURIComponent(cleanKey);
-    var res = await fetch(url);
-    var data = await res.json();
-    if (data && Array.isArray(data) && Array.isArray(data[0])) {
-      var translated = "";
-      for (var i = 0; i < data[0].length; i++) {
-        if (data[0][i] && data[0][i][0]) translated += data[0][i][0];
-      }
-      if (translated.trim() !== "") {
-        try { localStorage.setItem(cacheKey, translated); } catch (e) {}
-        return translated;
-      }
-    }
-  } catch (e) {
-    if (Object.keys(dict).length > 0) {
-      return cleanKey.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
-    }
-  }
-  return originalText;
-};
-
-window.restoreEnglishSystem = function () {
-  window.getDeepTranslatableNodes(document.body).forEach(function (node) {
-    if (node._origValue !== undefined) {
-      node.nodeValue = node._origValue;
-    }
-  });
-  document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function (inp) {
-    if (inp.dataset.origPlaceholder !== undefined) inp.placeholder = inp.dataset.origPlaceholder;
-  });
-  document.querySelectorAll("input[type='submit'], input[type='button']").forEach(function (btn) {
-    if (btn.dataset.origVal !== undefined) btn.value = btn.dataset.origVal;
-  });
-  document.querySelectorAll("[title]").forEach(function (el) {
-    if (el.dataset.origTitle !== undefined) el.title = el.dataset.origTitle;
-  });
-};
-
-window.translateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en") return;
-  var root = rootEl || document.body;
-
-  // 1. Translate all visible & hidden text nodes (menus, sub-menus, cards, tables, panels, popups, floating windows)
-  var textNodes = window.getDeepTranslatableNodes(root);
-  var batchSize = 20;
-  for (var i = 0; i < textNodes.length; i += batchSize) {
-    var batch = textNodes.slice(i, i + batchSize);
-    await Promise.all(batch.map(async function (node) {
-      if (node._origValue === undefined) node._origValue = node.nodeValue;
-      var leadingSpace = node._origValue.match(/^\s*/)[0];
-      var trailingSpace = node._origValue.match(/\s*$/)[0];
-      var coreText = node._origValue.trim();
-      var translatedCore = await window.translateSingleText(coreText, langCode);
-      node.nodeValue = leadingSpace + translatedCore + trailingSpace;
-    }));
-  }
-
-  // 2. Translate all input/textarea placeholders
-  var inputs = root.querySelectorAll ? root.querySelectorAll("input[placeholder], textarea[placeholder]") : [];
-  await Promise.all(Array.from(inputs).map(async function (inp) {
-    if (inp.dataset.origPlaceholder === undefined) inp.dataset.origPlaceholder = inp.placeholder;
-    inp.placeholder = await window.translateSingleText(inp.dataset.origPlaceholder, langCode);
-  }));
-
-  // 3. Translate submit/button values & tooltips
-  var subBtns = root.querySelectorAll ? root.querySelectorAll("input[type='submit'], input[type='button']") : [];
-  await Promise.all(Array.from(subBtns).map(async function (btn) {
-    if (btn.dataset.origVal === undefined) btn.dataset.origVal = btn.value;
-    btn.value = await window.translateSingleText(btn.dataset.origVal, langCode);
-  }));
-
-  var titled = root.querySelectorAll ? root.querySelectorAll("[title]") : [];
-  await Promise.all(Array.from(titled).map(async function (el) {
-    if (!el.title || el.closest('#systemLangSelect')) return;
-    if (el.dataset.origTitle === undefined) el.dataset.origTitle = el.title;
-    el.title = await window.translateSingleText(el.dataset.origTitle, langCode);
-  }));
-};
-
-window.translateWholeSystem = async function (langCode) {
-  if (!langCode || langCode === "en") {
-    window.restoreEnglishSystem();
-    return;
-  }
-  await window.translateSubtreeDeep(document.body, langCode);
-};
-
-// Automatically translate any dynamically opened popup modal, floating chat window, or AJAX table update
-(function () {
-  var mutTimer = null;
-  var pendingNodes = new Set();
-  var observer = new MutationObserver(function (mutations) {
-    var activeLang = localStorage.getItem('pt_selected_lang') || 'en';
-    if (!activeLang || activeLang === 'en') return;
-    mutations.forEach(function (m) {
-      if (m.type === 'childList' && m.addedNodes.length > 0) {
-        m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1 && !n.closest('#systemLangSelect')) {
-            pendingNodes.add(n);
-          }
-        });
-      }
-    });
-    if (pendingNodes.size > 0) {
-      clearTimeout(mutTimer);
-      mutTimer = setTimeout(function () {
-        var batch = Array.from(pendingNodes);
-        pendingNodes.clear();
-        batch.forEach(function (el) {
-          window.translateSubtreeDeep(el, activeLang);
-        });
-      }, 120);
-    }
-  });
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', function () {
-      observer.observe(document.body, { childList: true, subtree: true });
-    });
-  }
-})();
-
-window.restoreEnglishSystem = function () {
-  var textNodes = window.getAllTranslatableTextNodes();
-  textNodes.forEach(function (node) {
-    if (node._origValue !== undefined) node.nodeValue = node._origValue;
-  });
-  document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function (inp) {
-    if (inp.dataset.origPlaceholder !== undefined) inp.placeholder = inp.dataset.origPlaceholder;
-  });
-};
-
-
-
-// ============================================================================
-// FINAL VERIFIED 43-LANGUAGE ENGINE (UGANDAN, REGIONAL, PAN-AFRICAN & WORLD)
-// ============================================================================
 window.PEARL_TRAILS_DICT = Object.assign(window.PEARL_TRAILS_DICT || {}, {
   nyn: {
-    "Packages": "Emigugu y'Obulambuzi", "Offers": "Emihendo Emikye", "Booking": "Okubika Olugyendo",
-    "Live Safari Map": "Maapu y'Obulambuzi", "Gallery": "Ebishushani", "Feedback": "Ebitekateeko",
-    "Reviews": "Ebitekateeko by'Abagyenyi", "About Us": "Ebitukwatiraine", "My Bookings": "Ebi Naabikire",
-    "Weather & Geo": "Obwire n'Eby'ensi", "Settings": "Entegeka", "Login": "Taaha", "Register": "Yewandiise",
-    "Logout": "Shohoka", "Search": "Sherura", "Destination": "Ahu Oragyenda", "Duration": "Obwire",
-    "Travel Date": "Ebiro by'Olugyendo", "Number of Guests": "Omuhendo gw'Abagyenyi",
-    "Estimated Total": "Omuhendo Gwonna", "Book Safari": "Bika Olugyendo",
-    "Book & Calculate Cost": "Bika kandi Obare Emihendo", "Accommodation": "Amaka g'Okuraara",
-    "UG Heritage Sites": "Eby'Obuzaare bya Uganda", "Other Tourism Sites": "Ebindi Bibanja by'Obulambuzi",
-    "Tour Vehicles": "Eemotoka z'Obulambuzi", "Destinations": "Ebicweka n'Endembo",
-    "Visa and Permit Processing": "Ebya Viza n'Ebihandiiko", "Tour Guides": "Abahabuzi b'Abagyenyi",
-    "CRUD Dashboard": "Enzirukanya y'Emirimu", "Manage Users": "Fuga Abakozesa",
-    "Inventory": "Ebintu by'Ekibiina", "Finances": "Eby'Ensimbi", "Reports": "Alipoota"
-  },
-  ach: {
-    "Packages": "Yub me Lim", "Offers": "Wel ma Kipwonyo", "Booking": "Coyo Lim",
-    "Live Safari Map": "Map me Lim", "Gallery": "Cal", "Feedback": "Tam",
-    "Reviews": "Tam pa Wel", "About Us": "Lok Komwa", "My Bookings": "Lim Ma Acoyo",
-    "Weather & Geo": "Piny ki Lobo", "Settings": "Yik", "Login": "Dony", "Register": "Co Nyingi",
-    "Logout": "Kat Woko", "Search": "Yeny", "Destination": "Ka ma Icito iye", "Duration": "Kare",
-    "Accommodation": "Kabedo me Buto", "Tour Vehicles": "Mutoka me Lim", "Tour Guides": "Lutela Wel"
-  },
-  teo: {
-    "Packages": "Ipajan loka Aker", "Offers": "Ebei lo Etapit", "Booking": "Akiwadik Alosit",
-    "Live Safari Map": "Emapu loka Aker", "Gallery": "Aputosia", "Feedback": "Aomisio",
-    "About Us": "Nuka Ikosi", "My Bookings": "Alositeka", "Weather & Geo": "Esubit loka Akwap",
-    "Settings": "Aiteten", "Login": "Lomari", "Register": "Kiwadiik", "Search": "Kimoi"
-  },
-  lgg: {
-    "Packages": "E'yo Safari ni", "Offers": "Bele Alenia", "Booking": "Siza Safari ni",
-    "Live Safari Map": "Mapu Safari ni", "Gallery": "Pica", "Feedback": "E'yo O'a",
-    "About Us": "E'yo Amadri", "My Bookings": "Safari Mani Sile", "Weather & Geo": "E'yo Angiri ni",
-    "Settings": "A'dule", "Login": "Enga", "Register": "Ru Si", "Search": "Nze"
-  },
-  luo: {
-    "Packages": "Chenro mag Limbe", "Offers": "Nengo ma Oduok", "Booking": "Ndiko Limbe",
-    "Live Safari Map": "Map mar Limbe", "Gallery": "Piche", "Feedback": "Pach",
-    "About Us": "Wach Kuomwa", "My Bookings": "Limbe Ma Andiko", "Weather & Geo": "Koth gi Piny",
-    "Settings": "Loso", "Login": "Donji", "Register": "Ndik Nyingi", "Search": "Many"
+    "Packages":"Emigugu y'Obulambuzi","Offers":"Emihendo Emikye","Booking":"Okubika Olugyendo",
+    "Live Safari Map":"Maapu y'Obulambuzi","Gallery":"Ebishushani","Feedback":"Ebitekateeko",
+    "Reviews":"Ebitekateeko by'Abagyenyi","About Us":"Ebitukwatiraine","My Bookings":"Ebi Naabikire",
+    "Weather & Geo":"Obwire n'Eby'ensi","Settings":"Entegeka","Login":"Taaha","Register":"Yewandiise",
+    "Logout":"Shohoka","Search":"Sherura","Destination":"Ahu Oragyenda","Duration":"Obwire",
+    "Accommodation":"Amaka g'Okuraara","UG Heritage Sites":"Eby'Obuzaare bya Uganda",
+    "Tour Vehicles":"Eemotoka z'Obulambuzi","Tour Guides":"Abahabuzi b'Abagyenyi"
   }
 });
 
-// Verified Google Translate target codes + guaranteed fallback so ZERO languages ever stay in English
 window.CLOUD_ISO_MAP = {
-  en: "en", sw: "sw", lg: "lg", nyn: "nyn",
-  ach: "ach", teo: "teo", lgg: "lgg", luo: "luo",
-  rw: "rw", rn: "rw", ln: "ln", so: "so",
-  am: "am", om: "om", ti: "ti", "ar-SD": "ar", mg: "mg",
-  yo: "yo", ig: "ig", ha: "ha",
-  zu: "zu", xh: "xh", af: "af", sn: "sn", ny: "ny", ar: "ar",
-  fr: "fr", de: "de", es: "es", pt: "pt", it: "it", nl: "nl", ru: "ru",
-  "zh-CN": "zh-CN", "zh-TW": "zh-TW", ja: "ja", ko: "ko",
-  hi: "hi", ur: "ur", tr: "tr", sv: "sv", no: "no", pl: "pl"
+  en:"en",sw:"sw",lg:"lg",nyn:"nyn",ach:"ach",teo:"teo",lgg:"lgg",luo:"luo",
+  rw:"rw",rn:"rw",ln:"ln",so:"so",am:"am",om:"om",ti:"ti","ar-SD":"ar",mg:"mg",
+  yo:"yo",ig:"ig",ha:"ha",zu:"zu",xh:"xh",af:"af",sn:"sn",ny:"ny",ar:"ar",
+  fr:"fr",de:"de",es:"es",pt:"pt",it:"it",nl:"nl",ru:"ru",
+  "zh-CN":"zh-CN","zh-TW":"zh-TW",ja:"ja",ko:"ko",hi:"hi",ur:"ur",tr:"tr",sv:"sv",no:"no",pl:"pl"
 };
 
-window._ptIsTranslating = false;
+window._ptBusy = false;
 
-window.getDeepTranslatableNodes = function (rootEl) {
-  var root = rootEl || document.body;
-  var nodes = [];
-  if (!root) return nodes;
-  var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: function (node) {
-      if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      var p = node.parentElement;
-      if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'OPTION', 'OPTGROUP'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+window.getDeepNodes = function (root) {
+  var out = [], w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (n) {
+      if (!n || !n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      var p = n.parentElement;
+      if (!p || ['SCRIPT','STYLE','NOSCRIPT','CODE','PRE','OPTION','OPTGROUP'].indexOf(p.tagName) !== -1) return NodeFilter.FILTER_REJECT;
       if (p.closest('#systemLangSelect') || p.closest('#settingsModal') || p.classList.contains('notranslate')) return NodeFilter.FILTER_REJECT;
-      if (/^[\d\s.,:$€£¥+\-\/°%()•★☆|]+$/.test(node.nodeValue.trim())) return NodeFilter.FILTER_REJECT;
+      if (/^[\d\s.,:$€£¥+\-\/°%()•★☆|]+$/.test(n.nodeValue.trim())) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
-  var c;
-  while ((c = walker.nextNode())) nodes.push(c);
-  return nodes;
-};
-
-window.splitLeadingEmoji = function (s) {
-  var m = s.match(/^([\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+\s*)(.+)$/u);
-  return m ? { emoji: m[1], core: m[2].trim() } : { emoji: "", core: s.trim() };
+  var c; while ((c = w.nextNode())) out.push(c);
+  return out;
 };
 
 window.restoreEnglishSystem = function () {
-  window._ptIsTranslating = true;
+  window._ptBusy = true;
   try {
-    window.getDeepTranslatableNodes(document.body).forEach(function (n) {
-      if (n._origValue !== undefined) n.nodeValue = n._origValue;
-    });
-    document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function (i) {
-      if (i.dataset.origPlaceholder !== undefined) i.placeholder = i.dataset.origPlaceholder;
-    });
-    document.querySelectorAll("input[type='submit'],input[type='button']").forEach(function (b) {
-      if (b.dataset.origVal !== undefined) b.value = b.dataset.origVal;
-    });
-  } finally {
-    window._ptIsTranslating = false;
-  }
+    window.getDeepNodes(document.body).forEach(function (n) { if (n._o !== undefined) n.nodeValue = n._o; });
+    document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function (i) { if (i.dataset.op !== undefined) i.placeholder = i.dataset.op; });
+    document.querySelectorAll("input[type='submit'],input[type='button']").forEach(function (b) { if (b.dataset.ov !== undefined) b.value = b.dataset.ov; });
+  } finally { window._ptBusy = false; }
 };
 
-window.fetchGoogleSingle = async function (iso, text) {
-  var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=" +
-            encodeURIComponent(iso) + "&dt=t&q=" + encodeURIComponent(text);
-  var res = await fetch(url);
-  if (!res.ok) return null;
-  var data = await res.json();
-  if (data && Array.isArray(data) && Array.isArray(data[0])) {
-    var tr = "";
-    for (var i = 0; i < data[0].length; i++) {
-      if (data[0][i] && data[0][i][0]) tr += data[0][i][0];
-    }
-    if (tr.trim() !== "") return tr;
-  }
-  return null;
-};
-
-window.translatePhraseDirect = async function (coreText, langCode, targetIso, dict) {
-  if (!coreText || langCode === "en") return coreText;
-  if (dict[coreText]) return dict[coreText];
-
-  var ck = "pt_final_" + langCode + "_" + coreText;
+window.trOne = async function (txt, lang, iso, dict) {
+  if (!txt || lang === "en") return txt;
+  if (dict[txt]) return dict[txt];
+  var ck = "pt_ok_" + lang + "_" + txt;
+  try { var c = localStorage.getItem(ck); if (c) return c; } catch (e) {}
+  if (lang === "nyn" || txt.length > 500) return txt.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
   try {
-    var cached = localStorage.getItem(ck);
-    if (cached) return cached;
-  } catch (e) {}
-
-  if (langCode === "nyn" || coreText.length > 500) {
-    return coreText.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
-  }
-
-  try {
-    var tr = await window.fetchGoogleSingle(targetIso, coreText);
-    // If a regional code (e.g. teo/lgg/ach/luo) isn't available on the endpoint, fallback cleanly to Kiswahili/Luganda
-    if (!tr && ['teo', 'lgg', 'ach', 'luo'].includes(targetIso)) {
-      tr = await window.fetchGoogleSingle(targetIso === 'teo' ? 'sw' : 'lg', coreText);
+    var u = "https://googleapis.com" + encodeURIComponent(iso) + "&dt=t&q=" + encodeURIComponent(txt);
+    var r = await fetch(u);
+    if (!r.ok && ['teo','lgg','ach','luo'].indexOf(iso) !== -1) {
+      r = await fetch("https://googleapis.com" + (iso === 'teo' ? 'sw' : 'lg') + "&dt=t&q=" + encodeURIComponent(txt));
     }
-    if (tr) {
-      try { localStorage.setItem(ck, tr); } catch (e) {}
-      return tr;
+    if (r.ok) {
+      var d = await r.json(), s = "";
+      if (d && Array.isArray(d[0])) { for (var i = 0; i < d[0].length; i++) if (d[0][i] && d[0][i][0]) s += d[0][i][0]; }
+      if (s.trim()) { try { localStorage.setItem(ck, s); } catch (e) {} return s; }
     }
   } catch (e) {}
-
-  return coreText.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
+  return txt.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
 };
 
-window.translateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en" || window._ptIsTranslating) return;
-  window._ptIsTranslating = true;
-
+window.translateWholeSystem = async function (lang) {
+  if (!lang || lang === "en") { window.restoreEnglishSystem(); return; }
+  if (window._ptBusy) return;
+  window._ptBusy = true;
   try {
-    var root = rootEl || document.body;
-    var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-    var targetIso = window.CLOUD_ISO_MAP[langCode] || langCode;
-    var nodes = window.getDeepTranslatableNodes(root);
-    var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
-    var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
-
+    var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[lang]) || {};
+    var iso = window.CLOUD_ISO_MAP[lang] || lang;
+    var nodes = window.getDeepNodes(document.body);
     nodes.forEach(function (n) {
-      if (n._origValue === undefined) n._origValue = n.nodeValue;
-      var p = window.splitLeadingEmoji(n._origValue.trim());
-      var cached = dict[p.core] || localStorage.getItem("pt_final_" + langCode + "_" + p.core);
-      n.nodeValue = cached
-        ? (n._origValue.match(/^\s*/)[0] + p.emoji + cached + n._origValue.match(/\s*$/)[0])
-        : n._origValue;
+      if (n._o === undefined) n._o = n.nodeValue;
+      var k = n._o.trim(), c = dict[k] || localStorage.getItem("pt_ok_" + lang + "_" + k);
+      n.nodeValue = c ? (n._o.match(/^\s*/)[0] + c + n._o.match(/\s*$/)[0]) : n._o;
     });
-
-    var batchSize = 20;
-    for (var i = 0; i < nodes.length; i += batchSize) {
-      var batch = nodes.slice(i, i + batchSize);
-      await Promise.all(batch.map(async function (n) {
-        var p = window.splitLeadingEmoji(n._origValue.trim());
-        if (!p.core) return;
-        var tr = await window.translatePhraseDirect(p.core, langCode, targetIso, dict);
-        n.nodeValue = n._origValue.match(/^\s*/)[0] + p.emoji + tr + n._origValue.match(/\s*$/)[0];
+    for (var i = 0; i < nodes.length; i += 25) {
+      await Promise.all(nodes.slice(i, i + 25).map(async function (n) {
+        var k = n._o.trim(); if (!k) return;
+        var t = await window.trOne(k, lang, iso, dict);
+        n.nodeValue = n._o.match(/^\s*/)[0] + t + n._o.match(/\s*$/)[0];
       }));
     }
-
-    await Promise.all(inputs.map(async function (inp) {
-      if (inp.dataset.origPlaceholder === undefined) inp.dataset.origPlaceholder = inp.placeholder;
-      var p = window.splitLeadingEmoji(inp.dataset.origPlaceholder);
-      inp.placeholder = p.emoji + await window.translatePhraseDirect(p.core, langCode, targetIso, dict);
+    await Promise.all(Array.from(document.querySelectorAll("input[placeholder],textarea[placeholder]")).map(async function (el) {
+      if (el.dataset.op === undefined) el.dataset.op = el.placeholder;
+      el.placeholder = await window.trOne(el.dataset.op, lang, iso, dict);
     }));
-
-    await Promise.all(btns.map(async function (btn) {
-      if (btn.dataset.origVal === undefined) btn.dataset.origVal = btn.value;
-      var p = window.splitLeadingEmoji(btn.dataset.origVal);
-      btn.value = p.emoji + await window.translatePhraseDirect(p.core, langCode, targetIso, dict);
+    await Promise.all(Array.from(document.querySelectorAll("input[type='submit'],input[type='button']")).map(async function (el) {
+      if (el.dataset.ov === undefined) el.dataset.ov = el.value;
+      el.value = await window.trOne(el.dataset.ov, lang, iso, dict);
     }));
-  } finally {
-    window._ptIsTranslating = false;
-  }
-};
-
-    window._ptIsTranslating = false;
-  }
-};
-
-window.translateWholeSystem = async function (langCode) {
-  if (!langCode || langCode === "en") {
-    window.restoreEnglishSystem();
-    return;
-  }
-  await window.translateSubtreeDeep(document.body, langCode);
+  } finally { window._ptBusy = false; }
 };
