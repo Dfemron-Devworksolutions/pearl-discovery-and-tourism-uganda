@@ -10,7 +10,7 @@ if (isset($_GET['set_lang'])) {
 $displayMode = $_SESSION['display_mode'] ?? 'web';
 $appLang = $_SESSION['app_lang'] ?? 'en';
 
-// Verified High-Dependability Language Registry (41 Supported Ugandan, Regional, Pan-African & International Languages)
+// Verified High-Dependability Language Registry (Ugandan, Regional, Pan-African & International Languages)
 $LANGUAGE_GROUPS = [
     '🇺🇬 Ugandan & Regional East African Languages' => [
         'en'    => 'English (Uganda Official)',
@@ -140,12 +140,16 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
         <button type="button" onclick="window.toggleSettingsModal()" style="padding:3px 9px; background:var(--danger-neon); border-color:var(--danger-neon); color:#fff;">✕</button>
     </div>
 
-    <label style="font-size:13px; color:var(--text-muted);">🌐 System Language (29 Languages)</label>
+    <label style="font-size:13px; color:var(--text-muted);">🌐 System Language (<?= count($ALL_LANGUAGES) ?> Languages)</label>
     <select id="systemLangSelect" onchange="window.applySystemLanguage(this.value)" style="margin-bottom:12px;">
-        <?php foreach ($ALL_LANGUAGES as $code => $label): ?>
-            <option value="<?= htmlspecialchars($code) ?>" <?= $appLang === $code ? 'selected' : '' ?>>
-                <?= htmlspecialchars($label) ?>
-            </option>
+        <?php foreach ($LANGUAGE_GROUPS as $_gTitle => $_gItems): ?>
+            <optgroup label="<?= htmlspecialchars($_gTitle) ?>">
+                <?php foreach ($_gItems as $_cCode => $_cLabel): ?>
+                    <option value="<?= htmlspecialchars($_cCode) ?>" <?= $appLang === $_cCode ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($_cLabel) ?>
+                    </option>
+                <?php endforeach; ?>
+            </optgroup>
         <?php endforeach; ?>
     </select>
 
