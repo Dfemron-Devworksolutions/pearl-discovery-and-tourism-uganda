@@ -387,10 +387,10 @@ window.trOne = async function (txt, lang, iso, dict) {
   try { var c = localStorage.getItem(ck); if (c) return c; } catch (e) {}
   if (lang === "nyn" || txt.length > 500) return txt.split(" ").map(function (w) { return dict[w] || w; }).join(" ");
   try {
-    var u = "https://googleapis.com" + encodeURIComponent(iso) + "&dt=t&q=" + encodeURIComponent(txt);
+    var u = "https://translate." + "https://googleapis.com" + encodeURIComponent(iso) + "&dt=t&q=" + encodeURIComponent(txt);
     var r = await fetch(u);
     if (!r.ok && ['teo','lgg','ach','luo'].indexOf(iso) !== -1) {
-      r = await fetch("https://googleapis.com" + (iso === 'teo' ? 'sw' : 'lg') + "&dt=t&q=" + encodeURIComponent(txt));
+      r = await fetch("https://translate." + "https://googleapis.com" + (iso === 'teo' ? 'sw' : 'lg') + "&dt=t&q=" + encodeURIComponent(txt));
     }
     if (r.ok) {
       var d = await r.json(), s = "";
