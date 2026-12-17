@@ -260,7 +260,7 @@ function googleTranslateElementInit() {
     }, 'google_translate_element');
 }
 </script>
-<script src="https://google.com"></script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 <script src="translations_dict.js"></script>
 <script>
 window.toggleSettingsModal = function() {
@@ -367,13 +367,13 @@ window.triggerGoogleWidgetLang = function(isoCode) {
         var combo = document.querySelector('.goog-te-combo');
         if (combo) {
             clearInterval(timer);
-            combo.value = (isoCode === 'en') ? 'en' : isoCode;
+            combo.value = (isoCode === 'en') ? '' : isoCode;
             combo.dispatchEvent(new Event('change'));
-        } else if (++tries > 25) {
+        } else if (++tries > 30) {
             clearInterval(timer);
-            if (isoCode !== 'en') window.location.reload();
+            window.location.reload();
         }
-    }, 120);
+    }, 100);
 };
 
 window.applySystemLanguage = function(langCode) {
@@ -386,19 +386,9 @@ window.applySystemLanguage = function(langCode) {
     var dd = document.getElementById('systemLangSelect');
     if (dd && dd.value !== langCode) dd.value = langCode;
 
-    if (langCode === 'en') {
-        if (typeof window.restoreEnglishSystem === 'function') window.restoreEnglishSystem();
-        window.triggerGoogleWidgetLang('en');
-        return;
-    }
-
     var isoMap = window.CLOUD_ISO_MAP || {};
-    var targetIso = isoMap[langCode] || langCode;
+    var targetIso = (langCode === 'en') ? 'en' : (isoMap[langCode] || langCode);
     window.triggerGoogleWidgetLang(targetIso);
-
-    if (typeof window.translateWholeSystem === 'function') {
-        window.translateWholeSystem(langCode);
-    }
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -418,9 +408,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (langDropdown && savedLang) {
         langDropdown.value = savedLang;
     }
-    if (savedLang && savedLang !== 'en' && typeof window.translateWholeSystem === 'function') {
-        window.translateWholeSystem(savedLang);
-    }
+    if (savedLang && savedLang !== 'en') { var m = window.CLOUD_ISO_MAP || {}; window.triggerGoogleWidgetLang(m[savedLang] || savedLang); }
 });
 
 document.addEventListener('mouseover', function(e) {
