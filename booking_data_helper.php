@@ -129,10 +129,10 @@ if (!function_exists('initBookingCatalogSystem')) {
             }
         }
 
-        syncBookingCatalogToWaypoints($pdo);
+        try { if (function_exists("syncBookingCatalogToWaypoints")) syncBookingCatalogToWaypoints($pdo); } catch (Throwable $e) {}
 
         $catCounts = $pdo->query("SELECT category, COUNT(*) FROM booking_catalog_items GROUP BY category")->fetchAll(PDO::FETCH_KEY_PAIR);
-        $hasAllCats = !empty($catCounts['accommodation']) && !empty($catCounts['heritage']) && !empty($catCounts['other_site']) && !empty($catCounts['vehicle']) && !empty($catCounts['visa']) && !empty($catCounts['guide']);
+        $hasAllCats = !empty($catCounts['accommodation']) && !empty($catCounts['heritage']) && !empty($catCounts['other_site']) && !empty($catCounts['vehicle']) && !empty($catCounts['visa']) && !empty($catCounts['permit']) && !empty($catCounts['guide']);
         if ($hasAllCats) return;
 
         $seedItems = [
