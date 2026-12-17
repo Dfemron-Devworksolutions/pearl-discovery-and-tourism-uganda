@@ -377,6 +377,10 @@ $ugDistricts = getUgandaDistrictsAndCities();
             padding: 22px;
         }
     </style>
+<style>
+.catalog-grid { display: grid !important; opacity: 1 !important; visibility: visible !important; height: auto !important; max-height: none !important; overflow: visible !important; }
+.catalog-card { display: flex !important; opacity: 1 !important; visibility: visible !important; }
+</style>
 </head>
 <body>
 <?php include 'navbar.php'; ?>
@@ -398,7 +402,6 @@ $ugDistricts = getUgandaDistrictsAndCities();
         </div>
     <?php endif; ?>
 
-    <div style="background:#1c1917; border:1px solid #ffb703; color:#fde047; padding:8px 14px; border-radius:8px; margin:10px 0; font-size:12.5px;"><strong>Catalog Status:</strong> Tab = <code><?= htmlspecialchars($subMenu) ?></code> | Matching Items Found = <code><?= count($items) ?></code> | Total DB Rows = <code><?= (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items")->fetchColumn() ?></code></div>
     <!-- 7 Sub-Menu Tabs -->
     <div class="sub-tabs">
         <?php if (isset($_SESSION['user_id'])): ?>
