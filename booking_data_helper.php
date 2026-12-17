@@ -63,7 +63,7 @@ if (!function_exists('initBookingCatalogSystem')) {
         } catch (Throwable $e) {}
 
         // Automatically migrate any un-synced custom_bookings into main bookings table
-        $unsynced = $pdo->query("SELECT * FROM custom_bookings WHERE special_notes IS NULL OR special_notes NOT LIKE '%[SYNCED_MAIN]%'")->fetchAll();
+        try { $unsynced = $pdo->query("SELECT * FROM custom_bookings WHERE special_notes IS NULL OR special_notes NOT LIKE '%[SYNCED_MAIN]%'")->fetchAll();
         foreach ($unsynced as $lr) {
             $pTitle = $lr['primary_item_name'] . ' [' . strtoupper(str_replace('_', ' ', $lr['sub_menu'])) . ' • ' . $lr['stay_mode'] . ']';
             $pDest  = $lr['to_destination'];
@@ -86,6 +86,7 @@ if (!function_exists('initBookingCatalogSystem')) {
             $pdo->exec("UPDATE booking_catalog_items SET category = 'permit' WHERE category = 'visa' AND (name LIKE '%Permit%' OR name LIKE '%UWA%')");
         } catch (Throwable $e) {}
 
+        } catch (Throwable $migErr) {}
         // Ensure official Uganda Tour Permits exist under 'permit'
         $chkPermit = (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items WHERE category = 'permit'")->fetchColumn();
         if ($chkPermit === 0) {
@@ -131,6 +132,7 @@ if (!function_exists('initBookingCatalogSystem')) {
 
         try { if (function_exists("syncBookingCatalogToWaypoints")) syncBookingCatalogToWaypoints($pdo); } catch (Throwable $e) {}
 
+        $pdo->exec("DELETE FROM booking_catalog_items WHERE category = '' OR category IS NULL");
         $catCounts = $pdo->query("SELECT category, COUNT(*) FROM booking_catalog_items GROUP BY category")->fetchAll(PDO::FETCH_KEY_PAIR);
         $hasAllCats = !empty($catCounts['accommodation']) && !empty($catCounts['heritage']) && !empty($catCounts['other_site']) && !empty($catCounts['vehicle']) && !empty($catCounts['visa']) && !empty($catCounts['permit']) && !empty($catCounts['guide']);
         if ($hasAllCats) return;

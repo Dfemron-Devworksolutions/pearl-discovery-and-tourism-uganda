@@ -3,7 +3,7 @@ require_once 'db.php';
 require_once 'currency_helper.php';
 require_once 'booking_data_helper.php';
 
-initBookingCatalogSystem($pdo);
+try { initBookingCatalogSystem($pdo); } catch (Throwable $initErr) { $feedback = "Error: Catalog init — " . $initErr->getMessage(); }
 
 $isAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
 $subMenu = $_GET['tab'] ?? 'accommodation';
