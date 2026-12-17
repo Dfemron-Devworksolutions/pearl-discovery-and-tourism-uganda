@@ -580,7 +580,77 @@ window.isNodeInViewport = function (node) {
   return r.width > 0 && r.height > 0 && r.top < (window.innerHeight + 120) && r.bottom > -120;
 };
 
+window.isNodeInViewport = function (node) {
+  var el = node && node.parentElement;
+  if (!el) return false;
+  var r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.top < (window.innerHeight + 120) && r.bottom > -120;
+};
+
 window.translateSubtreeDeep = async function (rootEl, langCode) {
+  if (!langCode || langCode === "en") return;
+  var root = rootEl || document.body;
+  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
+  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
+  var nodes = window.getDeepTranslatableNodes(root);
+  var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
+  var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
+
+  function resolve(raw) {
+    var p = window.splitLeadingEmoji(raw);
+    if (!p.core) return raw;
+    if (dict[p.core]) return p.emoji + dict[p.core];
+    try { var c = localStorage.getItem("pt_v8_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
+    return raw;
+  }
+
+  function applyNow(subset) {
+    subset.forEach(function (n) {
+      if (n._origValue === undefined) n._origValue = n.nodeValue;
+      var tr = resolve(n._origValue.trim());
+      n.nodeValue = n._origValue.match(/^\s*/)[0] + tr + n._origValue.match(/\s*$/)[0];
+    });
+  }
+
+  // Pass 1 (0ms): Instantly apply cached/dictionary translations across the entire DOM
+  applyNow(nodes);
+  inputs.forEach(function (i) { if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder; i.placeholder = resolve(i.dataset.origPlaceholder); });
+  btns.forEach(function (b) { if (b.dataset.origVal === undefined) b.dataset.origVal = b.value; b.value = resolve(b.dataset.origVal); });
+
+  var visibleMissing = new Set(), offscreenMissing = new Set();
+  function queue(raw, isVis) {
+    var p = window.splitLeadingEmoji(raw);
+    if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
+    try { if (localStorage.getItem("pt_v8_" + targetIso + "_" + p.core)) return; } catch (e) {}
+    if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
+  }
+  nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
+  inputs.forEach(function (i) { queue(i.dataset.origPlaceholder, true); });
+  btns.forEach(function (b) { queue(b.dataset.origVal, true); });
+
+  async function fetchBatch(setObj) {
+    if (setObj.size === 0 || targetIso === "en") return;
+    try {
+      var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
+      if (res.ok) {
+        var j = await res.json();
+        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v8_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
+      }
+    } catch (e) {}
+  }
+
+  // Pass 2: Fetch visible viewport phrases first so screen updates immediately, then offscreen phrases
+  if (visibleMissing.size > 0) {
+    await fetchBatch(visibleMissing);
+    applyNow(nodes);
+    inputs.forEach(function (i) { i.placeholder = resolve(i.dataset.origPlaceholder); });
+    btns.forEach(function (b) { b.value = resolve(b.dataset.origVal); });
+  }
+  if (offscreenMissing.size > 0) {
+    fetchBatch(offscreenMissing).then(function () { applyNow(nodes); });
+  }
+};
+window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
   if (!langCode || langCode === "en") return;
   var root = rootEl || document.body;
   var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
