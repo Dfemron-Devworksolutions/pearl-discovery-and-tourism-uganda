@@ -248,163 +248,157 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
 
 <script src="translations_dict.js"></script>
 <script>
-window.toggleSettingsModal = function() {
-    var modal = document.getElementById('settingsModal');
-    if (!modal) return;
-    modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
-};
+(function () {
+    var voiceEnabled = false;
+    var signEnabled = false;
+    var aslHandMap = {
+        'A':'✊','B':'✋','C':'🤏','D':'☝️','E':'✊','F':'👌','G':'👉','H':'✌️','I':'🤙','J':'🤙',
+        'K':'✌️','L':'👆','M':'✊','N':'✊','O':'👌','P':'👇','Q':'👇','R':'🤞','S':'✊','T':'✊',
+        'U':'✌️','V':'✌️','W':'🤟','X':'☝️','Y':'🤙','Z':'☝️',' ':'👑'
+    };
 
-window.setDisplayFormat = function(mode) {
-    localStorage.setItem('pt_display_mode', mode);
-    if (mode === 'mobile') {
-        document.body.classList.add('mobile-view-mode');
-        window.speakText('Switched to mobile display format.');
-    } else {
-        document.body.classList.remove('mobile-view-mode');
-        window.speakText('Switched to wide web display format.');
-    }
-};
+    window.toggleSettingsModal = function () {
+        var modal = document.getElementById('settingsModal');
+        if (!modal) return;
+        var isOpen = (modal.style.display === 'block');
+        modal.style.display = isOpen ? 'none' : 'block';
+    };
 
-var voiceEnabled = false;
+    window.speakText = function (text) {
+        if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+        try {
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(text.trim());
+            u.rate = 1.0;
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
+    };
 
-window.speakText = function(text) {
-    if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
-    window.speechSynthesis.cancel();
-    var utterance = new SpeechSynthesisUtterance(text.trim());
-    utterance.rate = 1.0;
-    window.speechSynthesis.speak(utterance);
-};
-
-window.enableVoiceAssist = function(state) {
-    voiceEnabled = state;
-    localStorage.setItem('pt_voice_assist', state ? 'on' : 'off');
-    var btn = document.getElementById('voiceAssistBtn');
-    if (btn) {
-        btn.textContent = state ? '🔊 Voice Assistant (Blind Support): ON' : '🔊 Voice Assistant (Blind Support): OFF';
-    }
-    if (state) {
-        window.speakText('Voice assistant enabled.');
-    } else if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-    }
-};
-
-window.toggleVoiceAssistant = function() {
-    window.enableVoiceAssist(!voiceEnabled);
-};
-
-var signEnabled = false;
-var aslHandMap = {
-    'A':'✊','B':'✋','C':'🤏','D':'☝️','E':'✊','F':'👌','G':'👉','H':'✌️','I':'🤙','J':'🤙',
-    'K':'✌️','L':'👆','M':'✊','N':'✊','O':'👌','P':'👇','Q':'👇','R':'🤞','S':'✊','T':'✊',
-    'U':'✌️','V':'✌️','W':'🤟','X':'☝️','Y':'🤙','Z':'☝️',' ':'👐'
-};
-
-window.enableSignLanguage = function(state) {
-    signEnabled = state;
-    localStorage.setItem('pt_sign_lang', state ? 'on' : 'off');
-    var bar = document.getElementById('signLanguageBar');
-    var btn = document.getElementById('signLangBtn');
-    if (bar) bar.style.display = state ? 'block' : 'none';
-    if (btn) btn.textContent = state ? '🤟 Sign Language Interpreter (Deaf): ON' : '🤟 Sign Language Interpreter (Deaf): OFF';
-};
-
-window.toggleSignLanguage = function() {
-    window.enableSignLanguage(!signEnabled);
-};
-
-window.renderSignGestures = function(phrase) {
-    if (!signEnabled || !phrase) return;
-    var clean = phrase.replace(/[^a-zA-Z ]/g, '').trim().slice(0, 18);
-    if (!clean) return;
-    var label = document.getElementById('signWordLabel');
-    var container = document.getElementById('signGesturesContainer');
-    if (!label || !container) return;
-
-    label.textContent = 'Signing: "' + clean.toUpperCase() + '"';
-    container.innerHTML = '';
-
-    var upper = clean.toUpperCase();
-    for (var i = 0; i < upper.length; i++) {
-        var ch = upper.charAt(i);
-        var tile = document.createElement('div');
-        tile.className = 'sign-tile';
-
-        var iconSpan = document.createElement('span');
-        iconSpan.textContent = aslHandMap[ch] || '🖐️';
-
-        var charSmall = document.createElement('small');
-        charSmall.textContent = (ch === ' ') ? 'SPACE' : ch;
-
-        tile.appendChild(iconSpan);
-        tile.appendChild(charSmall);
-        container.appendChild(tile);
-    }
-};
-
-window.applySystemLanguage = function(langCode) {
-    if (!langCode) return;
-    try {
-        document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
-        document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
-        localStorage.setItem('pt_selected_lang', langCode);
-        document.cookie = "pt_selected_lang=" + encodeURIComponent(langCode) + ";path=/;max-age=31536000";
-    } catch (e) {}
-
-    var dd = document.getElementById('systemLangSelect');
-    if (dd && dd.value !== langCode) dd.value = langCode;
-
-    // Close settings modal smoothly after selecting language so user immediately sees the translated page
-    var modal = document.getElementById('settingsModal');
-    if (modal) modal.style.display = 'none';
-
-    if (langCode === 'en') {
-        if (typeof window.restoreEnglishSystem === 'function') {
-            window.restoreEnglishSystem();
+    window.setDisplayFormat = function (mode) {
+        try { localStorage.setItem('pt_display_mode', mode); } catch (e) {}
+        if (mode === 'mobile') {
+            document.body.classList.add('mobile-view-mode');
+            window.speakText('Switched to mobile display format.');
+        } else {
+            document.body.classList.remove('mobile-view-mode');
+            window.speakText('Switched to wide web display format.');
         }
-        return;
-    }
+    };
 
-    if (typeof window.translateWholeSystem === 'function') {
-        setTimeout(function() { window.translateWholeSystem(langCode); }, 10);
-    }
-};
-
-document.addEventListener('DOMContentLoaded', function() {
-    if (localStorage.getItem('pt_display_mode') === 'mobile' || '<?= $displayMode ?>' === 'mobile') {
-        document.body.classList.add('mobile-view-mode');
-    }
-    if (localStorage.getItem('pt_voice_assist') === 'on') {
-        window.enableVoiceAssist(true);
-    }
-    if (localStorage.getItem('pt_sign_lang') === 'on') {
-        window.enableSignLanguage(true);
-    }
-
-    var cm = document.cookie.match(/(?:^|; )pt_selected_lang=([^;]+)/);
-    var savedLang = localStorage.getItem('pt_selected_lang') || (cm ? decodeURIComponent(cm[1]) : '<?= $appLang ?>');
-    var langDropdown = document.getElementById('systemLangSelect');
-    if (langDropdown && savedLang) {
-        langDropdown.value = savedLang;
-    }
-    window.clearAnyGoogleBanner();
-    if (savedLang && savedLang !== 'en' && typeof window.translateWholeSystem === 'function') {
-        window.translateWholeSystem(savedLang);
-    }; window.triggerGoogleWidgetLang(m[savedLang] || savedLang); }
-});
-
-document.addEventListener('mouseover', function(e) {
-    if (voiceEnabled) {
-        var vTarget = e.target.closest('a, button, h2, h3, .price, td, th, label');
-        if (vTarget && vTarget.innerText) {
-            window.speakText(vTarget.innerText);
+    window.enableVoiceAssist = function (state) {
+        voiceEnabled = !!state;
+        try { localStorage.setItem('pt_voice_assist', voiceEnabled ? 'on' : 'off'); } catch (e) {}
+        var btn = document.getElementById('voiceAssistBtn');
+        if (btn) {
+            btn.textContent = voiceEnabled
+                ? '🔊 Voice Assistant (Blind Support): ON'
+                : '🔊 Voice Assistant (Blind Support): OFF';
         }
-    }
-    if (signEnabled) {
-        var sTarget = e.target.closest('a, button, h2, h3, th');
-        if (sTarget && sTarget.innerText) {
-            window.renderSignGestures(sTarget.innerText);
+        if (voiceEnabled) {
+            window.speakText('Voice assistant enabled.');
+        } else if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
         }
-    }
-});
+    };
+
+    window.toggleVoiceAssistant = function () {
+        window.enableVoiceAssist(!voiceEnabled);
+    };
+
+    window.enableSignLanguage = function (state) {
+        signEnabled = !!state;
+        try { localStorage.setItem('pt_sign_lang', signEnabled ? 'on' : 'off'); } catch (e) {}
+        var bar = document.getElementById('signLanguageBar');
+        var btn = document.getElementById('signLangBtn');
+        if (bar) bar.style.display = signEnabled ? 'block' : 'none';
+        if (btn) {
+            btn.textContent = signEnabled
+                ? '🤟 Sign Language Interpreter (Deaf): ON'
+                : '🤟 Sign Language Interpreter (Deaf): OFF';
+        }
+    };
+
+    window.toggleSignLanguage = function () {
+        window.enableSignLanguage(!signEnabled);
+    };
+
+    window.renderSignGestures = function (text) {
+        var container = document.getElementById('signGesturesContainer');
+        var label = document.getElementById('signWordLabel');
+        if (!container || !text) return;
+        var clean = text.trim().toUpperCase().slice(0, 24);
+        if (label) label.textContent = 'Signing: ' + clean;
+        container.innerHTML = '';
+        for (var i = 0; i < clean.length; i++) {
+            var ch = clean[i];
+            var tile = document.createElement('div');
+            tile.className = 'sign-tile';
+            var iconSpan = document.createElement('span');
+            iconSpan.textContent = aslHandMap[ch] || '🖐️';
+            var charSmall = document.createElement('small');
+            charSmall.textContent = (ch === ' ') ? 'SPACE' : ch;
+            tile.appendChild(iconSpan);
+            tile.appendChild(charSmall);
+            container.appendChild(tile);
+        }
+    };
+
+    window.applySystemLanguage = function (langCode) {
+        if (!langCode) return;
+        try {
+            document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+            localStorage.setItem('pt_selected_lang', langCode);
+            document.cookie = "pt_selected_lang=" + encodeURIComponent(langCode) + ";path=/;max-age=31536000";
+        } catch (e) {}
+
+        var dd = document.getElementById('systemLangSelect');
+        if (dd && dd.value !== langCode) dd.value = langCode;
+
+        var modal = document.getElementById('settingsModal');
+        if (modal) modal.style.display = 'none';
+
+        if (langCode === 'en') {
+            if (typeof window.restoreEnglishSystem === 'function') {
+                window.restoreEnglishSystem();
+            }
+            return;
+        }
+
+        if (typeof window.translateWholeSystem === 'function') {
+            setTimeout(function () { window.translateWholeSystem(langCode); }, 10);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (localStorage.getItem('pt_display_mode') === 'mobile' || '<?= $displayMode ?>' === 'mobile') {
+            document.body.classList.add('mobile-view-mode');
+        }
+        if (localStorage.getItem('pt_voice_assist') === 'on') {
+            window.enableVoiceAssist(true);
+        }
+        if (localStorage.getItem('pt_sign_lang') === 'on') {
+            window.enableSignLanguage(true);
+        }
+
+        var cm = document.cookie.match(/(?:^|; )pt_selected_lang=([^;]+)/);
+        var savedLang = localStorage.getItem('pt_selected_lang') || (cm ? decodeURIComponent(cm[1]) : '<?= $appLang ?>');
+        var dd = document.getElementById('systemLangSelect');
+        if (dd && savedLang) dd.value = savedLang;
+
+        if (savedLang && savedLang !== 'en' && typeof window.translateWholeSystem === 'function') {
+            setTimeout(function () { window.translateWholeSystem(savedLang); }, 40);
+        }
+    });
+
+    document.addEventListener('mouseover', function (e) {
+        if (voiceEnabled) {
+            var vTarget = e.target.closest('a, button, h2, h3, .price, td, th, label');
+            if (vTarget && vTarget.innerText) window.speakText(vTarget.innerText);
+        }
+        if (signEnabled) {
+            var sTarget = e.target.closest('a, button, h2, h3, th');
+            if (sTarget && sTarget.innerText) window.renderSignGestures(sTarget.innerText);
+        }
+    });
+})();
 </script>
