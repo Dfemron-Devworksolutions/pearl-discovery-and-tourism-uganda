@@ -246,6 +246,21 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     <div id="signGesturesContainer" class="sign-gesture-row"></div>
 </div>
 
+<div id="google_translate_element" style="display:none;"></div>
+<style>
+.goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon, #goog-gt-tt, .goog-te-balloon-frame { display: none !important; }
+body { top: 0 !important; position: static !important; }
+.goog-text-highlight { background: none !important; box-shadow: none !important; }
+</style>
+<script>
+function googleTranslateElementInit() {
+    new google.translate.TranslateElement({
+        pageLanguage: 'en',
+        autoDisplay: false
+    }, 'google_translate_element');
+}
+</script>
+<script src="https://google.com"></script>
 <script src="translations_dict.js"></script>
 <script>
 window.toggleSettingsModal = function() {
@@ -342,19 +357,48 @@ window.renderSignGestures = function(phrase) {
     }
 };
 
+window.triggerGoogleWidgetLang = function(isoCode) {
+    var val = (isoCode === 'en') ? '' : ('/en/' + isoCode);
+    document.cookie = "googtrans=" + val + ";path=/";
+    document.cookie = "googtrans=" + val + ";path=/;domain=" + window.location.hostname;
+
+    var tries = 0;
+    var timer = setInterval(function() {
+        var combo = document.querySelector('.goog-te-combo');
+        if (combo) {
+            clearInterval(timer);
+            combo.value = (isoCode === 'en') ? 'en' : isoCode;
+            combo.dispatchEvent(new Event('change'));
+        } else if (++tries > 25) {
+            clearInterval(timer);
+            if (isoCode !== 'en') window.location.reload();
+        }
+    }, 120);
+};
+
 window.applySystemLanguage = function(langCode) {
     if (!langCode) return;
     try {
         localStorage.setItem('pt_selected_lang', langCode);
         document.cookie = "pt_selected_lang=" + encodeURIComponent(langCode) + ";path=/;max-age=31536000";
     } catch (e) {}
+
     var dd = document.getElementById('systemLangSelect');
     if (dd && dd.value !== langCode) dd.value = langCode;
+
     if (langCode === 'en') {
         if (typeof window.restoreEnglishSystem === 'function') window.restoreEnglishSystem();
+        window.triggerGoogleWidgetLang('en');
         return;
     }
-    if (typeof window.translateWholeSystem === 'function') window.translateWholeSystem(langCode);
+
+    var isoMap = window.CLOUD_ISO_MAP || {};
+    var targetIso = isoMap[langCode] || langCode;
+    window.triggerGoogleWidgetLang(targetIso);
+
+    if (typeof window.translateWholeSystem === 'function') {
+        window.translateWholeSystem(langCode);
+    }
 };
 
 document.addEventListener('DOMContentLoaded', function() {
