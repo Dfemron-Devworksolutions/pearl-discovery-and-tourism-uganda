@@ -503,9 +503,13 @@ window.translateWholeSystem = async function (langCode) {
 
 
 
+
+
 // ============================================================================
-// DEEP SYSTEM-WIDE TRANSLATION ENGINE (ALL 112 UGANDAN, AFRICAN & WORLD LANGUAGES)
+// FREEZE-PROOF IN-APP TRANSLATION ENGINE (ALL 112 LANGUAGES, ZERO GOOGLE BAR)
 // ============================================================================
+window._ptIsTranslating = false;
+
 window.CLOUD_ISO_MAP = {
   en:"en",sw:"sw",lg:"lg",nyn:"lg",cgg:"lg",ttj:"lg",nyo:"lg",xog:"lg",myx:"lg",gwr:"lg",nyd:"lg",lsm:"lg",ruu:"lg",nrg:"lg",rny:"lg",
   ach:"ach",laj:"ach",luo:"luo",kdi:"luo",teo:"teo",kdj:"teo",ikx:"teo",teu:"teo",pok:"sw",lgg:"lgg",mhi:"lgg",kbo:"lgg",led:"lgg","nbl-ug":"lgg",
@@ -517,19 +521,21 @@ window.CLOUD_ISO_MAP = {
 };
 
 window.getDeepTranslatableNodes = function (rootEl) {
-  var root = rootEl || document.body, nodes = [];
+  var root = rootEl || document.body;
+  var nodes = [];
   if (!root) return nodes;
   var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: function (node) {
       if (!node || !node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
       var p = node.parentElement;
-      if (!p || ['SCRIPT','STYLE','NOSCRIPT','CODE','PRE'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
-      if (p.closest('#systemLangSelect') || p.closest('#ptLangToast') || p.classList.contains('notranslate')) return NodeFilter.FILTER_REJECT;
+      if (!p || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'OPTION', 'OPTGROUP'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+      if (p.closest('#systemLangSelect') || p.closest('#settingsModal') || p.classList.contains('notranslate')) return NodeFilter.FILTER_REJECT;
       if (/^[\d\s.,:$€£¥+\-\/°%()•★☆|]+$/.test(node.nodeValue.trim())) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
-  var c; while ((c = walker.nextNode())) nodes.push(c);
+  var c;
+  while ((c = walker.nextNode())) nodes.push(c);
   return nodes;
 };
 
@@ -539,276 +545,108 @@ window.splitLeadingEmoji = function (s) {
 };
 
 window.restoreEnglishSystem = function () {
-  window.getDeepTranslatableNodes(document.body).forEach(function (n) { if (n._origValue !== undefined) n.nodeValue = n._origValue; });
-  document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function (i) { if (i.dataset.origPlaceholder !== undefined) i.placeholder = i.dataset.origPlaceholder; });
-  document.querySelectorAll("input[type='submit'],input[type='button']").forEach(function (b) { if (b.dataset.origVal !== undefined) b.value = b.dataset.origVal; });
-};
-
-window.isNodeInViewport = function (node) {
-  var el = node && node.parentElement;
-  if (!el) return false;
-  var r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.top < (window.innerHeight + 120) && r.bottom > -120;
-};
-
-window.isNodeInViewport = function (node) {
-  var el = node && node.parentElement;
-  if (!el) return false;
-  var r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.top < (window.innerHeight + 120) && r.bottom > -120;
-};
-
-window.isNodeInViewport = function (node) {
-  var el = node && node.parentElement;
-  if (!el) return false;
-  var r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && r.top < (window.innerHeight + 120) && r.bottom > -120;
+  window._ptIsTranslating = true;
+  try {
+    window.getDeepTranslatableNodes(document.body).forEach(function (n) {
+      if (n._origValue !== undefined) n.nodeValue = n._origValue;
+    });
+    document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(function (i) {
+      if (i.dataset.origPlaceholder !== undefined) i.placeholder = i.dataset.origPlaceholder;
+    });
+    document.querySelectorAll("input[type='submit'],input[type='button']").forEach(function (b) {
+      if (b.dataset.origVal !== undefined) b.value = b.dataset.origVal;
+    });
+  } finally {
+    setTimeout(function () { window._ptIsTranslating = false; }, 50);
+  }
 };
 
 window.translateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en") return;
-  var root = rootEl || document.body;
-  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
-  var nodes = window.getDeepTranslatableNodes(root);
-  var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
-  var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
+  if (!langCode || langCode === "en" || window._ptIsTranslating) return;
+  window._ptIsTranslating = true;
 
-  function resolve(raw) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core) return raw;
-    if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
-    return raw;
-  }
+  try {
+    var root = rootEl || document.body;
+    var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
+    var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
+    var nodes = window.getDeepTranslatableNodes(root);
+    var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
+    var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
 
-  function applyNow(subset) {
-    subset.forEach(function (n) {
-      if (n._origValue === undefined) n._origValue = n.nodeValue;
-      var tr = resolve(n._origValue.trim());
-      n.nodeValue = n._origValue.match(/^\s*/)[0] + tr + n._origValue.match(/\s*$/)[0];
-    });
-  }
+    function resolve(raw) {
+      var p = window.splitLeadingEmoji(raw);
+      if (!p.core) return raw;
+      if (dict[p.core]) return p.emoji + dict[p.core];
+      try {
+        var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core);
+        if (c) return p.emoji + c;
+      } catch (e) {}
+      return raw;
+    }
 
-  // Pass 1 (0ms): Instantly apply cached/dictionary translations across the entire DOM
-  applyNow(nodes);
-  inputs.forEach(function (i) { if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder; i.placeholder = resolve(i.dataset.origPlaceholder); });
-  btns.forEach(function (b) { if (b.dataset.origVal === undefined) b.dataset.origVal = b.value; b.value = resolve(b.dataset.origVal); });
+    function applyPass() {
+      nodes.forEach(function (n) {
+        if (n._origValue === undefined) n._origValue = n.nodeValue;
+        var tr = resolve(n._origValue.trim());
+        n.nodeValue = n._origValue.match(/^\s*/)[0] + tr + n._origValue.match(/\s*$/)[0];
+      });
+      inputs.forEach(function (i) {
+        if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder;
+        i.placeholder = resolve(i.dataset.origPlaceholder);
+      });
+      btns.forEach(function (b) {
+        if (b.dataset.origVal === undefined) b.dataset.origVal = b.value;
+        b.value = resolve(b.dataset.origVal);
+      });
+    }
 
-  var visibleMissing = new Set(), offscreenMissing = new Set();
-  function queue(raw, isVis) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
-    if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
-  }
-  nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
-  inputs.forEach(function (i) { queue(i.dataset.origPlaceholder, true); });
-  btns.forEach(function (b) { queue(b.dataset.origVal, true); });
+    // Immediate 0ms pass for cached & native dictionary terms
+    applyPass();
 
-  async function fetchBatch(setObj) {
-    if (setObj.size === 0 || targetIso === "en") return;
-    try {
-      var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
-      if (res.ok) {
-        var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
+    var missing = new Set();
+    function queue(raw) {
+      var p = window.splitLeadingEmoji(raw);
+      if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 550) return;
+      try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
+      missing.add(p.core);
+    }
+    nodes.forEach(function (n) { queue(n._origValue.trim()); });
+    inputs.forEach(function (i) { queue(i.dataset.origPlaceholder); });
+    btns.forEach(function (b) { queue(b.dataset.origVal); });
+
+    if (missing.size > 0 && targetIso !== "en") {
+      var controller = new AbortController();
+      var abortTimer = setTimeout(function () { controller.abort(); }, 4000);
+      try {
+        var res = await fetch("translate_api.php", {
+          method: "POST",
+          signal: controller.signal,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target: targetIso, texts: Array.from(missing).slice(0, 120) })
+        });
+        clearTimeout(abortTimer);
+        if (res.ok) {
+          var j = await res.json();
+          if (j && j.translations) {
+            Object.keys(j.translations).forEach(function (k) {
+              try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {}
+            });
+            applyPass();
+          }
+        }
+      } catch (e) {
+        clearTimeout(abortTimer);
       }
-    } catch (e) {}
+    }
+  } finally {
+    setTimeout(function () { window._ptIsTranslating = false; }, 60);
   }
-
-  // Pass 2: Fetch visible viewport phrases first so screen updates immediately, then offscreen phrases
-  if (visibleMissing.size > 0) {
-    await fetchBatch(visibleMissing);
-    applyNow(nodes);
-    inputs.forEach(function (i) { i.placeholder = resolve(i.dataset.origPlaceholder); });
-    btns.forEach(function (b) { b.value = resolve(b.dataset.origVal); });
-  }
-  if (offscreenMissing.size > 0) {
-    fetchBatch(offscreenMissing).then(function () { applyNow(nodes); });
-  }
-};
-window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en") return;
-  var root = rootEl || document.body;
-  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
-  var nodes = window.getDeepTranslatableNodes(root);
-  var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
-  var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
-
-  function resolve(raw) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core) return raw;
-    if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
-    return raw;
-  }
-
-  function applyNow(subset) {
-    subset.forEach(function (n) {
-      if (n._origValue === undefined) n._origValue = n.nodeValue;
-      var tr = resolve(n._origValue.trim());
-      n.nodeValue = n._origValue.match(/^\s*/)[0] + tr + n._origValue.match(/\s*$/)[0];
-    });
-  }
-
-  // Pass 1 (0ms): Instantly apply cached/dictionary translations across the entire DOM
-  applyNow(nodes);
-  inputs.forEach(function (i) { if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder; i.placeholder = resolve(i.dataset.origPlaceholder); });
-  btns.forEach(function (b) { if (b.dataset.origVal === undefined) b.dataset.origVal = b.value; b.value = resolve(b.dataset.origVal); });
-
-  var visibleMissing = new Set(), offscreenMissing = new Set();
-  function queue(raw, isVis) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
-    if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
-  }
-  nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
-  inputs.forEach(function (i) { queue(i.dataset.origPlaceholder, true); });
-  btns.forEach(function (b) { queue(b.dataset.origVal, true); });
-
-  async function fetchBatch(setObj) {
-    if (setObj.size === 0 || targetIso === "en") return;
-    try {
-      var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
-      if (res.ok) {
-        var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
-      }
-    } catch (e) {}
-  }
-
-  // Pass 2: Fetch visible viewport phrases first so screen updates immediately, then offscreen phrases
-  if (visibleMissing.size > 0) {
-    await fetchBatch(visibleMissing);
-    applyNow(nodes);
-    inputs.forEach(function (i) { i.placeholder = resolve(i.dataset.origPlaceholder); });
-    btns.forEach(function (b) { b.value = resolve(b.dataset.origVal); });
-  }
-  if (offscreenMissing.size > 0) {
-    fetchBatch(offscreenMissing).then(function () { applyNow(nodes); });
-  }
-};
-window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en") return;
-  var root = rootEl || document.body;
-  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
-  var nodes = window.getDeepTranslatableNodes(root);
-  var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
-  var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
-
-  function resolve(raw) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core) return raw;
-    if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
-    return raw;
-  }
-
-  function applyNow(subset) {
-    subset.forEach(function (n) {
-      if (n._origValue === undefined) n._origValue = n.nodeValue;
-      var tr = resolve(n._origValue.trim());
-      n.nodeValue = n._origValue.match(/^\s*/)[0] + tr + n._origValue.match(/\s*$/)[0];
-    });
-  }
-
-  // Pass 1 (0ms): Instantly apply cached/dictionary translations across the entire DOM
-  applyNow(nodes);
-  inputs.forEach(function (i) { if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder; i.placeholder = resolve(i.dataset.origPlaceholder); });
-  btns.forEach(function (b) { if (b.dataset.origVal === undefined) b.dataset.origVal = b.value; b.value = resolve(b.dataset.origVal); });
-
-  var visibleMissing = new Set(), offscreenMissing = new Set();
-  function queue(raw, isVis) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
-    if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
-  }
-  nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
-  inputs.forEach(function (i) { queue(i.dataset.origPlaceholder, true); });
-  btns.forEach(function (b) { queue(b.dataset.origVal, true); });
-
-  async function fetchBatch(setObj) {
-    if (setObj.size === 0 || targetIso === "en") return;
-    try {
-      var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
-      if (res.ok) {
-        var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
-      }
-    } catch (e) {}
-  }
-
-  // Pass 2: Fetch visible viewport phrases first so screen updates immediately, then offscreen phrases
-  if (visibleMissing.size > 0) {
-    await fetchBatch(visibleMissing);
-    applyNow(nodes);
-    inputs.forEach(function (i) { i.placeholder = resolve(i.dataset.origPlaceholder); });
-    btns.forEach(function (b) { b.value = resolve(b.dataset.origVal); });
-  }
-  if (offscreenMissing.size > 0) {
-    fetchBatch(offscreenMissing).then(function () { applyNow(nodes); });
-  }
-};
-window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
-  if (!langCode || langCode === "en") return;
-  var root = rootEl || document.body;
-  var dict = (window.PEARL_TRAILS_DICT && window.PEARL_TRAILS_DICT[langCode]) ? window.PEARL_TRAILS_DICT[langCode] : {};
-  var targetIso = window.CLOUD_ISO_MAP[langCode] || "sw";
-  var nodes = window.getDeepTranslatableNodes(root);
-  var inputs = root.querySelectorAll ? Array.from(root.querySelectorAll("input[placeholder],textarea[placeholder]")) : [];
-  var btns = root.querySelectorAll ? Array.from(root.querySelectorAll("input[type='submit'],input[type='button']")) : [];
-  var missing = new Set();
-
-  function queue(raw) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v6_" + targetIso + "_" + p.core)) return; } catch (e) {}
-    missing.add(p.core);
-  }
-  nodes.forEach(function (n) { if (n._origValue === undefined) n._origValue = n.nodeValue; queue(n._origValue.trim()); });
-  inputs.forEach(function (i) { if (i.dataset.origPlaceholder === undefined) i.dataset.origPlaceholder = i.placeholder; queue(i.dataset.origPlaceholder); });
-  btns.forEach(function (b) { if (b.dataset.origVal === undefined) b.dataset.origVal = b.value; queue(b.dataset.origVal); });
-
-  if (missing.size > 0 && targetIso !== "en") {
-    try {
-      var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(missing) }) });
-      if (res.ok) {
-        var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v6_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
-      }
-    } catch (e) {}
-  }
-
-  function resolve(raw) {
-    var p = window.splitLeadingEmoji(raw);
-    if (!p.core) return raw;
-    if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v6_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
-    return raw;
-  }
-  nodes.forEach(function (n) { n.nodeValue = n._origValue.match(/^\s*/)[0] + resolve(n._origValue.trim()) + n._origValue.match(/\s*$/)[0]; });
-  inputs.forEach(function (i) { i.placeholder = resolve(i.dataset.origPlaceholder); });
-  btns.forEach(function (b) { b.value = resolve(b.dataset.origVal); });
 };
 
 window.translateWholeSystem = async function (langCode) {
-  if (!langCode || langCode === "en") { window.restoreEnglishSystem(); return; }
+  if (!langCode || langCode === "en") {
+    window.restoreEnglishSystem();
+    return;
+  }
   await window.translateSubtreeDeep(document.body, langCode);
 };
-
-(function () {
-  var tmr = null, q = new Set();
-  var obs = new MutationObserver(function (ms) {
-    var l = localStorage.getItem('pt_selected_lang') || 'en';
-    if (!l || l === 'en') return;
-    ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && !n.closest('#systemLangSelect')) q.add(n); }); });
-    if (q.size > 0) { clearTimeout(tmr); tmr = setTimeout(function () { var b = Array.from(q); q.clear(); b.forEach(function (el) { window.translateSubtreeDeep(el, l); }); }, 100); }
-  });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  else document.addEventListener('DOMContentLoaded', function () { obs.observe(document.body, { childList: true, subtree: true }); });
-})();

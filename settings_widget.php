@@ -342,23 +342,21 @@ window.renderSignGestures = function(phrase) {
     }
 };
 
-window.clearAnyGoogleBanner = function() {
-    document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
-    document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
-    document.querySelectorAll('.skiptranslate, iframe.goog-te-banner-frame, #goog-gt-tt').forEach(function(el) { el.remove(); });
-    document.body.style.top = '0px';
-};
-
 window.applySystemLanguage = function(langCode) {
     if (!langCode) return;
-    window.clearAnyGoogleBanner();
     try {
+        document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+        document.cookie = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
         localStorage.setItem('pt_selected_lang', langCode);
         document.cookie = "pt_selected_lang=" + encodeURIComponent(langCode) + ";path=/;max-age=31536000";
     } catch (e) {}
 
     var dd = document.getElementById('systemLangSelect');
     if (dd && dd.value !== langCode) dd.value = langCode;
+
+    // Close settings modal smoothly after selecting language so user immediately sees the translated page
+    var modal = document.getElementById('settingsModal');
+    if (modal) modal.style.display = 'none';
 
     if (langCode === 'en') {
         if (typeof window.restoreEnglishSystem === 'function') {
@@ -368,7 +366,7 @@ window.applySystemLanguage = function(langCode) {
     }
 
     if (typeof window.translateWholeSystem === 'function') {
-        window.translateWholeSystem(langCode);
+        setTimeout(function() { window.translateWholeSystem(langCode); }, 10);
     }
 };
 
