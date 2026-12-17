@@ -849,5 +849,49 @@ function resetAdminCatalogForm() {
 }
 </script>
 <?php include 'footer.php'; ?>
+<style>
+body > .container,
+.container {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+}
+.catalog-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important;
+    gap: 18px !important;
+    margin-top: 16px !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+.catalog-card {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+</style>
+<script>
+window.addEventListener('load', function () {
+    document.querySelectorAll('.container, .catalog-grid, .catalog-card').forEach(function (el) {
+        el.style.removeProperty('height');
+        el.style.removeProperty('max-height');
+        el.style.overflow = 'visible';
+        el.style.opacity = '1';
+        el.style.visibility = 'visible';
+        if (el.classList.contains('catalog-grid')) el.style.display = 'grid';
+        if (el.classList.contains('catalog-card')) el.style.display = 'flex';
+    });
+});
+</script>
 </body>
 </html>
