@@ -135,9 +135,9 @@ $LANGUAGE_GROUPS = [
 ];
 
 $ALL_LANGUAGES = [];
-foreach ($LANGUAGE_GROUPS as $grp => $items) {
-    foreach ($items as $code => $label) {
-        $ALL_LANGUAGES[$code] = $label;
+foreach ($LANGUAGE_GROUPS as $_langGrp => $_langList) {
+    foreach ($_langList as $_lCode => $_lLabel) {
+        $ALL_LANGUAGES[$_lCode] = $_lLabel;
     }
 }
 ?>
