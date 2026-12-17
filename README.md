@@ -1,6 +1,6 @@
-# 🦁 Pearl Trails Tours & Travel Uganda Ltd — Tourism Management, GIS Mapping & Meteorological System
+# 🦁 Pearl Discovery and Tourism Uganda — Tourism Management, GIS Mapping & Meteorological System
 
-A full-stack web-based **Tourism Operations, GIS Route Mapping, Financial Accounting, and Meteorological Intelligence Platform** built for **Pearl Trails Tours & Travel Uganda Ltd** (Headquartered at Plot 14, Kampala–Jinja Highway, Nagojje, Mukono District, Uganda).
+A full-stack web-based **Tourism Operations, GIS Route Mapping, Financial Accounting, and Meteorological Intelligence Platform** built for **Pearl Discovery and Tourism Uganda** (Headquartered at Plot 14, Kampala–Jinja Highway, Nagojje, Mukono District, Uganda).
 
 ---
 
@@ -70,6 +70,6 @@ External partners and mobile apps can query system data using the `X-API-KEY` he
 ---
 
 ## 📍 Company Contact
-**Pearl Trails Tours & Travel Uganda Ltd**  
+**Pearl Discovery and Tourism Uganda**  
 Plot 14, Kampala–Jinja Highway, Nagojje, Mukono District, Uganda  
-Email: `info@pearltrails.ug` | Tel / WhatsApp: `+256 785884677`
+Email: `info@pearldiscoverytourism.ug` | Tel / WhatsApp: `+256 785884677`
