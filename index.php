@@ -97,7 +97,7 @@ $packages = $stmt->fetchAll();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title><?= $onlyOffers ? 'Weekend & Ugandan Holiday Offers' : 'Pearl Trails Tours & Travel Ug Ltd - Safari Packages' ?></title>
+    <title><?= $onlyOffers ? 'Weekend & Ugandan Holiday Offers' : 'PEARL DISCOVERY & TOURISM UGANDA - Safari Packages' ?></title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
     <style>
@@ -183,7 +183,7 @@ $packages = $stmt->fetchAll();
             <button type="button" class="btn btn-edit" onclick="window.filterSafariCards('MULTI_DAY')" style="margin:0;">⛺ 3+ Days Expeditions</button>
         </div>
 
-        <div class="safari-track-lane" title="Pearl Trails Tours & Travel Ug Ltd — On Safari">
+        <div class="safari-track-lane" title="PEARL DISCOVERY & TOURISM UGANDA — On Safari">
             <div class="safari-scenery">
                 <span>🌴</span><span>🌿</span><span>🦒</span><span>🌳</span><span>🌾</span>
                 <span>🌴</span><span>🌿</span><span>🐘</span><span>🌳</span><span>🌾</span>
@@ -216,7 +216,7 @@ $packages = $stmt->fetchAll();
 
                     <rect x="28" y="24" width="166" height="8" rx="2" fill="#0b1310" opacity="0.85"/>
                     <text x="111" y="29.8" fill="#00f59b" font-family="Arial, sans-serif" font-size="6.4" font-weight="bold" text-anchor="middle" letter-spacing="0.3">
-                        PEARL TRAILS TOURS &amp; TRAVEL UG LTD
+                        PEARL DISCOVERY &amp; TOURISM UGANDA
                     </text>
 
                     <polygon points="200,26 215,22 215,33 200,30" fill="#ffb703" opacity="0.45"/>
