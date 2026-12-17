@@ -7,7 +7,7 @@ require_once 'currency_helper.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
+    <title>Privacy Policy - Pearl Discovery &amp; Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,7 +26,7 @@ require_once 'currency_helper.php';
     <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:10px; padding:18px; margin-bottom:14px; line-height:1.65;">
         <h3 style="color:var(--accent-neon); margin-top:0;">1. Data Controller Information</h3>
         <p>
-            <strong>Pearl Trails Tours &amp; Travel Uganda Ltd</strong> (Head Office: Plot 14, Kampala–Jinja Highway, Nagojje Central Village, Mukono District, Uganda) operates the Pearl Trails Web Portal and Mobile Companion Application. We process personal data in strict compliance with the <strong>Uganda Data Protection and Privacy Act (2019)</strong> and international data security standards.
+            <strong>Pearl Discovery &amp; Tourism Uganda</strong> (Head Office: Plot 14, Kampala–Jinja Highway, Nagojje Central Village, Mukono District, Uganda) operates the Pearl Trails Web Portal and Mobile Companion Application. We process personal data in strict compliance with the <strong>Uganda Data Protection and Privacy Act (2019)</strong> and international data security standards.
         </p>
 
         <h3 style="color:var(--accent-neon);">2. Information We Collect</h3>
@@ -51,7 +51,7 @@ require_once 'currency_helper.php';
 
         <h3 style="color:var(--accent-neon);">5. Your Rights &amp; Contact</h3>
         <p>
-            You may inspect, update, or request deletion of your account records at any time by contacting our Data Protection Officer at <strong>info@pearltrails.ug</strong> or calling/WhatsApp <strong>+256 772 845 910</strong>.
+            You may inspect, update, or request deletion of your account records at any time by contacting our Data Protection Officer at <strong>info@pearldiscoverytourism.ug</strong> or calling/WhatsApp <strong>+256 785884677</strong>.
         </p>
     </div>
 </div>
