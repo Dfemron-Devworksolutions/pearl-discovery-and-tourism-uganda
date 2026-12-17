@@ -597,11 +597,11 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     </div>
 
                     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
-                        <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>
+                        <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
                             📅 Book &amp; Calculate Cost
                         </button>
                         <?php if ($isAdmin): ?>
-                            <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>Edit</button>
+                            <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
                             <a href="booking.php?tab=<?= urlencode($subMenu) ?>&delete_item=<?= (int)$it['item_id'] ?>" class="btn btn-danger" style="margin:0;" onclick="return confirm('Delete this catalog item?')">Delete</a>
                         <?php endif; ?>
                     </div>
