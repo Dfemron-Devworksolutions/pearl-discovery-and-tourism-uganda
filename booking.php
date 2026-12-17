@@ -533,7 +533,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
             <p style="color:var(--text-muted);">No sites or entries found for this filter yet.</p>
         <?php else: ?>
             <?php $shownPermitBanner = false; ?>
-            <?php foreach ($items as $it): ?>
+            <?php foreach ((is_array($items) ? $items : []) as $it): if (!is_array($it)) continue; ?>
                 <?php if ($subMenu === 'visa' && $it['category'] === 'permit' && !$shownPermitBanner): $shownPermitBanner = true; ?>
                     </div>
                     <div style="background:#13201b; border-left:4px solid #ffb703; padding:10px 16px; border-radius:8px; margin:26px 0 8px;">
