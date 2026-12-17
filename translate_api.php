@@ -23,25 +23,6 @@ if (!is_dir($cacheDir)) @mkdir($cacheDir, 0777, true);
 $cacheFile = $cacheDir . '/lang_' . preg_replace('/[^a-zA-Z0-9\-]/', '_', $iso) . '.json';
 $cache = file_exists($cacheFile) ? (json_decode((string)@file_get_contents($cacheFile), true) ?: []) : [];
 
-function fetchUrlText(string $url): ?string {
-    if (function_exists('curl_init')) {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 5,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_USERAGENT => 'Mozilla/5.0'
-        ]);
-        $r = curl_exec($ch);
-        curl_close($ch);
-        return is_string($r) ? $r : null;
-    }
-    $ctx = stream_context_create(['http' => ['timeout' => 5, 'ignore_errors' => true]]);
-    $r = @file_get_contents($url, false, $ctx);
-    return is_string($r) ? $r : null;
-}
-
 $out = [];
 $missing = [];
 foreach ($texts as $t) {
@@ -56,39 +37,54 @@ foreach ($texts as $t) {
 
 $missingList = array_keys($missing);
 if (!empty($missingList)) {
-    $dirty = false;
-    foreach (array_chunk($missingList, 25) as $chunk) {
-        $joined = implode("\n", array_map(fn($s) => str_replace(["\r", "\n"], ' ', $s), $chunk));
-        $gHost  = 'translate.' . 'googleapis.com';
-        $gUrl   = 'https://' . $gHost . '/translate_a/single?client=gtx&sl=en&tl=' . urlencode($iso) . '&dt=t&q=' . urlencode($joined);
-        $rawG   = fetchUrlText($gUrl);
-        $decG   = $rawG ? json_decode($rawG, true) : null;
+    $chunks = array_chunk($missingList, 45);
+    $gHost  = 'translate.' . 'googleapis.com';
+    $dirty  = false;
 
-        $lines = [];
-        if (is_array($decG) && isset($decG[0]) && is_array($decG[0])) {
-            $full = '';
-            foreach ($decG[0] as $seg) { if (isset($seg[0])) $full .= $seg[0]; }
-            $lines = explode("\n", $full);
+    if (function_exists('curl_multi_init')) {
+        $mh = curl_multi_init();
+        $handles = [];
+        foreach ($chunks as $idx => $chunk) {
+            $joined = implode("\n", array_map(fn($s) => str_replace(["\r", "\n"], ' ', $s), $chunk));
+            $url = 'https://' . $gHost . '/translate_a/single?client=gtx&sl=en&tl=' . urlencode($iso) . '&dt=t&q=' . urlencode($joined);
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 2,
+                CURLOPT_CONNECTTIMEOUT => 1,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0'
+            ]);
+            curl_multi_add_handle($mh, $ch);
+            $handles[$idx] = $ch;
         }
+        $running = null;
+        do {
+            curl_multi_exec($mh, $running);
+            if ($running) curl_multi_select($mh, 0.05);
+        } while ($running > 0);
 
-        foreach ($chunk as $i => $orig) {
-            $tr = trim((string)($lines[$i] ?? ''));
-            if ($tr === '' || strcasecmp($tr, $orig) === 0) {
-                $mmHost = 'api.mymemory.' . 'translated.net';
-                $mmUrl  = 'https://' . $mmHost . '/get?q=' . urlencode($orig) . '&langpair=en|' . urlencode($iso);
-                $rawMm  = fetchUrlText($mmUrl);
-                $decMm  = $rawMm ? json_decode($rawMm, true) : null;
-                $mmTr   = trim((string)($decMm['responseData']['translatedText'] ?? ''));
-                if ($mmTr !== '' && stripos($mmTr, 'MYMEMORY WARNING') === false && strcasecmp($mmTr, $orig) !== 0) {
-                    $tr = $mmTr;
+        foreach ($handles as $idx => $ch) {
+            $rawG = curl_multi_getcontent($ch);
+            curl_multi_remove_handle($mh, $ch);
+            curl_close($ch);
+            $decG = $rawG ? json_decode($rawG, true) : null;
+            if (is_array($decG) && isset($decG[0]) && is_array($decG[0])) {
+                $full = '';
+                foreach ($decG[0] as $seg) { if (isset($seg[0])) $full .= $seg[0]; }
+                $lines = explode("\n", $full);
+                foreach ($chunks[$idx] as $i => $orig) {
+                    $tr = trim((string)($lines[$i] ?? ''));
+                    if ($tr !== '' && strcasecmp($tr, $orig) !== 0) {
+                        $out[$orig] = $tr;
+                        $cache[$orig] = $tr;
+                        $dirty = true;
+                    }
                 }
             }
-            if ($tr !== '' && strcasecmp($tr, $orig) !== 0) {
-                $out[$orig] = $tr;
-                $cache[$orig] = $tr;
-                $dirty = true;
-            }
         }
+        curl_multi_close($mh);
     }
     if ($dirty) @file_put_contents($cacheFile, json_encode($cache, JSON_UNESCAPED_UNICODE));
 }
