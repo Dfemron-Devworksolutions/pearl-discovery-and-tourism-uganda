@@ -398,6 +398,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
         </div>
     <?php endif; ?>
 
+    <div style="background:#1c1917; border:1px solid #ffb703; color:#fde047; padding:8px 14px; border-radius:8px; margin:10px 0; font-size:12.5px;"><strong>Catalog Status:</strong> Tab = <code><?= htmlspecialchars($subMenu) ?></code> | Matching Items Found = <code><?= count($items) ?></code> | Total DB Rows = <code><?= (int)$pdo->query("SELECT COUNT(*) FROM booking_catalog_items")->fetchColumn() ?></code></div>
     <!-- 7 Sub-Menu Tabs -->
     <div class="sub-tabs">
         <?php if (isset($_SESSION['user_id'])): ?>
@@ -423,7 +424,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                         <option value="<?= htmlspecialchars($distKey) ?>" <?= $selectedDistrict === $distKey ? 'selected' : '' ?>>
                             <?= htmlspecialchars($distDesc) ?>
                         </option>
-                    <?php endforeach; ?>
+                    <?php } catch (Throwable $ce) { echo "<div class=\"alert error\">Render error: " . htmlspecialchars($ce->getMessage()) . "</div>"; } endforeach; ?>
                 </select>
                 <?php if ($selectedDistrict !== ''): ?>
                     <a href="booking.php?tab=destination" class="btn btn-edit" style="margin:0;">Show All Districts</a>
@@ -550,7 +551,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     $servs = is_array($rawServs) ? array_map(fn($x) => is_array($x) ? ['name' => (string)($x['name'] ?? ''), 'price' => (float)($x['price'] ?? 0)] : ['name' => (string)$x, 'price' => 0.0], $rawServs) : [];
                     $stars = str_repeat('★', (int)$it['star_rating']) . str_repeat('☆', max(0, 5 - (int)$it['star_rating']));
                 ?>
-                <div class="catalog-card">
+                <?php try { ?><div class="catalog-card">
                     <div>
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <h3 style="margin:0; font-size:17px; color:#f0fdf4;"><?= htmlspecialchars($it['name']) ?></h3>
@@ -582,7 +583,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <ul class="tag-list">
                                 <?php foreach ($acts as $a): ?>
                                     <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney((float)$a['price']) ?></strong></li>
-                                <?php endforeach; ?>
+                                <?php } catch (Throwable $ce) { echo "<div class=\"alert error\">Render error: " . htmlspecialchars($ce->getMessage()) . "</div>"; } endforeach; ?>
                             </ul>
                         <?php endif; ?>
 
@@ -591,7 +592,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <ul class="tag-list">
                                 <?php foreach ($servs as $s): ?>
                                     <li><?= htmlspecialchars($s['name']) ?> — <strong><?= formatMoney((float)$s['price']) ?></strong></li>
-                                <?php endforeach; ?>
+                                <?php } catch (Throwable $ce) { echo "<div class=\"alert error\">Render error: " . htmlspecialchars($ce->getMessage()) . "</div>"; } endforeach; ?>
                             </ul>
                         <?php endif; ?>
                     </div>
@@ -606,7 +607,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                         <?php endif; ?>
                     </div>
                 </div>
-            <?php endforeach; ?>
+            <?php } catch (Throwable $ce) { echo "<div class=\"alert error\">Render error: " . htmlspecialchars($ce->getMessage()) . "</div>"; } endforeach; ?>
         <?php endif; ?>
     </div>
 </div>
@@ -660,7 +661,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <option value="<?= (int)$v['item_id'] ?>" data-price="<?= (float)$v['price_day_usd'] ?>" data-cap="<?= (int)$v['max_group_limit'] ?>">
                                 <?= htmlspecialchars($v['name']) ?> (<?= formatMoney((float)$v['price_day_usd']) ?>/day • Max <?= (int)$v['max_group_limit'] ?> pax)
                             </option>
-                        <?php endforeach; ?>
+                        <?php } catch (Throwable $ce) { echo "<div class=\"alert error\">Render error: " . htmlspecialchars($ce->getMessage()) . "</div>"; } endforeach; ?>
                     </select>
                 </div>
             </div>
