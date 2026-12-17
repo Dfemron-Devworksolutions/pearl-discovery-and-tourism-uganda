@@ -346,9 +346,9 @@ window.applySystemLanguage = function(langCode) {
     localStorage.setItem('pt_selected_lang', langCode);
 
     if (langCode === 'en') {
-        var urlReset = new URL(window.location.href);
-        urlReset.searchParams.set('set_lang', 'en');
-        window.location.href = urlReset.toString();
+        if (typeof window.restoreEnglishSystem === 'function') {
+            window.restoreEnglishSystem();
+        }
         return;
     }
 
