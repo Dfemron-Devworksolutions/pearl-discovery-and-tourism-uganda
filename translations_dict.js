@@ -526,31 +526,15 @@ window.translateWholeSystem = async function (langCode) {
 // ============================================================================
 // DEEP SYSTEM-WIDE TRANSLATION ENGINE FOR ALL 112 UGANDAN, AFRICAN & WORLD LANGUAGES
 // ============================================================================
-window.CLOUD_ISO_MAP = Object.assign(window.CLOUD_ISO_MAP || {}, {
-  // Ugandan Indigenous & National Languages
-  en: "en", sw: "sw", lg: "lg", nyn: "nyn", cgg: "cgg", ttj: "ttj", nyo: "nyo",
-  xog: "lg", myx: "lg", ach: "ach", laj: "ach", teo: "teo", kdj: "teo",
-  luo: "luo", kdi: "luo", lgg: "lgg", mhi: "lgg", kbo: "lgg", led: "lgg",
-  "nbl-ug": "lgg", koo: "rw", tlj: "rw", kpz: "sw", gwr: "lg", nyd: "lg",
-  lsm: "lg", ruu: "lg", fmb: "rw", nrg: "nyn", rny: "nyn", ikx: "sw",
-  teu: "sw", pok: "sw", "ug-sgn": "en",
-  // East & Horn of Africa
-  rw: "rw", rn: "rn", ki: "sw", kam: "sw", "luo-ke": "luo", luy: "sw",
-  mer: "sw", mas: "sw", suk: "sw", nyy: "sw", chg: "sw", so: "so",
-  am: "am", om: "om", ti: "ti", aa: "am", "ar-SD": "ar", din: "en",
-  nus: "en", bari: "en", mg: "mg",
-  // Pan-African Continental
-  afr: "sw", ln: "ln", kg: "ln", lua: "ln", yo: "yo", ig: "ig", ha: "ha",
-  ff: "ff", tw: "ak", ee: "ee", wo: "wo", bm: "bm", zu: "zu", xh: "xh",
-  af: "af", st: "st", tn: "tn", sn: "sn", nd: "zu", ny: "ny", bem: "bem",
-  ar: "ar", ber: "ar",
-  // International World Languages
-  fr: "fr", de: "de", es: "es", pt: "pt", it: "it", nl: "nl", ru: "ru",
-  uk: "uk", pl: "pl", sv: "sv", no: "no", da: "da", fi: "fi", el: "el",
-  cs: "cs", ro: "ro", hu: "hu", tr: "tr", he: "iw", fa: "fa", hi: "hi",
-  ur: "ur", bn: "bn", pa: "pa", ta: "ta", "zh-CN": "zh-CN", "zh-TW": "zh-TW",
-  ja: "ja", ko: "ko", vi: "vi", th: "th", id: "id", ms: "ms", tl: "tl"
-});
+window.CLOUD_ISO_MAP = {
+  en:"en",sw:"sw",lg:"lg",nyn:"lg",cgg:"lg",ttj:"lg",nyo:"lg",xog:"lg",myx:"lg",gwr:"lg",nyd:"lg",lsm:"lg",ruu:"lg",nrg:"lg",rny:"lg",
+  ach:"ach",laj:"ach",luo:"luo",kdi:"luo",teo:"teo",kdj:"teo",ikx:"teo",teu:"teo",pok:"sw",lgg:"lgg",mhi:"lgg",kbo:"lgg",led:"lgg","nbl-ug":"lgg",
+  koo:"rw",tlj:"rw",fmb:"rw",kpz:"sw","ug-sgn":"sw",rw:"rw",rn:"rn",ki:"sw",kam:"sw","luo-ke":"luo",luy:"sw",mer:"sw",mas:"sw",suk:"sw",nyy:"sw",chg:"sw",
+  so:"so",am:"am",om:"om",ti:"ti",aa:"am","ar-SD":"ar",din:"sw",nus:"sw",bari:"sw",mg:"mg",afr:"sw",ln:"ln",kg:"ln",lua:"ln",
+  yo:"yo",ig:"ig",ha:"ha",ff:"ff",tw:"ak",ee:"ee",wo:"wo",bm:"bm",zu:"zu",xh:"xh",af:"af",st:"st",tn:"tn",sn:"sn",nd:"zu",ny:"ny",bem:"bem",ar:"ar",ber:"ar",
+  fr:"fr",de:"de",es:"es",pt:"pt",it:"it",nl:"nl",ru:"ru",uk:"uk",pl:"pl",sv:"sv",no:"no",da:"da",fi:"fi",el:"el",cs:"cs",ro:"ro",hu:"hu",tr:"tr",
+  he:"iw",fa:"fa",hi:"hi",ur:"ur",bn:"bn",pa:"pa",ta:"ta","zh-CN":"zh-CN","zh-TW":"zh-TW",ja:"ja",ko:"ko",vi:"vi",th:"th",id:"id",ms:"ms",tl:"tl"
+};
 
 // Deep walker: scans ALL menus, sub-menus, cards, tables, panels, floating windows & popup modals
 window.getDeepTranslatableNodes = function (rootEl) {

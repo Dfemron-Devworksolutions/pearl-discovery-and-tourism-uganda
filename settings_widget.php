@@ -343,18 +343,18 @@ window.renderSignGestures = function(phrase) {
 };
 
 window.applySystemLanguage = function(langCode) {
-    localStorage.setItem('pt_selected_lang', langCode);
-
+    if (!langCode) return;
+    try {
+        localStorage.setItem('pt_selected_lang', langCode);
+        document.cookie = "pt_selected_lang=" + encodeURIComponent(langCode) + ";path=/;max-age=31536000";
+    } catch (e) {}
+    var dd = document.getElementById('systemLangSelect');
+    if (dd && dd.value !== langCode) dd.value = langCode;
     if (langCode === 'en') {
-        if (typeof window.restoreEnglishSystem === 'function') {
-            window.restoreEnglishSystem();
-        }
+        if (typeof window.restoreEnglishSystem === 'function') window.restoreEnglishSystem();
         return;
     }
-
-    if (typeof window.translateWholeSystem === 'function') {
-        window.translateWholeSystem(langCode);
-    }
+    if (typeof window.translateWholeSystem === 'function') window.translateWholeSystem(langCode);
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -368,7 +368,8 @@ document.addEventListener('DOMContentLoaded', function() {
         window.enableSignLanguage(true);
     }
 
-    var savedLang = localStorage.getItem('pt_selected_lang') || '<?= $appLang ?>';
+    var cm = document.cookie.match(/(?:^|; )pt_selected_lang=([^;]+)/);
+    var savedLang = localStorage.getItem('pt_selected_lang') || (cm ? decodeURIComponent(cm[1]) : '<?= $appLang ?>');
     var langDropdown = document.getElementById('systemLangSelect');
     if (langDropdown && savedLang) {
         langDropdown.value = savedLang;
