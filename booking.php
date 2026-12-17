@@ -318,11 +318,12 @@ $ugDistricts = getUgandaDistrictsAndCities();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Custom Safari, Hotel &amp; Heritage Booking - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
-    <style>\n        html, body { max-width: 100%; overflow-x: hidden; }
+    <style>\n                html, body { max-width: 100%; overflow-x: hidden; overflow-y: auto !important; height: auto !important; }
+        .container { height: auto !important; max-height: none !important; overflow: visible !important; }
+        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 16px; height: auto !important; max-height: none !important; overflow: visible !important; }
         .sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
         .sub-tabs .btn { margin: 0; font-size: 13px; padding: 8px 13px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
         .sub-tabs .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,245,155,0.22); }
-        .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 16px; }
         .catalog-card {
             background: #13201b;
             border: 1px solid var(--border-color);
