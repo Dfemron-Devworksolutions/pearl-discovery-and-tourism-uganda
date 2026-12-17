@@ -240,8 +240,10 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
         <!-- ROW 1: All Navigation Tabs + Currency Exchanger + Alerts + Settings in ONE Single Line -->
         <div style="width:100%; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
-                <a href="index.php" class="<?= ($currentPage === 'index.php' && !$isOffersView) ? 'active' : '' ?>">Packages</a>
-                <a href="index.php?offers=1" class="nav-offer-btn <?= $isOffersView ? 'active' : '' ?>">🔥 Offers</a>
+                <?php if (isset($_SESSION['user_id'])): ?>
+                    <a href="index.php" class="<?= ($currentPage === 'index.php' && !$isOffersView) ? 'active' : '' ?>">Packages</a>
+                    <a href="index.php?offers=1" class="nav-offer-btn <?= $isOffersView ? 'active' : '' ?>">🔥 Offers</a>
+                <?php endif; ?>
                 <a href="booking.php" class="<?= $currentPage === 'booking.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">📅 Booking</a>
                 <a href="safari_map.php" class="<?= $currentPage === 'safari_map.php' ? 'active' : '' ?>">🗺️ Live Safari Map</a>
                 <a href="gallery.php" class="<?= $currentPage === 'gallery.php' ? 'active' : '' ?>">Gallery</a>

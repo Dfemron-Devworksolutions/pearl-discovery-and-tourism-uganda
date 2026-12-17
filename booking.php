@@ -399,6 +399,10 @@ $ugDistricts = getUgandaDistrictsAndCities();
 
     <!-- 7 Sub-Menu Tabs -->
     <div class="sub-tabs">
+        <?php if (isset($_SESSION['user_id'])): ?>
+            <a href="index.php" class="btn btn-edit" style="border-color:var(--accent-neon);">📦 Safari Packages</a>
+            <a href="index.php?offers=1" class="btn btn-edit" style="border-color:#ffb703; color:#ffb703;">🔥 Special Offers</a>
+        <?php endif; ?>
         <?php foreach ($validTabs as $key => $label): ?>
             <a href="booking.php?tab=<?= urlencode($key) ?>" class="btn <?= $subMenu === $key ? '' : 'btn-edit' ?>">
                 <?= htmlspecialchars($label) ?>

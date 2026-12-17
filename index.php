@@ -1,6 +1,11 @@
 <?php
 require 'db.php';
 require_once 'currency_helper.php';
+
+if (!isset($_SESSION['user_id'])) {
+    header("Location: booking.php");
+    exit;
+}
 $feedback = '';
 
 // Load all active Ugandan Public Holidays into an associative map ['YYYY-MM-DD' => 'Holiday Name']
