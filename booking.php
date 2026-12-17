@@ -129,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
         $chosenActs = $_POST['chosen_activities'] ?? [];
         $actCatalog = json_decode($item['activities_json'] ?? '[]', true) ?: [];
         $actMap = [];
-        foreach ($actCatalog as $a) { $actMap[$a['name']] = (float)$a['price']; }
+        foreach ((is_array($actCatalog) ? $actCatalog : []) as $a) { if (is_array($a) && isset($a['name'])) { $actMap[$a['name']] = (float)($a['price'] ?? 0); } elseif (is_string($a)) { $actMap[$a] = 0.0; } }
         $actNames = [];
         $actTotalUsd = 0.0;
         foreach ($chosenActs as $cName) {
@@ -143,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
         $chosenServs = $_POST['chosen_services'] ?? [];
         $servCatalog = json_decode($item['services_json'] ?? '[]', true) ?: [];
         $servMap = [];
-        foreach ($servCatalog as $s) { $servMap[$s['name']] = (float)$s['price']; }
+        foreach ((is_array($servCatalog) ? $servCatalog : []) as $s) { if (is_array($s) && isset($s['name'])) { $servMap[$s['name']] = (float)($s['price'] ?? 0); } elseif (is_string($s)) { $servMap[$s] = 0.0; } }
         $servNames = [];
         $servTotalUsd = 0.0;
         foreach ($chosenServs as $sName) {
@@ -543,8 +543,10 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     <div class="catalog-grid">
                 <?php endif; ?>
                 <?php
-                    $acts  = json_decode($it['activities_json'] ?? '[]', true) ?: [];
-                    $servs = json_decode($it['services_json'] ?? '[]', true) ?: [];
+                    $rawActs  = json_decode((string)($it['activities_json'] ?? '[]'), true);
+                    $rawServs = json_decode((string)($it['services_json'] ?? '[]'), true);
+                    $acts  = is_array($rawActs) ? array_map(fn($x) => is_array($x) ? ['name' => (string)($x['name'] ?? ''), 'price' => (float)($x['price'] ?? 0)] : ['name' => (string)$x, 'price' => 0.0], $rawActs) : [];
+                    $servs = is_array($rawServs) ? array_map(fn($x) => is_array($x) ? ['name' => (string)($x['name'] ?? ''), 'price' => (float)($x['price'] ?? 0)] : ['name' => (string)$x, 'price' => 0.0], $rawServs) : [];
                     $stars = str_repeat('★', (int)$it['star_rating']) . str_repeat('☆', max(0, 5 - (int)$it['star_rating']));
                 ?>
                 <div class="catalog-card">
