@@ -352,35 +352,13 @@ window.DIALECT_FAMILY_MAP = {
 };
 
 window.CLOUD_ISO_MAP = {
-  en: "en",
-  sw: "sw",
-  afr: "sw",
-  fr: "fr",
-  de: "de",
-  "zh-CN": "zh-CN",
-  lg: "lg",
-  nyn: "lg",
-  cgg: "lg",
-  ttj: "lg",
-  nyo: "lg",
-  koo: "lg",
-  rw: "rw",
-  fmb: "rw",
-  nrg: "lg",
-  kpz: "sw",
-  luo: "ach",
-  xog: "lg",
-  laj: "ach",
-  ach: "ach",
-  teo: "sw",
-  kdi: "ach",
-  myx: "lg",
-  mhi: "sw",
-  kdj: "sw",
-  gwr: "lg",
-  nyd: "lg",
-  ln: "ln",
-  "ar-SD": "ar",
+  en:"en",sw:"sw",lg:"lg",nyn:"lg",cgg:"lg",ttj:"lg",nyo:"lg",xog:"lg",myx:"lg",gwr:"lg",nyd:"lg",lsm:"lg",ruu:"lg",nrg:"lg",rny:"lg",
+  ach:"ach",laj:"ach",luo:"luo",kdi:"luo",teo:"teo",kdj:"teo",ikx:"teo",teu:"teo",pok:"sw",lgg:"lgg",mhi:"lgg",kbo:"lgg",led:"lgg","nbl-ug":"lgg",
+  koo:"rw",tlj:"rw",fmb:"rw",kpz:"sw","ug-sgn":"sw",rw:"rw",rn:"rn",ki:"sw",kam:"sw","luo-ke":"luo",luy:"sw",mer:"sw",mas:"sw",suk:"sw",nyy:"sw",chg:"sw",
+  so:"so",am:"am",om:"om",ti:"ti",aa:"am","ar-SD":"ar",din:"sw",nus:"sw",bari:"sw",mg:"mg",afr:"sw",ln:"ln",kg:"ln",lua:"ln",
+  yo:"yo",ig:"ig",ha:"ha",ff:"ff",tw:"ak",ee:"ee",wo:"wo",bm:"bm",zu:"zu",xh:"xh",af:"af",st:"st",tn:"tn",sn:"sn",nd:"zu",ny:"ny",bem:"bem",ar:"ar",ber:"ar",
+  fr:"fr",de:"de",es:"es",pt:"pt",it:"it",nl:"nl",ru:"ru",uk:"uk",pl:"pl",sv:"sv",no:"no",da:"da",fi:"fi",el:"el",cs:"cs",ro:"ro",hu:"hu",tr:"tr",
+  he:"iw",fa:"fa",hi:"hi",ur:"ur",bn:"bn",pa:"pa",ta:"ta","zh-CN":"zh-CN","zh-TW":"zh-TW",ja:"ja",ko:"ko",vi:"vi",th:"th",id:"id",ms:"ms",tl:"tl"
 };
 
 window.getAllTranslatableTextNodes = function () {
@@ -600,7 +578,7 @@ window.translateSubtreeDeep = async function (rootEl, langCode) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core) return raw;
     if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v8_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
+    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
     return raw;
   }
 
@@ -621,7 +599,7 @@ window.translateSubtreeDeep = async function (rootEl, langCode) {
   function queue(raw, isVis) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v8_" + targetIso + "_" + p.core)) return; } catch (e) {}
+    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
     if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
   }
   nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
@@ -634,7 +612,7 @@ window.translateSubtreeDeep = async function (rootEl, langCode) {
       var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
       if (res.ok) {
         var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v8_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
+        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
       }
     } catch (e) {}
   }
@@ -663,7 +641,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core) return raw;
     if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v8_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
+    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
     return raw;
   }
 
@@ -684,7 +662,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
   function queue(raw, isVis) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v8_" + targetIso + "_" + p.core)) return; } catch (e) {}
+    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
     if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
   }
   nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
@@ -697,7 +675,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
       var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
       if (res.ok) {
         var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v8_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
+        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
       }
     } catch (e) {}
   }
@@ -726,7 +704,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core) return raw;
     if (dict[p.core]) return p.emoji + dict[p.core];
-    try { var c = localStorage.getItem("pt_v8_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
+    try { var c = localStorage.getItem("pt_v9_" + targetIso + "_" + p.core); if (c) return p.emoji + c; } catch (e) {}
     return raw;
   }
 
@@ -747,7 +725,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
   function queue(raw, isVis) {
     var p = window.splitLeadingEmoji(raw);
     if (!p.core || dict[p.core] || targetIso === "en" || p.core.length > 650) return;
-    try { if (localStorage.getItem("pt_v8_" + targetIso + "_" + p.core)) return; } catch (e) {}
+    try { if (localStorage.getItem("pt_v9_" + targetIso + "_" + p.core)) return; } catch (e) {}
     if (isVis) visibleMissing.add(p.core); else offscreenMissing.add(p.core);
   }
   nodes.forEach(function (n) { queue(n._origValue.trim(), window.isNodeInViewport(n)); });
@@ -760,7 +738,7 @@ window._unusedOldTranslateSubtreeDeep = async function (rootEl, langCode) {
       var res = await fetch("translate_api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: targetIso, texts: Array.from(setObj) }) });
       if (res.ok) {
         var j = await res.json();
-        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v8_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
+        if (j && j.translations) Object.keys(j.translations).forEach(function (k) { try { localStorage.setItem("pt_v9_" + targetIso + "_" + k, j.translations[k]); } catch (e) {} });
       }
     } catch (e) {}
   }

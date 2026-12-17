@@ -18,7 +18,7 @@ $isoMap = [
 ];
 $iso = $isoMap[$target] ?? $target;
 
-$cacheDir = sys_get_temp_dir() . '/pt_trans_v8';
+$cacheDir = sys_get_temp_dir() . '/pt_trans_v9';
 if (!is_dir($cacheDir)) @mkdir($cacheDir, 0777, true);
 $cacheFile = $cacheDir . '/lang_' . preg_replace('/[^a-zA-Z0-9\-]/', '_', $iso) . '.json';
 $cache = file_exists($cacheFile) ? (json_decode((string)@file_get_contents($cacheFile), true) ?: []) : [];
@@ -37,7 +37,7 @@ foreach ($texts as $t) {
 
 $missingList = array_keys($missing);
 if (!empty($missingList)) {
-    $chunks = array_chunk($missingList, 45);
+    $chunks = array_chunk($missingList, 40);
     $gHost  = 'translate.' . 'googleapis.com';
     $dirty  = false;
 
@@ -50,8 +50,8 @@ if (!empty($missingList)) {
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 2,
-                CURLOPT_CONNECTTIMEOUT => 1,
+                CURLOPT_TIMEOUT => 3,
+                CURLOPT_CONNECTTIMEOUT => 2,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_SSL_VERIFYPEER => false,
                 CURLOPT_USERAGENT => 'Mozilla/5.0'
