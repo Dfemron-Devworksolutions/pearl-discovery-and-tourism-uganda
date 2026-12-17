@@ -10,7 +10,7 @@ if (isset($_GET['set_lang'])) {
 $displayMode = $_SESSION['display_mode'] ?? 'web';
 $appLang = $_SESSION['app_lang'] ?? 'en';
 
-// 29-Language Registry (Ugandan, Regional East/Central African & International Languages)
+// 90-Language Registry (Ugandan, Regional East/Central African & International Languages)
 $ALL_LANGUAGES = [
     'en'      => 'English',
     'sw'      => 'Kiswahili',
@@ -41,6 +41,53 @@ $ALL_LANGUAGES = [
     'nyd'     => 'Lunyole',
     'ln'      => 'Congolese (Lingala)',
     'ar-SD'   => 'Sudanese (Arabic / Juba)',
+    'adh'     => 'Jopadhola (Jap Toororo)',
+    'gwr'     => 'Gwere (Lugwere)',
+    'alz'     => 'Alur',
+    'ikk'     => 'Ik',
+    'kcn'     => 'Nubi',
+    'bxk'     => 'Bukusu',
+    'luc'     => 'Aringa',
+    'keo'   => 'Kakwa',
+    'lsm'   => 'Saamya-Gwe',
+    'ruc'   => 'Ruruuli-Runyala',
+    'pko'   => 'Pokoot',
+    'kdi'   => 'Kumam',
+    'kpz'   => 'Kupsapiiny',
+    'ukv'   => 'Kuku',
+    'rub'   => 'Gungu',
+    'rwm'   => 'Amba',
+    'lgg'   => 'Lugbara',
+    'dno'   => 'Ndrulo',
+    'kdj'   => 'Ng'akarimojong',
+    'nyp'   => 'Nyang'i',
+    'teu'   => 'Soo',
+    'snm'   => 'Southern Ma'di',
+    'lth'   => 'Thur',
+    'tlj'   => 'Talinga-Bwisi',
+    'ki'    => 'Kikuyu',
+    'kg'    => 'Kongo',
+    'ln'    => 'Lingala',
+    'no'    => 'Norwegian',
+    'pl'    => 'Polish',
+    'pt'    => 'Portuguese',
+    'ru'    => 'Russian',
+    'so'    => 'Somali',
+    'su'    => 'Sudanese',
+    'sv'    => 'Swedish',
+    'tr'    => 'Turkish',
+    'uk'    => 'Ukrainian',
+    'cy'    => 'Welsh',
+    'yo'    => 'Yoruba',
+    'za'    => 'Zhuang, Chuang',
+    'zu'    => 'Zulu',
+    'vi'    => 'Veitnamese',
+    'th'    => 'Thai',
+    'ss'    => 'Swati',
+    'st'    => 'Sesotho',
+    'tn'    => 'Setswana',
+    'sn'    => 'Shona',
+    'it'    => 'Italian',
 ];
 ?>
 
@@ -113,7 +160,7 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
         <button type="button" onclick="window.toggleSettingsModal()" style="padding:3px 9px; background:var(--danger-neon); border-color:var(--danger-neon); color:#fff;">✕</button>
     </div>
 
-    <label style="font-size:13px; color:var(--text-muted);">🌐 System Language (29 Languages)</label>
+    <label style="font-size:13px; color:var(--text-muted);">🌐 System Language (90 Languages)</label>
     <select id="systemLangSelect" onchange="window.applySystemLanguage(this.value)" style="margin-bottom:12px;">
         <?php foreach ($ALL_LANGUAGES as $code => $label): ?>
             <option value="<?= htmlspecialchars($code) ?>" <?= $appLang === $code ? 'selected' : '' ?>>
