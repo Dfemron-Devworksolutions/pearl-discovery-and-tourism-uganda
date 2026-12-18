@@ -127,7 +127,9 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         </div>
     </div>
 
-    <div id="noMappedRouteNotice" style="display:block; background:#13201b; border:1.5px solid #ffb703; border-left:5px solid #ffb703; color:#ffb703; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">&#128221; Note: Please use the Quick add official way points in yellow Tabs below to map any location(s) / destination(s) of choice to confirm the route map of your booking.</div>
+    <div id="noMappedRouteNotice" style="display:none; background:#13201b; border:1.5px solid #00f59b; border-left:5px solid #ffb703; color:#f0fdf4; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">
+        <span style="color:#ffb703;">&#128221; Note:</span> Please use the Quick add official way points in yellow Tabs below to map any location(s) / destination(s) of choice to confirm the route map of your booking.
+    </div>
     <?php if ($feedback): ?>
         <div class="alert <?= strpos($feedback, 'Error') === 0 ? 'error' : '' ?>"><?= htmlspecialchars($feedback) ?></div>
     <?php endif; ?>
@@ -733,6 +735,17 @@ window.savePlannerRouteDirectly = async function (silentRedirectCallback) {
 };
 
 // Auto-launch Confirmed Route OR display exact "Client didn't Pin or map..." message
+function showBookingRouteNoteIfNeeded() {
+    const params = new URLSearchParams(window.location.search);
+    const bookingId = parseInt(params.get('booking_id') || '0', 10);
+    const openConfirmed = params.get('open_confirmed') === '1' || bookingId > 0;
+    const noticeEl = document.getElementById('noMappedRouteNotice');
+    if (!noticeEl) return;
+    if ((openConfirmed && bookingId > 0 && window.ptBookingHasNoPins) || (bookingId === 0 && (!Array.isArray(window.ptSavedBookingRoute) || window.ptSavedBookingRoute.length === 0))) {
+        noticeEl.style.display = 'block';
+    }
+}
+document.addEventListener('DOMContentLoaded', showBookingRouteNoteIfNeeded);
 window.addEventListener('load', function () {
     const params = new URLSearchParams(window.location.search);
     const bookingId = parseInt(params.get('booking_id') || '0', 10);
@@ -759,7 +772,6 @@ window.addEventListener('load', function () {
     }
 
     if (openConfirmed && Array.isArray(savedRoute) && savedRoute.length >= 1) {
-        const nEl = document.getElementById("noMappedRouteNotice"); if (nEl) nEl.style.display = "none";
         window.ptActiveRoutePins = savedRoute;
         setTimeout(function () {
             window.ptHasUnsavedRoutePins = false;
