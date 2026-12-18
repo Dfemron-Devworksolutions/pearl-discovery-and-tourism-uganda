@@ -312,7 +312,7 @@ $packages = $stmt->fetchAll();
                             <input type="number" name="num_guests" class="guest-input" min="1" max="<?= (int)$p['max_capacity'] ?>" value="1" required>
                             
                             <p style="background:var(--accent-neon-soft); color:var(--accent-neon); padding:10px; border-radius:6px; font-weight:bold; text-align:center;">
-                                Estimated Total (Plus 18% VAT): <span class="live-total"><?= formatMoney(round($originalUsd * 1.18, 2)) ?></span>
+                                Estimated Total (VAT inclussive): <span class="live-total"><?= formatMoney(round($originalUsd * 1.18, 2)) ?></span>
                             </p>
                             
                             <button type="submit" name="book_package" style="width:100%;">
