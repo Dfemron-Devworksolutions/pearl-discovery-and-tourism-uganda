@@ -54,17 +54,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_package'])) {
             ? (float)$pkg['price_usd'] * (1 - ($discount / 100))
             : (float)$pkg['price_usd'];
 
-        $total_cost_usd = $effectiveUnitUsd * $num_guests;
+        $subTotalUsd    = $effectiveUnitUsd * $num_guests;
+        $vatAmountUsd   = round($subTotalUsd * 0.18, 2);
+        $total_cost_usd = round($subTotalUsd + $vatAmountUsd, 2);
 
         if ($discountApplies) {
             $occasion = $isUgHoliday ? $ugHolidaysMap[$travel_date] : date('l', strtotime($travel_date)) . ' Weekend';
-            $note = "Booked under {$discount}% Offer ({$occasion})";
+            $note = "Booked under {$discount}% Offer ({$occasion}) | Sub-Total: $" . number_format($subTotalUsd, 2) . " + VAT (18%): $" . number_format($vatAmountUsd, 2);
         } elseif ($discount > 0) {
             $note = "Weekday booking (Standard rate applied; {$discount}% offer valid only on Weekends & UG Holidays)";
         } else {
             $note = "Awaiting initial review";
         }
 
+        if (empty($note)) { $note = "Standard Rate | Sub-Total: $" . number_format($subTotalUsd, 2) . " + VAT (18%): $" . number_format($vatAmountUsd, 2); }
         $savedRouteJson = $_SESSION['pending_saved_route'] ?? null;
         $ins = $pdo->prepare("INSERT INTO bookings (user_id, package_id, travel_date, num_guests, total_cost, status_reason, saved_route_json) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $ins->execute([$_SESSION['user_id'], $package_id, $travel_date, $num_guests, $total_cost_usd, $note, $savedRouteJson]);
@@ -309,7 +312,7 @@ $packages = $stmt->fetchAll();
                             <input type="number" name="num_guests" class="guest-input" min="1" max="<?= (int)$p['max_capacity'] ?>" value="1" required>
                             
                             <p style="background:var(--accent-neon-soft); color:var(--accent-neon); padding:10px; border-radius:6px; font-weight:bold; text-align:center;">
-                                Estimated Total: <span class="live-total"><?= formatMoney($originalUsd) ?></span>
+                                Estimated Total (Plus 18% VAT): <span class="live-total"><?= formatMoney(round($originalUsd * 1.18, 2)) ?></span>
                             </p>
                             
                             <button type="submit" name="book_package" style="width:100%;">
@@ -410,7 +413,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const total = activeUnitPrice * Math.max(1, guests);
+            const total = (activeUnitPrice * Math.max(1, guests)) * 1.18;
             totalDisplay.textContent = symbol + total.toLocaleString('en-US', {
                 minimumFractionDigits: decimals,
                 maximumFractionDigits: decimals
