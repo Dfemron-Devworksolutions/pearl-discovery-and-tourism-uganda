@@ -127,7 +127,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         </div>
     </div>
 
-    <div id="noMappedRouteNotice" style="display:none; background:#13201b; border:1.5px solid #ffb703; border-left:5px solid #ffb703; color:#ffb703; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">
+    <div id="noMappedRouteNotice" style="display:block; background:#13201b; border:1.5px solid #ffb703; border-left:5px solid #ffb703; color:#ffb703; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">
         📝 Note: Please use the Quick add official way points in yellow Tabs below to map any location(s) / destination(s) of choice to confirm the route map of your booking.
     </div>
     <?php if ($feedback): ?>
@@ -761,6 +761,7 @@ window.addEventListener('load', function () {
     }
 
     if (openConfirmed && Array.isArray(savedRoute) && savedRoute.length >= 1) {
+        const nEl = document.getElementById("noMappedRouteNotice"); if (nEl) nEl.style.display = "none";
         window.ptActiveRoutePins = savedRoute;
         setTimeout(function () {
             window.ptHasUnsavedRoutePins = false;
