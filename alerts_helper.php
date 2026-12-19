@@ -422,7 +422,7 @@ if (isset($_GET['alerts_api'])) {
         SELECT * FROM admin_alerts
         $whereSql
         ORDER BY is_pinned DESC, is_favorite DESC, alert_id DESC
-        LIMIT $rowLimit
+        LIMIT " . (int)$rowLimit . "
     ")->fetchAll();
 
     echo json_encode([

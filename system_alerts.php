@@ -4,6 +4,12 @@ require_once 'currency_helper.php';
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header("Location: index.php"); exit; }
 $allUsersList = [];
 try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM users ORDER BY full_name ASC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+$initialAlerts = [];
+$initialUnread = 0;
+try {
+    $initialUnread = (int)$pdo->query("SELECT COUNT(*) FROM admin_alerts WHERE is_read = 0")->fetchColumn();
+    $initialAlerts = $pdo->query("SELECT * FROM admin_alerts ORDER BY is_pinned DESC, is_favorite DESC, alert_id DESC LIMIT 250")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,7 +44,7 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
       <h2 style="margin:0;">&#128276; System Alerts &amp; Live Security / Telemetry Feed</h2>
       <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Admin-only monitoring — Scroll through messages, or <strong>double-click / right-click</strong> any message to open it in the Popup Reader.</p>
     </div>
-    <span id="alertsSummaryBadge" style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 14px; border-radius:20px; font-weight:700;">Loading...</span>
+    <span id="alertsSummaryBadge" style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 14px; border-radius:20px; font-weight:700;"><?= $initialUnread ?> Unread &bull; <?= count($initialAlerts) ?> Total Messages</span>
   </div>
   <div style="background:#13201b; border:1px solid var(--border-color); border-radius:10px; padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -110,6 +116,8 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
 </div>
 
 <script>
+window.INITIAL_ALERTS = <?= json_encode($initialAlerts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+window.INITIAL_UNREAD = <?= (int)$initialUnread ?>;
 let currentAlertFilter = 'all', alertsMapById = {}, activeReaderAlertId = 0, contextTargetAlertId = 0;
 function escAlertText(v) { const d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
 
@@ -187,7 +195,25 @@ async function broadcastCurrentReaderAlert() { if (!activeReaderAlertId || !conf
 async function handleAdminAlertMenu(sel) { const v = sel.value; if (v === 'mark_all' || v === 'mark' || v === 'delete_selected') { await quickBulkAlerts(v); sel.value = currentAlertFilter; return; } currentAlertFilter = v; loadAdminAlerts(currentAlertFilter); }
 async function quickBulkAlerts(v) { if (v === 'mark_all') { await fetch('alerts_helper.php?alerts_api=mark_all'); loadAdminAlerts(currentAlertFilter); return; } const ids = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value); if (ids.length === 0) { alert('Please tick at least one alert checkbox first.'); return; } if (v === 'delete_selected' && !confirm('Delete ' + ids.length + ' selected alert(s)?')) return; const act = (v === 'mark') ? 'mark_selected' : 'delete_selected'; await fetch('alerts_helper.php?alerts_api=' + act, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); const sa = document.getElementById('selectAllPageAlerts'); if (sa) sa.checked = false; loadAdminAlerts(currentAlertFilter); }
 async function runSingleAlertAction(act, id) { await fetch('alerts_helper.php?alerts_api=' + encodeURIComponent(act) + '&id=' + encodeURIComponent(id)); await loadAdminAlerts(currentAlertFilter); }
-document.addEventListener('DOMContentLoaded', () => { loadAdminAlerts('all'); setInterval(() => loadAdminAlerts(currentAlertFilter), 6000); });
+document.addEventListener('DOMContentLoaded', () => {
+    if (Array.isArray(window.INITIAL_ALERTS)) {
+        alertsMapById = {};
+        window.INITIAL_ALERTS.forEach(it => { alertsMapById[Number(it.alert_id)] = it; });
+        const listEl = document.getElementById('adminAlertsListContainer');
+        if (listEl && window.INITIAL_ALERTS.length === 0) {
+            listEl.innerHTML = '<div style="padding:28px; text-align:center; color:#9eb3aa; font-size:14px;">No system alerts recorded yet.</div>';
+        } else if (listEl) {
+            listEl.innerHTML = window.INITIAL_ALERTS.map(a => {
+                const aid = Number(a.alert_id), isUnread = Number(a.is_read) === 0, isPinned = Number(a.is_pinned) === 1, isFav = Number(a.is_favorite) === 1;
+                const rowBg = isUnread ? 'rgba(0, 245, 155, 0.06)' : 'transparent';
+                const titleCol = a.severity === 'DANGER' ? '#ff4d6d' : (a.severity === 'WARNING' ? '#ffb703' : (isUnread ? '#00f59b' : '#cbd5e1'));
+                return `<div class="alert-feed-item" data-alert-id="${aid}" ondblclick="openAlertReaderModal(${aid})" oncontextmenu="openAlertContextMenu(event, ${aid})" title="Double-click or Right-click to open full message reader" style="background:${rowBg};"><div style="display:flex; align-items:flex-start; gap:10px;"><input type="checkbox" class="alert-select-cb" value="${aid}" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()" style="margin-top:4px; width:auto;"><div style="flex:1;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:${titleCol}; font-size:14.5px;">${isPinned ? '&#128204; ' : ''}${isFav ? '&#11088; ' : ''}${escAlertText(a.title)}</strong><small style="color:#94a3b8; font-size:11.5px;">${escAlertText(a.source_channel || 'System')} • ${escAlertText(a.created_at || '')}</small></div><div style="color:#e2f1ec; margin:5px 0 6px; line-height:1.45;">${escAlertText(a.message)}</div><div style="display:flex; gap:14px; font-size:12px; margin-top:6px;" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><a href="javascript:void(0)" onclick="openAlertReaderModal(${aid})" style="color:#00f59b; text-decoration:none; font-weight:600;">&#128214; Read Popup</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_pin', ${aid})" style="color:${isPinned ? '#ffb703' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isPinned ? 'Unpin' : '&#128204; Pin'}</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_favorite', ${aid})" style="color:${isFav ? '#facc15' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isFav ? '&#9733; Favorited' : '&#9734; Mark favorite'}</a><a href="javascript:void(0)" onclick="if(confirm('Delete this alert message?')) runSingleAlertAction('delete', ${aid})" style="color:#f87171; text-decoration:none; font-weight:600;">&#128465; Delete</a></div></div></div></div>`;
+            }).join('');
+        }
+    }
+    loadAdminAlerts('all');
+    setInterval(() => loadAdminAlerts(currentAlertFilter), 6000);
+});
 
 </script>
 <?php include 'footer.php'; ?>
