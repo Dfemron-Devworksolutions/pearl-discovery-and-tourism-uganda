@@ -3,8 +3,10 @@ ob_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 require 'db.php';
 require_once 'user_profile_helper.php';
+require_once 'rbac_helper.php';
+ensureRbacAndMailSchema($pdo);
 ensureUserProfileColumns($pdo);
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['director', 'admin'], true)) {
     header("Location: login.php");
     exit;
 }
@@ -67,7 +69,7 @@ if ($searchUser !== '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Management - Pearl Trails T &amp; T Uganda Ltd</title>
+    <title>User Management - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .status-Active { color: var(--accent-neon); font-weight: bold; }

@@ -55,7 +55,7 @@ function checkAndAlertAbusiveLanguage(PDO $pdo, string $text, string $contextLab
             $pdo,
             'ABUSE_DETECTED',
             'DANGER',
-            '🚨 Violent / Abusive Language Detected!',
+            'ðŸš¨ Violent / Abusive Language Detected!',
             $alertMsg,
             $contextLabel
         );
@@ -117,7 +117,7 @@ if (isset($pdo) && $pdo instanceof PDO && PHP_SAPI !== 'cli') {
                 $pdo,
                 'HACK_ATTEMPT',
                 'DANGER',
-                '🛡️ System Attempted Hacking Blocked!',
+                'ðŸ›¡ï¸ System Attempted Hacking Blocked!',
                 "Suspicious payload ($sig) detected from $actor on $page.",
                 $page
             );
@@ -136,14 +136,14 @@ if (isset($pdo) && $pdo instanceof PDO && PHP_SAPI !== 'cli') {
 
         // Track Sign-Out
         if ($script === 'logout.php') {
-            triggerAdminAlert($pdo, 'USER_SIGNOUT', 'INFO', '🚪 User Signed Out', "$actorName signed out of the system.", 'logout.php');
+            triggerAdminAlert($pdo, 'USER_SIGNOUT', 'INFO', 'ðŸšª User Signed Out', "$actorName signed out of the system.", 'logout.php');
         }
 
         // Track Search Queries across site
         $searchTerm = trim((string)($_GET['search'] ?? $_GET['q'] ?? $_GET['search_user'] ?? $_GET['destination'] ?? ''));
         if ($searchTerm !== '' && ($_SESSION['last_logged_search'] ?? '') !== $searchTerm) {
             $_SESSION['last_logged_search'] = $searchTerm;
-            triggerAdminAlert($pdo, 'USER_SEARCH', 'INFO', '🔍 System Search Performed', "$actorName searched for: \"$searchTerm\" on $script.", $script);
+            triggerAdminAlert($pdo, 'USER_SEARCH', 'INFO', 'ðŸ” System Search Performed', "$actorName searched for: \"$searchTerm\" on $script.", $script);
         }
 
         // Track Page Visits (throttled to once per page per 5 mins to prevent spam)
@@ -153,7 +153,7 @@ if (isset($pdo) && $pdo instanceof PDO && PHP_SAPI !== 'cli') {
         if (($now - $lastVisitTime) > 300 || $lastVisitPage !== $script) {
             $_SESSION['last_visit_alert_ts'] = $now;
             $_SESSION['last_visit_alert_page'] = $script;
-            triggerAdminAlert($pdo, 'PAGE_VISIT', 'INFO', '👁️ User Visit Activity', "$actorName visited $script.", $script);
+            triggerAdminAlert($pdo, 'PAGE_VISIT', 'INFO', 'ðŸ‘ï¸ User Visit Activity', "$actorName visited $script.", $script);
         }
 
         // Periodic User Volume (Day / Week / Month / Year) & Average Network Coverage Report (every 6 hours)
@@ -172,8 +172,8 @@ if (isset($pdo) && $pdo instanceof PDO && PHP_SAPI !== 'cli') {
                     $pdo,
                     'TRAFFIC_COVERAGE_DIGEST',
                     'INFO',
-                    '📊 User Volume & Network Coverage Summary',
-                    "New Users — Day: $uDay | Week: $uWeek | Month: $uMonth | Year: $uYear. Avg Network Coverage: $covLabel ({$avgRtt}ms RTT).",
+                    'ðŸ“Š User Volume & Network Coverage Summary',
+                    "New Users â€” Day: $uDay | Week: $uWeek | Month: $uMonth | Year: $uYear. Avg Network Coverage: $covLabel ({$avgRtt}ms RTT).",
                     'Telemetry Engine',
                     null,
                     null,
@@ -214,7 +214,7 @@ if (isset($_GET['alerts_api'])) {
                 $pdo,
                 'POOR_NETWORK',
                 'WARNING',
-                '📶 Poor Network Coverage Detected',
+                'ðŸ“¶ Poor Network Coverage Detected',
                 "$actor is experiencing high network latency ({$rtt}ms RTT) on $page.",
                 $page,
                 $lat,
@@ -237,8 +237,8 @@ if (isset($_GET['alerts_api'])) {
                     $pdo,
                     'GPS_LOCATION',
                     'INFO',
-                    "🛰️ Live GPS Position [$medium]",
-                    "$actor located at Lat " . round($lat, 5) . ", Lng " . round($lng, 5) . " ($altText) — Medium: $medium.",
+                    "ðŸ›°ï¸ Live GPS Position [$medium]",
+                    "$actor located at Lat " . round($lat, 5) . ", Lng " . round($lng, 5) . " ($altText) â€” Medium: $medium.",
                     $page,
                     $lat,
                     $lng,
@@ -264,7 +264,7 @@ if (isset($_GET['alerts_api'])) {
                             $pdo,
                             'HARSH_WEATHER',
                             'DANGER',
-                            '⛈️ Harsh Weather Prediction Warning!',
+                            'â›ˆï¸ Harsh Weather Prediction Warning!',
                             "Severe weather detected near $actor ($medium @ " . round($lat, 4) . ", " . round($lng, 4) . "): Wind {$wind} km/h, Precip {$rain} mm, WMO Code {$wCode}.",
                             'Weather Radar',
                             $lat,
@@ -366,7 +366,7 @@ if (isset($_GET['alerts_api'])) {
                 $pdo,
                 'DISTRIBUTED_NOTICE',
                 $row['severity'] ?? 'INFO',
-                '📤 Distributed Alert (' . count($recList) . ' Recipients) -> ' . mb_substr($joinedRecipients, 0, 120),
+                'ðŸ“¤ Distributed Alert (' . count($recList) . ' Recipients) -> ' . mb_substr($joinedRecipients, 0, 120),
                 "Recipients: {$joinedRecipients}\n\nOriginal Alert (#{$id} - {$row['title']}):\n{$row['message']}",
                 'Admin Distribution'
             );
@@ -403,7 +403,7 @@ if (isset($_GET['alerts_api'])) {
                 $pdo,
                 'SYSTEM_BROADCAST',
                 'WARNING',
-                '📢 System-Wide Broadcast Sent: ' . $row['title'],
+                'ðŸ“¢ System-Wide Broadcast Sent: ' . $row['title'],
                 $row['message'],
                 'Broadcast Engine'
             );
@@ -411,6 +411,39 @@ if (isset($_GET['alerts_api'])) {
         } else {
             echo json_encode(['status' => 'error', 'message' => 'Alert record not found.']);
         }
+        exit;
+    }
+
+    if ($action === 'send_custom_mail' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        require_once __DIR__ . '/rbac_helper.php';
+        ensureRbacAndMailSchema($pdo);
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $recipients = is_array($body['recipients'] ?? null) ? $body['recipients'] : [];
+        $subject = trim((string)($body['subject'] ?? 'Official Communication - Pearl Discovery and Tourism Uganda'));
+        $msgBody = trim((string)($body['message'] ?? ''));
+        if (empty($recipients) || $msgBody === '') {
+            echo json_encode(['status' => 'error', 'message' => 'Please add at least one Department or User recipient and enter your message.']);
+            exit;
+        }
+        $senderId = (int)($_SESSION['user_id'] ?? 0);
+        $senderName = (string)($_SESSION['full_name'] ?? 'System Administration');
+        $senderRole = (string)($_SESSION['role'] ?? 'admin');
+        $insM = $pdo->prepare("INSERT INTO system_mails (sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, 'Administration & Management', ?, ?, ?, ?)");
+        $sentLabels = [];
+        foreach ($recipients as $rec) {
+            $recStr = trim((string)$rec);
+            if ($recStr === '') continue;
+            if (stripos($recStr, 'Dept:') === 0) {
+                $deptName = trim(substr($recStr, 5));
+                $insM->execute([$senderId, $senderName, $senderRole, 'department', $deptName, $subject, $msgBody]);
+                $sentLabels[] = $deptName;
+            } else {
+                $targetVal = preg_match('/-\s*([^\s)]+@[^\s)]+)\)/', $recStr, $m) ? $m[1] : $recStr;
+                $insM->execute([$senderId, $senderName, $senderRole, 'user', $targetVal, $subject, $msgBody]);
+                $sentLabels[] = $recStr;
+            }
+        }
+        echo json_encode(['status' => 'ok', 'message' => 'Mail sent to ' . count($sentLabels) . ' recipient(s): ' . implode(', ', $sentLabels)]);
         exit;
     }
 

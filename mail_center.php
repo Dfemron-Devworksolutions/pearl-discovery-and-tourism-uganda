@@ -1,0 +1,94 @@
+<?php
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'rbac_helper.php';
+if (!isset($_SESSION['user_id'])) { header("Location: login.php"); exit; }
+ensureRbacAndMailSchema($pdo);
+$uid = (int)$_SESSION['user_id'];
+$role = (string)($_SESSION['role'] ?? 'tourist');
+$canCompose = userCanComposeMail($pdo);
+$uStmt = $pdo->prepare("SELECT full_name, email, role, department_name, can_send_mail FROM users WHERE user_id = ?");
+$uStmt->execute([$uid]);
+$me = $uStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+$myName = (string)($me['full_name'] ?? $_SESSION['full_name'] ?? 'User');
+$myEmail = (string)($me['email'] ?? '');
+$myDept = (string)($me['department_name'] ?? '');
+$flash = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_system_mail'])) {
+    if (!$canCompose) {
+        $flash = "Error: Read-Only Mail status. Request Administration to upgrade your Mail Rights.";
+    } else {
+        $recType = ($_POST['recipient_type'] ?? 'department') === 'user' ? 'user' : 'department';
+        $recVal  = trim((string)($_POST['recipient_value'] ?? ''));
+        $subj    = trim((string)($_POST['subject'] ?? ''));
+        $bodyTxt = trim((string)($_POST['body'] ?? ''));
+        $parentId = !empty($_POST['parent_mail_id']) ? (int)$_POST['parent_mail_id'] : null;
+        if ($recVal !== '' && $subj !== '' && $bodyTxt !== '') {
+            $ins = $pdo->prepare("INSERT INTO system_mails (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins->execute([$parentId, $uid, $myName, $role, $myDept !== '' ? $myDept : ucfirst($role), $recType, $recVal, $subj, $bodyTxt]);
+            $flash = "Mail sent successfully to " . htmlspecialchars($recVal) . "!";
+        } else {
+            $flash = "Error: Please select a recipient, enter a subject, and write your message.";
+        }
+    }
+}
+if (isset($_GET['mark_mail_read'])) {
+    $pdo->prepare("UPDATE system_mails SET is_read = 1 WHERE mail_id = ?")->execute([(int)$_GET['mark_mail_read']]);
+}
+if (in_array($role, ['director', 'admin'], true)) {
+    $mails = $pdo->query("SELECT * FROM system_mails ORDER BY mail_id DESC LIMIT 150")->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $mStmt = $pdo->prepare("SELECT * FROM system_mails WHERE sender_id = ? OR (recipient_type = 'user' AND (recipient_value = ? OR recipient_value = ?)) OR (recipient_type = 'department' AND ? != '' AND recipient_value = ?) ORDER BY mail_id DESC LIMIT 150");
+    $mStmt->execute([$uid, (string)$uid, $myEmail, $myDept, $myDept]);
+    $mails = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+}
+$departments = getSystemDepartments();
+$directoryUsers = $pdo->query("SELECT user_id, full_name, email, role, department_name FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>System Mail Center - Pearl Discovery and Tourism Uganda</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<?php include 'navbar.php'; ?>
+<div class="container" style="max-width:1160px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div><h2 style="margin:0;">&#9993; System Mail &amp; Departmental Communications</h2><p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Pearl Discovery and Tourism Uganda — Secure internal messaging across Top Management, Administration, Departments &amp; Upgraded Users.</p></div>
+        <span style="padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:700; background:rgba(0,245,155,0.12); color:var(--accent-neon);"><?= $canCompose ? 'Direct Compose & Reply Rights Active' : 'Read-Only Inbox (Upgrade Required)' ?></span>
+    </div>
+    <?php if ($flash): ?><div class="alert <?= strpos($flash, 'Error') === 0 ? 'error' : '' ?>"><?= $flash ?></div><?php endif; ?>
+    <?php if ($canCompose): ?>
+        <div class="card" style="margin-bottom:20px; border:1px solid var(--accent-neon);">
+            <h3 style="margin-top:0; color:var(--accent-neon);">Compose / Reply System Mail</h3>
+            <form method="POST">
+                <input type="hidden" name="parent_mail_id" id="mailParentId" value="">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                    <div><label>Send To Type *</label><select name="recipient_type" id="mailRecTypeSelect" onchange="toggleMailRecipientPicker()"><option value="department">Company Department</option><option value="user">Specific System User / Staff / Admin</option></select></div>
+                    <div id="deptPickerWrap"><label>Select Department *</label><select name="recipient_value" id="deptRecSelect"><?php foreach ($departments as $dName): ?><option value="<?= htmlspecialchars($dName) ?>"><?= htmlspecialchars($dName) ?></option><?php endforeach; ?></select></div>
+                    <div id="userPickerWrap" style="display:none;"><label>Select User / Staff / Admin *</label><select id="userRecSelect" disabled><?php foreach ($directoryUsers as $du): ?><option value="<?= htmlspecialchars($du['email'] ?: (string)$du['user_id']) ?>"><?= htmlspecialchars($du['full_name'] . ' (' . strtoupper($du['role']) . ($du['department_name'] ? ' - ' . $du['department_name'] : '') . ')') ?></option><?php endforeach; ?></select></div>
+                </div>
+                <label>Subject *</label><input type="text" name="subject" id="mailSubjectInput" required placeholder="Enter mail subject...">
+                <label>Message Body *</label><textarea name="body" id="mailBodyInput" rows="3" required placeholder="Type your message..."></textarea>
+                <button type="submit" name="send_system_mail" class="btn">&#9993; Send Mail</button>
+            </form>
+        </div>
+    <?php endif; ?>
+    <div class="card">
+        <h3 style="margin-top:0;">Inbox &amp; Sent Communications (<?= count($mails) ?>)</h3>
+        <?php if (empty($mails)): ?><p style="color:var(--text-muted);">No system mails in your folder yet.</p><?php else: ?>
+            <div style="max-height:480px; overflow-y:scroll; padding-right:8px;">
+                <?php foreach ($mails as $m): ?>
+                    <div style="padding:13px 15px; border-bottom:1px solid #1e332b; background:<?= (int)$m['is_read'] === 0 ? 'rgba(0,245,155,0.06)' : 'transparent' ?>;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:var(--accent-neon); font-size:15px;"><?= htmlspecialchars($m['subject']) ?></strong><small style="color:#94a3b8;"><?= htmlspecialchars($m['created_at']) ?></small></div>
+                        <div style="font-size:12px; color:#ffb703; margin:3px 0 6px;">From: <strong><?= htmlspecialchars($m['sender_name']) ?></strong> (<?= strtoupper(htmlspecialchars($m['sender_role'])) ?>) &rarr; To <?= htmlspecialchars(ucfirst($m['recipient_type'])) ?>: <strong><?= htmlspecialchars($m['recipient_value']) ?></strong></div>
+                        <div style="color:#f0fdf4; font-size:14px; line-height:1.5; white-space:pre-wrap;"><?= htmlspecialchars($m['body']) ?></div>
+                        <div style="display:flex; gap:12px; margin-top:8px; font-size:12px;">
+                            <?php if ((int)$m['is_read'] === 0 && (int)$m['sender_id'] !== $uid): ?><a href="mail_center.php?mark_mail_read=<?= (int)$m['mail_id'] ?>" style="color:#00f59b;">Mark Read</a><?php endif; ?>
+                            <?php if ($canCompose && (int)$m['sender_id'] !== $uid): ?><a href="javascript:void(0)" onclick='replyToSystemMail(<?= json_encode($m, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)' style="color:#38bdf8; font-weight:700;">Reply</a><?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
