@@ -351,22 +351,31 @@ if (isset($_GET['alerts_api'])) {
     if ($action === 'distribute_msg' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $body = json_decode(file_get_contents('php://input'), true) ?: [];
         $id = (int)($body['id'] ?? 0);
-        $recipient = trim((string)($body['recipient'] ?? ''));
+        $recList = is_array($body['recipients'] ?? null) ? $body['recipients'] : [];
+        if (empty($recList) && !empty($body['recipient'])) {
+            $recList = array_filter(array_map('trim', explode(',', (string)$body['recipient'])));
+        }
+        $recList = array_values(array_unique(array_filter(array_map('trim', $recList))));
+
         $stmt = $pdo->prepare("SELECT * FROM admin_alerts WHERE alert_id = ?");
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($row && $recipient !== '') {
+        if ($row && !empty($recList)) {
+            $joinedRecipients = implode(', ', $recList);
             triggerAdminAlert(
                 $pdo,
                 'DISTRIBUTED_NOTICE',
                 $row['severity'] ?? 'INFO',
-                '📤 Distributed Alert -> ' . $recipient . ': ' . $row['title'],
-                $row['message'],
+                '📤 Distributed Alert (' . count($recList) . ' Recipients) -> ' . mb_substr($joinedRecipients, 0, 120),
+                "Recipients: {$joinedRecipients}\n\nOriginal Alert (#{$id} - {$row['title']}):\n{$row['message']}",
                 'Admin Distribution'
             );
-            echo json_encode(['status' => 'ok', 'message' => "Alert #$id distributed to $recipient."]);
+            echo json_encode([
+                'status' => 'ok',
+                'message' => "Alert #$id distributed to " . count($recList) . " recipient(s): $joinedRecipients"
+            ]);
         } else {
-            echo json_encode(['status' => 'error', 'message' => 'Please specify a recipient to distribute this message.']);
+            echo json_encode(['status' => 'error', 'message' => 'Please select or add at least one user or department recipient.']);
         }
         exit;
     }

@@ -3,7 +3,7 @@ require_once 'db.php';
 require_once 'currency_helper.php';
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') { header("Location: index.php"); exit; }
 $allUsersList = [];
-try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM users ORDER BY full_name ASC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
 $initialAlerts = [];
 $initialUnread = 0;
 try {
@@ -88,16 +88,33 @@ try {
     </div>
     <div id="readerMessageBody" class="alert-reader-body-scroll"></div>
     <div id="readerTelemetryLine" style="padding:8px 18px; background:#0f1a15; color:#ffb703; font-size:12px; display:none;"></div>
-    <div id="readerDistributeBox" style="display:none; padding:10px 18px; background:#0f1a15; border-top:1px solid #1e332b;">
-      <label style="font-size:12px; color:#00f59b; display:block; margin-bottom:4px;">Select or Enter Recipient (Staff / Client / Department):</label>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <input type="text" id="readerDistributeInput" list="ugStaffUsersList" placeholder="Type name, role, or email..." style="flex:1; margin:0; padding:6px 10px; font-size:12.5px;">
-        <datalist id="ugStaffUsersList">
-          <?php foreach ($allUsersList as $uRow): ?>
-            <option value="<?= htmlspecialchars($uRow['full_name'] . ' (' . $uRow['role'] . ' - ' . $uRow['email'] . ')') ?>">
-          <?php endforeach; ?>
-        </datalist>
-        <button type="button" class="btn" onclick="submitDistributeMsg()" style="margin:0; padding:6px 12px; font-size:12px;">Send Now</button>
+    <div id="readerDistributeBox" style="display:none; padding:12px 18px; background:#0f1a15; border-top:1px solid #1e332b;">
+      <label style="font-size:12px; color:#00f59b; font-weight:700; display:block; margin-bottom:6px;">
+        Distribute to Multiple Users &amp; Departments:
+      </label>
+
+      <!-- Quick Search Bar + Search Button -->
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input type="text" id="readerRecipientSearchInput" oninput="filterDistributeOptions()" onkeydown="if(event.key==='Enter'){event.preventDefault(); filterDistributeOptions();}" placeholder="Search user name, email, role, or department..." style="flex:1; margin:0; padding:6px 10px; font-size:12.5px; background:#0b1310; color:#f0fdf4; border:1px solid #1e332b; border-radius:6px;">
+        <button type="button" class="btn btn-edit" onclick="filterDistributeOptions()" style="margin:0; padding:6px 12px; font-size:12px; white-space:nowrap;">&#128269; Search</button>
+      </div>
+
+      <!-- Filtered Dropdown + Add Recipient Button -->
+      <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+        <select id="readerDistributeSelect" onchange="addRecipientFromDropdown()" style="flex:1; min-width:220px; margin:0; padding:6px 10px; font-size:12.5px; background:#0b1310; color:#00f59b; border:1px solid #00f59b; border-radius:6px;">
+          <option value="">-- Select User or Department to Add --</option>
+        </select>
+        <button type="button" class="btn btn-edit" onclick="addRecipientFromDropdown()" style="margin:0; padding:6px 11px; font-size:12px; white-space:nowrap;">+ Add</button>
+      </div>
+
+      <!-- Selected Recipients Chips Container -->
+      <div id="selectedRecipientsChips" style="display:flex; flex-wrap:wrap; gap:6px; min-height:26px; padding:6px; background:#0b1310; border:1px dashed #1e332b; border-radius:6px; margin-bottom:8px;">
+        <small style="color:#94a3b8; font-size:11.5px;">No recipients added yet — choose one or more users/departments above.</small>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <button type="button" onclick="clearSelectedRecipients()" style="background:transparent; border:none; color:#94a3b8; font-size:11.5px; cursor:pointer; text-decoration:underline;">Clear All</button>
+        <button type="button" class="btn" onclick="submitDistributeMsg()" style="margin:0; padding:6px 14px; font-size:12.5px; font-weight:700;">&#128228; Send Now</button>
       </div>
     </div>
     <div id="readerActionStatus" style="display:none; padding:7px 18px; background:rgba(0,245,155,0.12); color:#00f59b; font-size:12px; font-weight:600;"></div>
@@ -118,6 +135,18 @@ try {
 <script>
 window.INITIAL_ALERTS = <?= json_encode($initialAlerts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 window.INITIAL_UNREAD = <?= (int)$initialUnread ?>;
+window.ALL_DISTRIBUTE_DIRECTORY = <?= json_encode(array_merge([
+  ['label' => 'Dept: All Tour Guides & Field Staff', 'search' => 'dept all tour guides field staff'],
+  ['label' => 'Dept: Safari Operations & Dispatch Desk', 'search' => 'dept safari operations dispatch desk'],
+  ['label' => 'Dept: Finance, Accounts & URA Tax Office', 'search' => 'dept finance accounts ura tax office'],
+  ['label' => 'Dept: Fleet, Vehicles & Logistics Unit', 'search' => 'dept fleet vehicles logistics unit'],
+  ['label' => 'Dept: Client Relations & Reservations Desk', 'search' => 'dept client relations reservations desk'],
+  ['label' => 'Dept: Security & Wildlife Telemetry Control', 'search' => 'dept security wildlife telemetry control']
+], array_map(fn($u) => [
+  'label' => $u['full_name'] . ' (' . $u['role'] . ' - ' . $u['email'] . ')',
+  'search' => strtolower($u['full_name'] . ' ' . $u['role'] . ' ' . $u['email'])
+], $allUsersList)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+let selectedDistributeRecipients = [];
 let currentAlertFilter = 'all', alertsMapById = {}, activeReaderAlertId = 0, contextTargetAlertId = 0;
 function escAlertText(v) { const d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
 
@@ -189,8 +218,91 @@ function closeAlertReaderModal() { document.getElementById('alertReaderModalOver
 function showReaderStatus(msg) { const st = document.getElementById('readerActionStatus'); st.textContent = msg; st.style.display = 'block'; }
 async function deleteCurrentReaderAlert() { if (!activeReaderAlertId || !confirm('Permanently delete Alert #' + activeReaderAlertId + '?')) return; await runSingleAlertAction('delete', activeReaderAlertId); closeAlertReaderModal(); }
 async function toggleFavoriteCurrentReaderAlert() { if (!activeReaderAlertId) return; await runSingleAlertAction('toggle_favorite', activeReaderAlertId); const u = alertsMapById[activeReaderAlertId]; const f = u && Number(u.is_favorite) === 1; document.getElementById('readerFavBtn').textContent = f ? '? Unmark Favorite' : '? Mark Favorite'; showReaderStatus(f ? 'Marked as Favorite alert.' : 'Removed from Favorites.'); }
-function toggleDistributeBox(forceOpen) { const b = document.getElementById('readerDistributeBox'); if (b) b.style.display = (forceOpen === true || b.style.display === 'none') ? 'block' : 'none'; }
-async function submitDistributeMsg() { if (!activeReaderAlertId) return; const r = (document.getElementById('readerDistributeInput').value || '').trim(); if (!r) { alert('Please select or enter a recipient first.'); return; } const res = await fetch('alerts_helper.php?alerts_api=distribute_msg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: activeReaderAlertId, recipient: r }) }); const j = await res.json(); showReaderStatus(j.message || 'Message distributed.'); document.getElementById('readerDistributeBox').style.display = 'none'; loadAdminAlerts(currentAlertFilter); }
+function renderDistributeDropdown(queryText) {
+    const sel = document.getElementById('readerDistributeSelect');
+    if (!sel) return;
+    const q = (queryText || '').toLowerCase().trim();
+    const list = (window.ALL_DISTRIBUTE_DIRECTORY || []).filter(item => !q || (item.search || '').includes(q) || (item.label || '').toLowerCase().includes(q));
+    sel.innerHTML = `<option value="">-- Select User or Department (${list.length} matches) --</option>` +
+        list.map(item => `<option value="${escAlertText(item.label)}">${escAlertText(item.label)}</option>`).join('');
+}
+
+function filterDistributeOptions() {
+    const q = (document.getElementById('readerRecipientSearchInput')?.value || '').trim();
+    renderDistributeDropdown(q);
+}
+
+function renderSelectedRecipientChips() {
+    const box = document.getElementById('selectedRecipientsChips');
+    if (!box) return;
+    if (selectedDistributeRecipients.length === 0) {
+        box.innerHTML = '<small style="color:#94a3b8; font-size:11.5px;">No recipients added yet — choose one or more users/departments above.</small>';
+        return;
+    }
+    box.innerHTML = selectedDistributeRecipients.map((rec, idx) => `
+        <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(0,245,155,0.16); border:1px solid #00f59b; color:#f0fdf4; padding:3px 9px; border-radius:14px; font-size:11.5px; font-weight:600;">
+            ${escAlertText(rec)}
+            <button type="button" onclick="removeSelectedRecipient(${idx})" title="Remove" style="background:none; border:none; color:#ff4d6d; font-weight:700; cursor:pointer; padding:0 2px; font-size:13px;">&times;</button>
+        </span>
+    `).join('');
+}
+
+function addRecipientFromDropdown() {
+    const sel = document.getElementById('readerDistributeSelect');
+    const searchInp = document.getElementById('readerRecipientSearchInput');
+    let val = sel ? sel.value.trim() : '';
+    if (!val && searchInp && searchInp.value.trim() !== '') {
+        val = searchInp.value.trim();
+    }
+    if (!val) return;
+    if (!selectedDistributeRecipients.includes(val)) {
+        selectedDistributeRecipients.push(val);
+        renderSelectedRecipientChips();
+    }
+    if (sel) sel.value = '';
+}
+
+function removeSelectedRecipient(idx) {
+    selectedDistributeRecipients.splice(idx, 1);
+    renderSelectedRecipientChips();
+}
+
+function clearSelectedRecipients() {
+    selectedDistributeRecipients = [];
+    renderSelectedRecipientChips();
+}
+
+function toggleDistributeBox(forceOpen) {
+    const b = document.getElementById('readerDistributeBox');
+    if (!b) return;
+    const willOpen = (forceOpen === true || b.style.display === 'none');
+    b.style.display = willOpen ? 'block' : 'none';
+    if (willOpen) {
+        const sInp = document.getElementById('readerRecipientSearchInput');
+        if (sInp) sInp.value = '';
+        renderDistributeDropdown('');
+        renderSelectedRecipientChips();
+    }
+}
+
+async function submitDistributeMsg() {
+    if (!activeReaderAlertId) return;
+    addRecipientFromDropdown();
+    if (selectedDistributeRecipients.length === 0) {
+        alert('Please select or add at least one user or department recipient.');
+        return;
+    }
+    const res = await fetch('alerts_helper.php?alerts_api=distribute_msg', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: activeReaderAlertId, recipients: selectedDistributeRecipients })
+    });
+    const j = await res.json();
+    showReaderStatus('📤 ' + (j.message || 'Message distributed.'));
+    clearSelectedRecipients();
+    document.getElementById('readerDistributeBox').style.display = 'none';
+    loadAdminAlerts(currentAlertFilter);
+}
 async function broadcastCurrentReaderAlert() { if (!activeReaderAlertId || !confirm('Broadcast this alert message across the system?')) return; const res = await fetch('alerts_helper.php?alerts_api=broadcast_msg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: activeReaderAlertId }) }); const j = await res.json(); showReaderStatus(j.message || 'Message broadcasted system-wide.'); loadAdminAlerts(currentAlertFilter); }
 async function handleAdminAlertMenu(sel) { const v = sel.value; if (v === 'mark_all' || v === 'mark' || v === 'delete_selected') { await quickBulkAlerts(v); sel.value = currentAlertFilter; return; } currentAlertFilter = v; loadAdminAlerts(currentAlertFilter); }
 async function quickBulkAlerts(v) { if (v === 'mark_all') { await fetch('alerts_helper.php?alerts_api=mark_all'); loadAdminAlerts(currentAlertFilter); return; } const ids = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value); if (ids.length === 0) { alert('Please tick at least one alert checkbox first.'); return; } if (v === 'delete_selected' && !confirm('Delete ' + ids.length + ' selected alert(s)?')) return; const act = (v === 'mark') ? 'mark_selected' : 'delete_selected'; await fetch('alerts_helper.php?alerts_api=' + act, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); const sa = document.getElementById('selectAllPageAlerts'); if (sa) sa.checked = false; loadAdminAlerts(currentAlertFilter); }
