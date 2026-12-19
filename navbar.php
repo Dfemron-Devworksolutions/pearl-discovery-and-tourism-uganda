@@ -1,3 +1,46 @@
+<?php
+$ugGeoEntries = [];
+if (isset($pdo) && $pdo instanceof PDO) {
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS uganda_geo_banners (
+            banner_id INT AUTO_INCREMENT PRIMARY KEY,
+            title VARCHAR(180) NOT NULL,
+            gps_elevation VARCHAR(220) NOT NULL,
+            geography_text TEXT NOT NULL,
+            climate_text TEXT NOT NULL,
+            sort_order INT NOT NULL DEFAULT 1,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        if ((int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn() === 0) {
+            $insG = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, ?)");
+            $insG->execute([
+                'Republic of Uganda (The Pearl of Africa)',
+                'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+                'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+                'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).',
+                1
+            ]);
+            $insG->execute([
+                'Albertine Rift & Virunga Conservation Corridor (Southwest Uganda)',
+                'GPS: 1.0450° S, 29.6200° E • Elevation: 1,160m to 4,127m (Mount Muhabura)',
+                'UNESCO World Heritage biodiversity hotspot encompassing Bwindi Impenetrable Forest, Mgahinga Gorilla National Park, Queen Elizabeth National Park, and Lake Bunyonyi.',
+                'Cool montane rainforest microclimate (12°C–23°C); year-round gorilla and golden monkey tracking with peak dry trails Dec–Feb and Jun–Sep.',
+                2
+            ]);
+        }
+        $ugGeoEntries = $pdo->query("SELECT * FROM uganda_geo_banners ORDER BY sort_order ASC, banner_id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {}
+}
+if (empty($ugGeoEntries)) {
+    $ugGeoEntries = [[
+        'title' => 'Republic of Uganda (The Pearl of Africa)',
+        'gps_elevation' => 'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+        'geography_text' => 'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+        'climate_text' => 'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).'
+    ]];
+}
+?>
 <style>
 /* Lock Real-Time System Alerts header & close button at top while scrolling notifications */
 #adminAlertsDropdown, #adminAlertsPanel, .admin-alerts-dropdown {
@@ -357,21 +400,41 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 }
             </style>
 
-            <!-- End-to-End Uganda Geographical Banner (Larger, High-Readability Text) -->
+                        <!-- End-to-End Scrollable Uganda Geographical Banner (Visible Scrollbar for All Users) -->
+            <style>
+                .uganda-nav-geo-scroll {
+                    max-height: 112px;
+                    overflow-y: scroll !important;
+                    padding-right: 10px;
+                    scrollbar-width: thin;
+                    scrollbar-color: #00f59b #0b1310;
+                }
+                .uganda-nav-geo-scroll::-webkit-scrollbar { width: 9px; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-track { background: #0b1310; border-radius: 6px; border: 1px solid #1e332b; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
+                .uganda-geo-entry-item { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed rgba(0, 245, 155, 0.28); }
+                .uganda-geo-entry-item:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
+            </style>
             <div class="uganda-nav-geo-banner no-print" style="padding: 10px 16px; line-height: 1.55;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
-                    <strong style="color:var(--accent-neon); font-size:16.5px;">Republic of Uganda (The Pearl of Africa)</strong>
-                    <span style="color:#ffb703; font-size:14px; font-weight:600;">GPS: 1.3733° N, 32.2903° E &bull; Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)</span>
-                </div>
-                <div style="font-size:15px; color:#f0fdf4; margin-bottom:4px;">
-                    <strong style="color:var(--accent-neon);">Geography:</strong> Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.
-                </div>
-                <div style="font-size:15px; color:#f0fdf4;">
-                    <strong style="color:var(--accent-neon);">Climate &amp; Seasons:</strong> Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).
+                <div class="uganda-nav-geo-scroll">
+                    <?php foreach ($ugGeoEntries as $ge): ?>
+                        <div class="uganda-geo-entry-item">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
+                                <strong style="color:var(--accent-neon); font-size:16.5px;"><?= htmlspecialchars($ge['title']) ?></strong>
+                                <span style="color:#ffb703; font-size:14px; font-weight:600;"><?= htmlspecialchars($ge['gps_elevation']) ?></span>
+                            </div>
+                            <div style="font-size:15px; color:#f0fdf4; margin-bottom:4px;">
+                                <strong style="color:var(--accent-neon);">Geography:</strong> <?= htmlspecialchars($ge['geography_text']) ?>
+                            </div>
+                            <div style="font-size:15px; color:#f0fdf4;">
+                                <strong style="color:var(--accent-neon);">Climate &amp; Seasons:</strong> <?= htmlspecialchars($ge['climate_text']) ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
 
-            <!-- End-to-End Running Live Weather Updates Banner -->
+<!-- End-to-End Running Live Weather Updates Banner -->
             <div class="nav-full-wx-banner no-print" title="Hover cursor here anytime to pause and read details">
                 <div class="nav-full-wx-track">
                     <strong style="color:var(--accent-neon); font-size:16px;">🌦️ LIVE UGANDA &amp; WORLD WEATHER FORECAST:</strong> &nbsp;&nbsp; <?= $navTickerString ?>

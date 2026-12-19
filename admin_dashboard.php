@@ -9,6 +9,32 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 
 $message = '';
 
+// 0. ADMIN CRUD: Republic of Uganda (Pearl of Africa) Top Geo Banner Panel
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ug_geo_banner'])) {
+    $bId   = (int)($_POST['geo_banner_id'] ?? 0);
+    $bTit  = trim((string)($_POST['geo_title'] ?? ''));
+    $bGps  = trim((string)($_POST['geo_gps_elevation'] ?? ''));
+    $bGeo  = trim((string)($_POST['geo_geography_text'] ?? ''));
+    $bClim = trim((string)($_POST['geo_climate_text'] ?? ''));
+    $bOrd  = max(1, (int)($_POST['geo_sort_order'] ?? 1));
+    if ($bTit !== '' && $bGeo !== '') {
+        if ($bId > 0) {
+            $pdo->prepare("UPDATE uganda_geo_banners SET title=?, gps_elevation=?, geography_text=?, climate_text=?, sort_order=? WHERE banner_id=?")->execute([$bTit, $bGps, $bGeo, $bClim, $bOrd, $bId]);
+            $message = "Updated Republic of Uganda geographical banner entry!";
+        } else {
+            $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, ?)")->execute([$bTit, $bGps, $bGeo, $bClim, $bOrd]);
+            $message = "Added new geographical banner entry to top navigation panel!";
+        }
+    }
+}
+if (isset($_GET['delete_ug_geo_banner'])) {
+    $delId = (int)$_GET['delete_ug_geo_banner'];
+    if ($delId > 0 && (int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn() > 1) {
+        $pdo->prepare("DELETE FROM uganda_geo_banners WHERE banner_id = ?")->execute([$delId]);
+        $message = "Removed geographical banner entry.";
+    }
+}
+
 // 1. CREATE Tour Package (with Optional Weekend & Ugandan Holiday Offer %)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_package'])) {
     $discount = max(0, min(90, (int)($_POST['discount_percent'] ?? 0)));
