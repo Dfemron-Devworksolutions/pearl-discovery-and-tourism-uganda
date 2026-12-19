@@ -235,6 +235,92 @@ $allPayments = $pdo->query("
 <?php include 'navbar.php'; ?>
 
 <div class="container">
+        <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->
+    <div class="card" style="margin-bottom:20px; border:1.5px solid var(--accent-neon);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0; color:var(--accent-neon);">🌍 Republic of Uganda (The Pearl of Africa) — Scrollable Banner Manager (Add / Edit / Update)</h3>
+            <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">+ New Entry</button>
+        </div>
+
+        <form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <input type="hidden" name="save_ug_geo_banner" value="1">
+            <input type="hidden" name="geo_banner_id" id="admGeoId" value="0">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                <div>
+                    <label>Headline / Region Title *</label>
+                    <input type="text" name="geo_title" id="admGeoTitle" required placeholder="e.g., Republic of Uganda (The Pearl of Africa)">
+                </div>
+                <div>
+                    <label>GPS Coordinates &amp; Elevation *</label>
+                    <input type="text" name="geo_gps_elevation" id="admGeoGps" required placeholder="e.g., GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average">
+                </div>
+                <div>
+                    <label>Display Order</label>
+                    <input type="number" name="geo_sort_order" id="admGeoOrder" value="1" min="1">
+                </div>
+            </div>
+            <label>Geography &amp; Highlights *</label>
+            <textarea name="geo_geography_text" id="admGeoDesc" rows="2" required placeholder="Enter geographical details, borders, rivers, parks..."></textarea>
+            <label>Climate &amp; Seasons *</label>
+            <textarea name="geo_climate_text" id="admGeoClim" rows="2" required placeholder="Enter climate and seasonal travel details..."></textarea>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button type="submit" class="btn" style="margin:0;">💾 Save / Update Banner Entry</button>
+                <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">Clear Form</button>
+            </div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Title &amp; GPS / Elevation</th>
+                    <th>Geography &amp; Climate Details</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (($ugGeoEntries ?? []) as $geRow): ?>
+                    <tr>
+                        <td><?= (int)($geRow['sort_order'] ?? 1) ?></td>
+                        <td>
+                            <strong style="color:var(--accent-neon);"><?= htmlspecialchars($geRow['title']) ?></strong><br>
+                            <small style="color:#ffb703;"><?= htmlspecialchars($geRow['gps_elevation']) ?></small>
+                        </td>
+                        <td>
+                            <small><strong>Geography:</strong> <?= htmlspecialchars($geRow['geography_text']) ?></small><br>
+                            <small><strong>Climate:</strong> <?= htmlspecialchars($geRow['climate_text']) ?></small>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-edit" onclick='loadAdmGeoForm(<?= json_encode($geRow, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
+                            <?php if (count($ugGeoEntries ?? []) > 1): ?>
+                                <a href="admin_dashboard.php?delete_ug_geo_banner=<?= (int)$geRow['banner_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this banner entry?')">Delete</a>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <script>
+    function loadAdmGeoForm(row) {
+        document.getElementById('admGeoId').value = row.banner_id || 0;
+        document.getElementById('admGeoTitle').value = row.title || '';
+        document.getElementById('admGeoGps').value = row.gps_elevation || '';
+        document.getElementById('admGeoOrder').value = row.sort_order || 1;
+        document.getElementById('admGeoDesc').value = row.geography_text || '';
+        document.getElementById('admGeoClim').value = row.climate_text || '';
+        document.getElementById('admGeoTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function resetAdmGeoForm() {
+        document.getElementById('admGeoId').value = 0;
+        document.getElementById('admGeoTitle').value = '';
+        document.getElementById('admGeoGps').value = '';
+        document.getElementById('admGeoOrder').value = 1;
+        document.getElementById('admGeoDesc').value = '';
+        document.getElementById('admGeoClim').value = '';
+    }
+    </script>
+
     <h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
     <?php if ($message): ?>
         <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
