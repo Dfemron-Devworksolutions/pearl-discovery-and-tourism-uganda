@@ -619,7 +619,10 @@ $allPayments = $pdo->query("
             <textarea name="photo_title" rows="3" placeholder="Enter Caption Notice / Photo Story (e.g., Our lovely clients having a memorable photo opportunity at the Equator marking point...)" required></textarea>
 
             <input type="text" name="location" placeholder="Location (Optional — e.g., Uganda Equator Line Point - Masaka)">
-            <button type="submit" name="upload_photo">Upload Photo</button>
+            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:8px;">
+                <button type="submit" name="upload_photo" class="btn" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; box-sizing:border-box;">Upload Photo</button>
+                <a href="gallery.php" class="btn btn-edit" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; text-decoration:none; box-sizing:border-box;">Go to Gallery</a>
+            </div>
         </form>
             <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
     <h2 style="margin-top:32px;">7. Live Map Manager — Pin Hotels, Tour Sites, Camping &amp; Landing Sites</h2>
