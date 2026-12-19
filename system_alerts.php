@@ -13,7 +13,7 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
 <title>System Alerts - Pearl Discovery and Tourism Uganda</title>
 <link rel="stylesheet" href="style.css">
 <style>
-#adminAlertsListContainer { max-height: 520px; overflow-y: scroll !important; scrollbar-width: thin; scrollbar-color: #00f59b #0b1310; }
+#adminAlertsListContainer { height: 540px; min-height: 540px; max-height: 540px; overflow-y: scroll !important; scrollbar-width: thin; scrollbar-color: #00f59b #0b1310; }
 #adminAlertsListContainer::-webkit-scrollbar { width: 9px; }
 #adminAlertsListContainer::-webkit-scrollbar-track { background: #0b1310; border-left: 1px solid #1e332b; }
 #adminAlertsListContainer::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
@@ -108,3 +108,83 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
     </div>
   </div>
 </div>
+
+<script>
+let currentAlertFilter = 'all', alertsMapById = {}, activeReaderAlertId = 0, contextTargetAlertId = 0;
+function escAlertText(v) { const d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
+
+async function loadAdminAlerts(filter = 'all') {
+    const listEl = document.getElementById('adminAlertsListContainer'), summaryEl = document.getElementById('alertsSummaryBadge');
+    if (!listEl) return;
+    const prevScroll = listEl.scrollTop;
+    const checkedSet = new Set(Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => String(cb.value)));
+    try {
+        const res = await fetch('alerts_helper.php?alerts_api=poll&full=1&filter=' + encodeURIComponent(filter));
+        const data = await res.json();
+        const alerts = data.alerts || [];
+        alertsMapById = {}; alerts.forEach(it => { alertsMapById[Number(it.alert_id)] = it; });
+        if (summaryEl) summaryEl.textContent = `${data.unread_count ?? 0} Unread • ${alerts.length} Total Messages`;
+        const navBadge = document.getElementById('navSystemAlertCount'); if (navBadge) navBadge.textContent = data.unread_count ?? 0;
+        if (alerts.length === 0) { listEl.innerHTML = '<div style="padding:28px; text-align:center; color:#9eb3aa; font-size:14px;">No system alerts match this filter.</div>'; return; }
+        listEl.innerHTML = alerts.map(a => {
+            const aid = Number(a.alert_id), isUnread = Number(a.is_read) === 0, isPinned = Number(a.is_pinned) === 1, isFav = Number(a.is_favorite) === 1;
+            const rowBg = isUnread ? 'rgba(0, 245, 155, 0.06)' : 'transparent';
+            const titleCol = a.severity === 'DANGER' ? '#ff4d6d' : (a.severity === 'WARNING' ? '#ffb703' : (isUnread ? '#00f59b' : '#cbd5e1'));
+            const chk = checkedSet.has(String(aid)) ? 'checked' : '';
+            let tel = '';
+            if (a.terrain_medium || a.network_rtt_ms) {
+                const p = [];
+                if (a.terrain_medium) p.push('Medium: ' + escAlertText(a.terrain_medium));
+                if (a.network_rtt_ms) p.push('RTT: ' + Number(a.network_rtt_ms) + 'ms');
+                if (a.latitude && a.longitude) p.push(`GPS: ${Number(a.latitude).toFixed(4)}, ${Number(a.longitude).toFixed(4)}`);
+                tel = `<div style="font-size:11.5px; color:#ffb703; margin-top:3px;">&#128752; ${p.join(' • ')}</div>`;
+            }
+            return `<div class="alert-feed-item" data-alert-id="${aid}" ondblclick="openAlertReaderModal(${aid})" oncontextmenu="openAlertContextMenu(event, ${aid})" title="Double-click or Right-click to open full message reader" style="background:${rowBg};"><div style="display:flex; align-items:flex-start; gap:10px;"><input type="checkbox" class="alert-select-cb" value="${aid}" ${chk} onclick="event.stopPropagation()" ondblclick="event.stopPropagation()" style="margin-top:4px; width:auto;"><div style="flex:1;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:${titleCol}; font-size:14.5px;">${isPinned ? '&#128204; ' : ''}${isFav ? '&#11088; ' : ''}${escAlertText(a.title)}</strong><small style="color:#94a3b8; font-size:11.5px;">${escAlertText(a.source_channel || 'System')} • ${escAlertText(a.created_at || '')}</small></div><div style="color:#e2f1ec; margin:5px 0 6px; line-height:1.45;">${escAlertText(a.message)}</div>${tel}<div style="display:flex; gap:14px; font-size:12px; margin-top:6px;" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><a href="javascript:void(0)" onclick="openAlertReaderModal(${aid})" style="color:#00f59b; text-decoration:none; font-weight:600;">&#128214; Read Popup</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_pin', ${aid})" style="color:${isPinned ? '#ffb703' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isPinned ? 'Unpin' : '&#128204; Pin'}</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_favorite', ${aid})" style="color:${isFav ? '#facc15' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isFav ? '&#9733; Favorited' : '&#9734; Mark favorite'}</a><a href="javascript:void(0)" onclick="if(confirm('Delete this alert message?')) runSingleAlertAction('delete', ${aid})" style="color:#f87171; text-decoration:none; font-weight:600;">&#128465; Delete</a></div></div></div></div>`;
+        }).join('');
+        listEl.scrollTop = prevScroll;
+    } catch (e) { listEl.innerHTML = '<div style="padding:16px; color:#f87171; font-size:13px;">Unable to load alerts feed.</div>'; }
+}
+function openAlertContextMenu(e, id) {
+    e.preventDefault(); contextTargetAlertId = Number(id);
+    const m = document.getElementById('alertContextMenu'); if (!m) return;
+    m.style.display = 'block';
+    m.style.left = Math.max(8, Math.min(e.clientX, window.innerWidth - 225)) + 'px';
+    m.style.top  = Math.max(8, Math.min(e.clientY, window.innerHeight - 235)) + 'px';
+}
+document.addEventListener('click', () => { const m = document.getElementById('alertContextMenu'); if (m) m.style.display = 'none'; });
+function ctxOpenReader() { if (contextTargetAlertId) openAlertReaderModal(contextTargetAlertId); }
+function ctxToggleFav()  { if (contextTargetAlertId) runSingleAlertAction('toggle_favorite', contextTargetAlertId); }
+function ctxTogglePin()  { if (contextTargetAlertId) runSingleAlertAction('toggle_pin', contextTargetAlertId); }
+function ctxDistribute() { if (contextTargetAlertId) { openAlertReaderModal(contextTargetAlertId); toggleDistributeBox(true); } }
+function ctxBroadcast()  { if (contextTargetAlertId) { openAlertReaderModal(contextTargetAlertId); broadcastCurrentReaderAlert(); } }
+function ctxDelete()     { if (contextTargetAlertId && confirm('Permanently delete this alert message?')) runSingleAlertAction('delete', contextTargetAlertId); }
+
+function openAlertReaderModal(id) {
+    const it = alertsMapById[Number(id)]; if (!it) return; activeReaderAlertId = Number(id);
+    document.getElementById('readerTitleText').textContent = it.title || 'System Alert';
+    document.getElementById('readerMetaLine').textContent = `Alert #${activeReaderAlertId} • ${it.source_channel || 'System'} • ${it.created_at || ''}`;
+    document.getElementById('readerMessageBody').textContent = it.message || '';
+    const sevEl = document.getElementById('readerSeverityBadge'), sev = (it.severity || 'INFO').toUpperCase();
+    sevEl.textContent = sev; sevEl.style.color = sev === 'DANGER' ? '#ff4d6d' : (sev === 'WARNING' ? '#ffb703' : '#00f59b');
+    const telEl = document.getElementById('readerTelemetryLine'), tp = [];
+    if (it.terrain_medium) tp.push('Medium: ' + it.terrain_medium);
+    if (it.network_rtt_ms) tp.push('RTT: ' + it.network_rtt_ms + 'ms');
+    if (it.latitude && it.longitude) tp.push(`GPS: ${Number(it.latitude).toFixed(4)}, ${Number(it.longitude).toFixed(4)}`);
+    if (tp.length > 0) { telEl.style.display = 'block'; telEl.textContent = 'Telemetry: ' + tp.join(' • '); } else { telEl.style.display = 'none'; }
+    document.getElementById('readerFavBtn').textContent = Number(it.is_favorite) === 1 ? '? Unmark Favorite' : '? Mark Favorite';
+    document.getElementById('readerDistributeBox').style.display = 'none';
+    document.getElementById('readerActionStatus').style.display = 'none';
+    document.getElementById('alertReaderModalOverlay').style.display = 'flex';
+    if (Number(it.is_read) === 0) fetch('alerts_helper.php?alerts_api=mark_single_read&id=' + activeReaderAlertId).then(() => loadAdminAlerts(currentAlertFilter));
+}
+function closeAlertReaderModal() { document.getElementById('alertReaderModalOverlay').style.display = 'none'; activeReaderAlertId = 0; }
+function showReaderStatus(msg) { const st = document.getElementById('readerActionStatus'); st.textContent = msg; st.style.display = 'block'; }
+async function deleteCurrentReaderAlert() { if (!activeReaderAlertId || !confirm('Permanently delete Alert #' + activeReaderAlertId + '?')) return; await runSingleAlertAction('delete', activeReaderAlertId); closeAlertReaderModal(); }
+async function toggleFavoriteCurrentReaderAlert() { if (!activeReaderAlertId) return; await runSingleAlertAction('toggle_favorite', activeReaderAlertId); const u = alertsMapById[activeReaderAlertId]; const f = u && Number(u.is_favorite) === 1; document.getElementById('readerFavBtn').textContent = f ? '? Unmark Favorite' : '? Mark Favorite'; showReaderStatus(f ? 'Marked as Favorite alert.' : 'Removed from Favorites.'); }
+function toggleDistributeBox(forceOpen) { const b = document.getElementById('readerDistributeBox'); if (b) b.style.display = (forceOpen === true || b.style.display === 'none') ? 'block' : 'none'; }
+async function submitDistributeMsg() { if (!activeReaderAlertId) return; const r = (document.getElementById('readerDistributeInput').value || '').trim(); if (!r) { alert('Please select or enter a recipient first.'); return; } const res = await fetch('alerts_helper.php?alerts_api=distribute_msg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: activeReaderAlertId, recipient: r }) }); const j = await res.json(); showReaderStatus(j.message || 'Message distributed.'); document.getElementById('readerDistributeBox').style.display = 'none'; loadAdminAlerts(currentAlertFilter); }
+async function broadcastCurrentReaderAlert() { if (!activeReaderAlertId || !confirm('Broadcast this alert message across the system?')) return; const res = await fetch('alerts_helper.php?alerts_api=broadcast_msg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: activeReaderAlertId }) }); const j = await res.json(); showReaderStatus(j.message || 'Message broadcasted system-wide.'); loadAdminAlerts(currentAlertFilter); }
+async function handleAdminAlertMenu(sel) { const v = sel.value; if (v === 'mark_all' || v === 'mark' || v === 'delete_selected') { await quickBulkAlerts(v); sel.value = currentAlertFilter; return; } currentAlertFilter = v; loadAdminAlerts(currentAlertFilter); }
+async function quickBulkAlerts(v) { if (v === 'mark_all') { await fetch('alerts_helper.php?alerts_api=mark_all'); loadAdminAlerts(currentAlertFilter); return; } const ids = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value); if (ids.length === 0) { alert('Please tick at least one alert checkbox first.'); return; } if (v === 'delete_selected' && !confirm('Delete ' + ids.length + ' selected alert(s)?')) return; const act = (v === 'mark') ? 'mark_selected' : 'delete_selected'; await fetch('alerts_helper.php?alerts_api=' + act, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); const sa = document.getElementById('selectAllPageAlerts'); if (sa) sa.checked = false; loadAdminAlerts(currentAlertFilter); }
+async function runSingleAlertAction(act, id) { await fetch('alerts_helper.php?alerts_api=' + encodeURIComponent(act) + '&id=' + encodeURIComponent(id)); await loadAdminAlerts(currentAlertFilter); }
+document.addEventListener('DOMContentLoaded', () => { loadAdminAlerts('all'); setInterval(() => loadAdminAlerts(currentAlertFilter), 6000); });
