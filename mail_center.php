@@ -44,7 +44,7 @@ if (in_array($role, ['director', 'admin'], true)) {
     $mails = $mStmt->fetchAll(PDO::FETCH_ASSOC);
 }
 $departments = getSystemDepartments();
-$directoryUsers = $pdo->query("SELECT user_id, full_name, email, role, department_name FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
+$directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role, department_name FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -62,10 +62,22 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, email, role, departmen
             <h3 style="margin-top:0; color:var(--accent-neon);">Compose / Reply System Mail</h3>
             <form method="POST">
                 <input type="hidden" name="parent_mail_id" id="mailParentId" value="">
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-                    <div><label>Send To Type *</label><select name="recipient_type" id="mailRecTypeSelect" onchange="toggleMailRecipientPicker()"><option value="department">Company Department</option><option value="user">Specific System User / Staff / Admin</option></select></div>
-                    <div id="deptPickerWrap"><label>Select Department *</label><select name="recipient_value" id="deptRecSelect"><?php foreach ($departments as $dName): ?><option value="<?= htmlspecialchars($dName) ?>"><?= htmlspecialchars($dName) ?></option><?php endforeach; ?></select></div>
-                    <div id="userPickerWrap" style="display:none;"><label>Select User / Staff / Admin *</label><select id="userRecSelect" disabled><?php foreach ($directoryUsers as $du): ?><option value="<?= htmlspecialchars($du['email'] ?: (string)$du['user_id']) ?>"><?= htmlspecialchars($du['full_name'] . ' (' . strtoupper($du['role']) . ($du['department_name'] ? ' - ' . $du['department_name'] : '') . ')') ?></option><?php endforeach; ?></select></div>
+                <div style="margin-bottom:10px;">
+                    <label style="font-size:12.5px; color:#38bdf8;">&#128269; Quick Search Receiver (Name, @Username, Email, Role, or Department):</label>
+                    <input type="text" id="mailReceiverSearchInput" oninput="refreshMailReceiverOptions()" placeholder="Type to filter departments, directors, admins, staff, or users..." style="margin:0; padding:8px 12px;">
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+                    <div>
+                        <label>Send To Type *</label>
+                        <select name="recipient_type" id="mailRecTypeSelect" onchange="refreshMailReceiverOptions()">
+                            <option value="department">Company Department</option>
+                            <option value="user">Specific System User / Staff / Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label id="selectReceiverLabel">Select Receiver *</label>
+                        <select name="recipient_value" id="unifiedReceiverSelect" required></select>
+                    </div>
                 </div>
                 <label>Subject *</label><input type="text" name="subject" id="mailSubjectInput" required placeholder="Enter mail subject...">
                 <label>Message Body *</label><textarea name="body" id="mailBodyInput" rows="3" required placeholder="Type your message..."></textarea>
