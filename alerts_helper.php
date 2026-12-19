@@ -341,6 +341,70 @@ if (isset($_GET['alerts_api'])) {
         exit;
     }
 
+    if ($action === 'mark_single_read' && isset($_GET['id'])) {
+        $stmt = $pdo->prepare("UPDATE admin_alerts SET is_read = 1 WHERE alert_id = ?");
+        $stmt->execute([(int)$_GET['id']]);
+        echo json_encode(['status' => 'ok']);
+        exit;
+    }
+
+    if ($action === 'distribute_msg' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $id = (int)($body['id'] ?? 0);
+        $recipient = trim((string)($body['recipient'] ?? ''));
+        $stmt = $pdo->prepare("SELECT * FROM admin_alerts WHERE alert_id = ?");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row && $recipient !== '') {
+            triggerAdminAlert(
+                $pdo,
+                'DISTRIBUTED_NOTICE',
+                $row['severity'] ?? 'INFO',
+                '📤 Distributed Alert -> ' . $recipient . ': ' . $row['title'],
+                $row['message'],
+                'Admin Distribution'
+            );
+            echo json_encode(['status' => 'ok', 'message' => "Alert #$id distributed to $recipient."]);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Please specify a recipient to distribute this message.']);
+        }
+        exit;
+    }
+
+    if ($action === 'broadcast_msg' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $id = (int)($body['id'] ?? 0);
+        $stmt = $pdo->prepare("SELECT * FROM admin_alerts WHERE alert_id = ?");
+        $stmt->execute([$id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS system_broadcasts (
+                    broadcast_id INT AUTO_INCREMENT PRIMARY KEY,
+                    title VARCHAR(200) NOT NULL,
+                    message TEXT NOT NULL,
+                    severity VARCHAR(30) NOT NULL DEFAULT 'INFO',
+                    created_by INT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+            $insB = $pdo->prepare("INSERT INTO system_broadcasts (title, message, severity, created_by) VALUES (?, ?, ?, ?)");
+            $insB->execute([$row['title'], $row['message'], $row['severity'] ?? 'INFO', (int)($_SESSION['user_id'] ?? 0)]);
+            triggerAdminAlert(
+                $pdo,
+                'SYSTEM_BROADCAST',
+                'WARNING',
+                '📢 System-Wide Broadcast Sent: ' . $row['title'],
+                $row['message'],
+                'Broadcast Engine'
+            );
+            echo json_encode(['status' => 'ok', 'message' => "Alert #$id broadcasted across all system channels."]);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Alert record not found.']);
+        }
+        exit;
+    }
+
     // Filter query: all | new | unread | read
     $filter = $_GET['filter'] ?? 'all';
     $whereSql = '';
@@ -352,12 +416,13 @@ if (isset($_GET['alerts_api'])) {
         $whereSql = "WHERE is_read = 1";
     }
 
+    $rowLimit = (isset($_GET['full']) && $_GET['full'] === '1') ? 250 : 25;
     $unreadCount = (int)$pdo->query("SELECT COUNT(*) FROM admin_alerts WHERE is_read = 0")->fetchColumn();
     $latestAlerts = $pdo->query("
         SELECT * FROM admin_alerts
         $whereSql
         ORDER BY is_pinned DESC, is_favorite DESC, alert_id DESC
-        LIMIT 25
+        LIMIT $rowLimit
     ")->fetchAll();
 
     echo json_encode([
