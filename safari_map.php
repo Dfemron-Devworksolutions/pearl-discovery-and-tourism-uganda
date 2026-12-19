@@ -128,7 +128,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
     </div>
 
     <div id="noMappedRouteNotice" style="display:block !important; background:#13201b; border:1.5px solid #00f59b; border-left:5px solid #ffb703; color:#f0fdf4; padding:16px 20px; border-radius:10px; margin-bottom:16px; font-size:15px; font-weight:700;">
-        <span style="color:#ffb703;">&#128221; Note:</span> Please use the Quick add official way points in yellow Tabs below to map any location(s) / destination(s) of choice to confirm the route map of your booking.
+        <span style="color:#ffb703;">&#128221; Note:</span> Please use the Quick-add official waypoints in yellow Tabs below to map any location(s) / destination(s) of choice to confirm the route map of your booking.
     </div>
     <?php if ($feedback): ?>
         <div class="alert <?= strpos($feedback, 'Error') === 0 ? 'error' : '' ?>"><?= htmlspecialchars($feedback) ?></div>
