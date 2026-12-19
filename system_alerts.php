@@ -42,7 +42,7 @@ try {
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
     <div>
       <h2 style="margin:0;">&#128276; System Alerts &amp; Live Security / Telemetry Feed</h2>
-      <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Admin-only monitoring â€” Scroll through messages, or <strong>double-click / right-click</strong> any message to open it in the Popup Reader.</p>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Admin-only monitoring — Scroll through messages, or <strong>double-click / right-click</strong> any message to open it in the Popup Reader.</p>
     </div>
     <span id="alertsSummaryBadge" style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 14px; border-radius:20px; font-weight:700;"><?= $initialUnread ?> Unread &bull; <?= count($initialAlerts) ?> Total Messages</span>
   </div>
@@ -109,7 +109,7 @@ try {
 
       <!-- Selected Recipients Chips Container -->
       <div id="selectedRecipientsChips" style="display:flex; flex-wrap:wrap; gap:6px; min-height:26px; padding:6px; background:#0b1310; border:1px dashed #1e332b; border-radius:6px; margin-bottom:8px;">
-        <small style="color:#94a3b8; font-size:11.5px;">No recipients added yet â€” choose one or more users/departments above.</small>
+        <small style="color:#94a3b8; font-size:11.5px;">No recipients added yet — choose one or more users/departments above.</small>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -257,7 +257,7 @@ function renderSelectedRecipientChips() {
     const box = document.getElementById('selectedRecipientsChips');
     if (!box) return;
     if (selectedDistributeRecipients.length === 0) {
-        box.innerHTML = '<small style="color:#94a3b8; font-size:11.5px;">No recipients added yet â€” choose one or more users/departments above.</small>';
+        box.innerHTML = '<small style="color:#94a3b8; font-size:11.5px;">No recipients added yet — choose one or more users/departments above.</small>';
         return;
     }
     box.innerHTML = selectedDistributeRecipients.map((rec, idx) => `
@@ -319,7 +319,7 @@ async function submitDistributeMsg() {
         body: JSON.stringify({ id: activeReaderAlertId, recipients: selectedDistributeRecipients })
     });
     const j = await res.json();
-    showReaderStatus('ðŸ“¤ ' + (j.message || 'Message distributed.'));
+    showReaderStatus('📤 ' + (j.message || 'Message distributed.'));
     clearSelectedRecipients();
     document.getElementById('readerDistributeBox').style.display = 'none';
     loadAdminAlerts(currentAlertFilter);
@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const aid = Number(a.alert_id), isUnread = Number(a.is_read) === 0, isPinned = Number(a.is_pinned) === 1, isFav = Number(a.is_favorite) === 1;
                 const rowBg = isUnread ? 'rgba(0, 245, 155, 0.06)' : 'transparent';
                 const titleCol = a.severity === 'DANGER' ? '#ff4d6d' : (a.severity === 'WARNING' ? '#ffb703' : (isUnread ? '#00f59b' : '#cbd5e1'));
-                return `<div class="alert-feed-item" data-alert-id="${aid}" ondblclick="openAlertReaderModal(${aid})" oncontextmenu="openAlertContextMenu(event, ${aid})" title="Double-click or Right-click to open full message reader" style="background:${rowBg};"><div style="display:flex; align-items:flex-start; gap:10px;"><input type="checkbox" class="alert-select-cb" value="${aid}" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()" style="margin-top:4px; width:auto;"><div style="flex:1;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:${titleCol}; font-size:14.5px;">${isPinned ? '&#128204; ' : ''}${isFav ? '&#11088; ' : ''}${escAlertText(a.title)}</strong><small style="color:#94a3b8; font-size:11.5px;">${escAlertText(a.source_channel || 'System')} â€¢ ${escAlertText(a.created_at || '')}</small></div><div style="color:#e2f1ec; margin:5px 0 6px; line-height:1.45;">${escAlertText(a.message)}</div><div style="display:flex; gap:14px; font-size:12px; margin-top:6px;" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><a href="javascript:void(0)" onclick="openAlertReaderModal(${aid})" style="color:#00f59b; text-decoration:none; font-weight:600;">&#128214; Read Popup</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_pin', ${aid})" style="color:${isPinned ? '#ffb703' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isPinned ? 'Unpin' : '&#128204; Pin'}</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_favorite', ${aid})" style="color:${isFav ? '#facc15' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isFav ? '&#9733; Favorited' : '&#9734; Mark favorite'}</a><a href="javascript:void(0)" onclick="if(confirm('Delete this alert message?')) runSingleAlertAction('delete', ${aid})" style="color:#f87171; text-decoration:none; font-weight:600;">&#128465; Delete</a></div></div></div></div>`;
+                return `<div class="alert-feed-item" data-alert-id="${aid}" ondblclick="openAlertReaderModal(${aid})" oncontextmenu="openAlertContextMenu(event, ${aid})" title="Double-click or Right-click to open full message reader" style="background:${rowBg};"><div style="display:flex; align-items:flex-start; gap:10px;"><input type="checkbox" class="alert-select-cb" value="${aid}" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()" style="margin-top:4px; width:auto;"><div style="flex:1;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:${titleCol}; font-size:14.5px;">${isPinned ? '&#128204; ' : ''}${isFav ? '&#11088; ' : ''}${escAlertText(a.title)}</strong><small style="color:#94a3b8; font-size:11.5px;">${escAlertText(a.source_channel || 'System')} • ${escAlertText(a.created_at || '')}</small></div><div style="color:#e2f1ec; margin:5px 0 6px; line-height:1.45;">${escAlertText(a.message)}</div><div style="display:flex; gap:14px; font-size:12px; margin-top:6px;" onclick="event.stopPropagation()" ondblclick="event.stopPropagation()"><a href="javascript:void(0)" onclick="openAlertReaderModal(${aid})" style="color:#00f59b; text-decoration:none; font-weight:600;">&#128214; Read Popup</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_pin', ${aid})" style="color:${isPinned ? '#ffb703' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isPinned ? 'Unpin' : '&#128204; Pin'}</a><a href="javascript:void(0)" onclick="runSingleAlertAction('toggle_favorite', ${aid})" style="color:${isFav ? '#facc15' : '#94a3b8'}; text-decoration:none; font-weight:600;">${isFav ? '&#9733; Favorited' : '&#9734; Mark favorite'}</a><a href="javascript:void(0)" onclick="if(confirm('Delete this alert message?')) runSingleAlertAction('delete', ${aid})" style="color:#f87171; text-decoration:none; font-weight:600;">&#128465; Delete</a></div></div></div></div>`;
             }).join('');
         }
     }

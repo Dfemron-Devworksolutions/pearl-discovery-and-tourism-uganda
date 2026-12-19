@@ -16,16 +16,16 @@ if (isset($pdo) && $pdo instanceof PDO) {
             $insG = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, ?)");
             $insG->execute([
                 'Republic of Uganda (The Pearl of Africa)',
-                'GPS: 1.3733Â° N, 32.2903Â° E â€¢ Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+                'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
                 'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
-                'Equatorial tropical climate moderated by altitude; two dry seasons (Decâ€“Feb, Junâ€“Aug) and two wet seasons (Marâ€“May, Sepâ€“Nov).',
+                'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).',
                 1
             ]);
             $insG->execute([
                 'Albertine Rift & Virunga Conservation Corridor (Southwest Uganda)',
-                'GPS: 1.0450Â° S, 29.6200Â° E â€¢ Elevation: 1,160m to 4,127m (Mount Muhabura)',
+                'GPS: 1.0450° S, 29.6200° E • Elevation: 1,160m to 4,127m (Mount Muhabura)',
                 'UNESCO World Heritage biodiversity hotspot encompassing Bwindi Impenetrable Forest, Mgahinga Gorilla National Park, Queen Elizabeth National Park, and Lake Bunyonyi.',
-                'Cool montane rainforest microclimate (12Â°Câ€“23Â°C); year-round gorilla and golden monkey tracking with peak dry trails Decâ€“Feb and Junâ€“Sep.',
+                'Cool montane rainforest microclimate (12°C–23°C); year-round gorilla and golden monkey tracking with peak dry trails Dec–Feb and Jun–Sep.',
                 2
             ]);
         }
@@ -35,9 +35,9 @@ if (isset($pdo) && $pdo instanceof PDO) {
 if (empty($ugGeoEntries)) {
     $ugGeoEntries = [[
         'title' => 'Republic of Uganda (The Pearl of Africa)',
-        'gps_elevation' => 'GPS: 1.3733Â° N, 32.2903Â° E â€¢ Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+        'gps_elevation' => 'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
         'geography_text' => 'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
-        'climate_text' => 'Equatorial tropical climate moderated by altitude; two dry seasons (Decâ€“Feb, Junâ€“Aug) and two wet seasons (Marâ€“May, Sepâ€“Nov).'
+        'climate_text' => 'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).'
     ]];
 }
 ?>
@@ -74,7 +74,7 @@ if (!function_exists('fetchLiveLocationWeather')) {
             'location' => $name,
             'temp_c' => 26.5,
             'wind_kmh' => 11.5,
-            'condition' => 'â›… Partly Cloudy',
+            'condition' => '⛅ Partly Cloudy',
             'humidity' => 68,
             'lat' => 0.4167,
             'lon' => 32.8833,
@@ -196,13 +196,13 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 <div class="top-safari-header-strip">
     <div class="brand-title-box">
         <strong>Pearl Discovery and Tourism Uganda</strong>
-        <small>Explore the Pearl of Africa ðŸ‡ºðŸ‡¬</small>
+        <small>Explore the Pearl of Africa 🇺🇬</small>
     </div>
 
-    <div class="savanna-runway" title="Pearl Discovery and Tourism Uganda â€” Live Savanna Expedition">
+    <div class="savanna-runway" title="Pearl Discovery and Tourism Uganda — Live Savanna Expedition">
         <div class="savanna-horizon">
-            <span>ðŸŒ³</span><span>ðŸ¦’</span><span>ðŸŒ¾</span><span>ðŸ˜</span><span>ðŸŒ´</span><span>ðŸ¦“</span>
-            <span>ðŸŒ³</span><span>ðŸ¦’</span><span>ðŸŒ¾</span><span>ðŸ˜</span><span>ðŸŒ´</span><span>ðŸ¦“</span>
+            <span>🌳</span><span>🦒</span><span>🌾</span><span>🐘</span><span>🌴</span><span>🦓</span>
+            <span>🌳</span><span>🦒</span><span>🌾</span><span>🐘</span><span>🌴</span><span>🦓</span>
         </div>
 
         <div class="cruiser-hero-rig">
@@ -286,25 +286,25 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;">
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <a href="index.php" class="<?= ($currentPage === 'index.php' && !$isOffersView) ? 'active' : '' ?>">Packages</a>
-                    <a href="index.php?offers=1" class="nav-offer-btn <?= $isOffersView ? 'active' : '' ?>">ðŸ”¥ Offers</a>
+                    <a href="index.php?offers=1" class="nav-offer-btn <?= $isOffersView ? 'active' : '' ?>">🔥 Offers</a>
                 <?php endif; ?>
-                <a href="booking.php" class="<?= $currentPage === 'booking.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">ðŸ“… Booking</a>
-                <a href="safari_map.php" class="<?= $currentPage === 'safari_map.php' ? 'active' : '' ?>">ðŸ—ºï¸ Live Safari Map</a>
+                <a href="booking.php" class="<?= $currentPage === 'booking.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">📅 Booking</a>
+                <a href="safari_map.php" class="<?= $currentPage === 'safari_map.php' ? 'active' : '' ?>">🗺️ Live Safari Map</a>
                 <a href="gallery.php" class="<?= $currentPage === 'gallery.php' ? 'active' : '' ?>">Gallery</a>
                 <a href="reviews.php" class="<?= $currentPage === 'reviews.php' ? 'active' : '' ?>">Feedback</a>
                 <a href="about.php" class="<?= $currentPage === 'about.php' ? 'active' : '' ?>">About Us</a>
-                <a href="weather_geography.php" class="<?= $currentPage === 'weather_geography.php' ? 'active' : '' ?>">ðŸŒ¦ï¸ Weather &amp; Geo</a>
-                <a href="javascript:void(0)" onclick="if(window.openMobileMoneyModal){openMobileMoneyModal();}else{window.location.href='payment_checkout.php';}" class="<?= $currentPage === 'mobile_app.html' ? 'active' : '' ?>" style="border-color: #ffb703; color: #ffb703;">ðŸ“± Pay with Mobile Money</a>
+                <a href="weather_geography.php" class="<?= $currentPage === 'weather_geography.php' ? 'active' : '' ?>">🌦️ Weather &amp; Geo</a>
+                <a href="javascript:void(0)" onclick="if(window.openMobileMoneyModal){openMobileMoneyModal();}else{window.location.href='payment_checkout.php';}" class="<?= $currentPage === 'mobile_app.html' ? 'active' : '' ?>" style="border-color: #ffb703; color: #ffb703;">📱 Pay with Mobile Money</a>
 
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <?php if (in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)): ?>
                         <a href="admin_dashboard.php" class="<?= in_array($currentPage, ['admin_dashboard.php', 'edit_package.php']) ? 'active' : '' ?>">Records Manager</a>
                         <a href="manage_users.php" class="<?= $currentPage === 'manage_users.php' ? 'active' : '' ?>">Manage Users</a>
-                        <a href="inventory.php" class="<?= $currentPage === 'inventory.php' ? 'active' : '' ?>">ðŸ“¦ Inventory</a>
-                        <a href="finances.php" class="<?= $currentPage === 'finances.php' ? 'active' : '' ?>">ðŸ“Š Finances</a>
+                        <a href="inventory.php" class="<?= $currentPage === 'inventory.php' ? 'active' : '' ?>">📦 Inventory</a>
+                        <a href="finances.php" class="<?= $currentPage === 'finances.php' ? 'active' : '' ?>">📊 Finances</a>
                         <a href="reports.php" class="<?= $currentPage === 'reports.php' ? 'active' : '' ?>">Reports</a>
-                        <a href="weather_report.php" class="<?= $currentPage === 'weather_report.php' ? 'active' : '' ?>">â›ˆï¸ Weather Report</a>
-                        <a href="system_alerts.php" class="<?= $currentPage === 'system_alerts.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">ðŸ”” System Alerts (<span id="navSystemAlertCount">0</span>)</a>
+                        <a href="weather_report.php" class="<?= $currentPage === 'weather_report.php' ? 'active' : '' ?>">⛈️ Weather Report</a>
+                        <a href="system_alerts.php" class="<?= $currentPage === 'system_alerts.php' ? 'active' : '' ?>" style="border-color:var(--accent-neon);">🔔 System Alerts (<span id="navSystemAlertCount">0</span>)</a>
                     <?php else: ?>
                         <a href="my_bookings.php" class="<?= $currentPage === 'my_bookings.php' ? 'active' : '' ?>">My Bookings</a>
                     <?php endif; ?>
@@ -340,11 +340,11 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 
                 <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)): ?>
                     <button type="button" id="adminAlertBell" onclick="window.toggleAdminAlerts()" style="padding:6px 11px; background:#192b24; color:var(--accent-neon); border-color:var(--accent-neon);">
-                        ðŸ”” Alerts (<span id="alertBadgeCount">0</span>)
+                        🔔 Alerts (<span id="alertBadgeCount">0</span>)
                     </button>
                 <?php endif; ?>
 
-                <button type="button" id="openSettingsBtn" style="padding:6px 11px;">âš™ï¸ Settings</button>
+                <button type="button" id="openSettingsBtn" style="padding:6px 11px;">⚙️ Settings</button>
             </div>
         </div>
 
@@ -356,7 +356,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 $navTickerParts = [];
                 foreach ($navHubs as $nh) {
                     $nw = fetchLiveLocationWeather($nh);
-                    $navTickerParts[] = "ðŸ“ {$nw['location']}: {$nw['temp_c']}Â°C ({$nw['condition']}, Wind {$nw['wind_kmh']} km/h)";
+                    $navTickerParts[] = "📍 {$nw['location']}: {$nw['temp_c']}°C ({$nw['condition']}, Wind {$nw['wind_kmh']} km/h)";
                 }
                 $navTickerString = implode('   &nbsp;&bull;&nbsp;   ', $navTickerParts);
             ?>
@@ -438,7 +438,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 <!-- End-to-End Running Live Weather Updates Banner -->
             <div class="nav-full-wx-banner no-print" title="Hover cursor here anytime to pause and read details">
                 <div class="nav-full-wx-track">
-                    <strong style="color:var(--accent-neon); font-size:16px;">ðŸŒ¦ï¸ LIVE UGANDA &amp; WORLD WEATHER FORECAST:</strong> &nbsp;&nbsp; <?= $navTickerString ?>
+                    <strong style="color:var(--accent-neon); font-size:16px;">🌦️ LIVE UGANDA &amp; WORLD WEATHER FORECAST:</strong> &nbsp;&nbsp; <?= $navTickerString ?>
                 </div>
             </div>
         <?php endif; ?>
@@ -447,10 +447,10 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)): ?>
     <div id="adminAlertDrawer" style="display:none; position:fixed; top:128px; right:20px; width:380px; max-width:94vw; max-height:75vh; overflow-y:auto; background:#13201b; border:2px solid var(--accent-neon); border-radius:12px; padding:16px; z-index:2500; box-shadow:0 12px 35px rgba(0,0,0,0.85);">
         <div style="position:sticky; top:0; z-index:25; background:#13201b; border-bottom:1px solid #1e332b; padding-bottom:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <strong style="color:var(--accent-neon);">ðŸ”” Real-Time System Alerts</strong>
+            <strong style="color:var(--accent-neon);">🔔 Real-Time System Alerts</strong>
             <div>
                 <button type="button" onclick="window.markAllAlertsRead()" style="padding:3px 8px; font-size:11px;">Mark Read</button>
-                <button type="button" onclick="window.toggleAdminAlerts()" style="padding:3px 8px; font-size:11px; background:var(--danger-neon); border-color:var(--danger-neon); color:#fff;">âœ•</button>
+                <button type="button" onclick="window.toggleAdminAlerts()" style="padding:3px 8px; font-size:11px; background:var(--danger-neon); border-color:var(--danger-neon); color:#fff;">✕</button>
             </div>
         </div>
         <div id="adminAlertsList" style="max-height:360px; overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:8px; font-size:13px;">
@@ -532,7 +532,7 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 
                         var meta = document.createElement('small');
                         meta.style.color = '#9eb3aa';
-                        meta.textContent = item.source_channel + ' â€¢ ' + item.created_at;
+                        meta.textContent = item.source_channel + ' • ' + item.created_at;
 
                         card.appendChild(t);
                         card.appendChild(m);
