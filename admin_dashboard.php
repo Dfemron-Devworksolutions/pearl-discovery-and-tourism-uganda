@@ -147,8 +147,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photo'])) {
             }
             $target = 'uploads/' . uniqid('safari_') . '.' . $ext;
             if (move_uploaded_file($_FILES['photo']['tmp_name'], __DIR__ . '/' . $target)) {
-                $stmt = $pdo->prepare("INSERT INTO gallery (title, location, image_url) VALUES (?, ?, ?)");
-                $stmt->execute([$captionNotice, $location, $target]);
+                $gCols = $pdo->query("SHOW COLUMNS FROM gallery")->fetchAll(PDO::FETCH_COLUMN);
+                if (in_array('location', $gCols, true)) {
+                    $stmt = $pdo->prepare("INSERT INTO gallery (title, location, image_url) VALUES (?, ?, ?)");
+                    $stmt->execute([$captionNotice, $location, $target]);
+                } elseif (in_array('caption', $gCols, true)) {
+                    $stmt = $pdo->prepare("INSERT INTO gallery (caption, image_url) VALUES (?, ?)");
+                    $stmt->execute([$captionNotice, $target]);
+                } else {
+                    $stmt = $pdo->prepare("INSERT INTO gallery (title, image_url) VALUES (?, ?)");
+                    $stmt->execute([$captionNotice, $target]);
+                }
                 $message = "Photo uploaded to Public Safari Gallery!";
             } else {
                 $message = "Error: Could not save uploaded photo file.";
