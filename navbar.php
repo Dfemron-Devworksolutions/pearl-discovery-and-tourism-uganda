@@ -1,3 +1,88 @@
+<?php
+// Auto-create & seed Uganda Geographical Banner entries + Admin CRUD
+if (isset($pdo) && $pdo instanceof PDO) {
+    try {
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS uganda_geo_banners (
+                banner_id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(180) NOT NULL,
+                gps_elevation VARCHAR(220) NOT NULL,
+                geography_text TEXT NOT NULL,
+                climate_text TEXT NOT NULL,
+                sort_order INT NOT NULL DEFAULT 1,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+
+        $gCount = (int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn();
+        if ($gCount === 0) {
+            $insG = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, ?)");
+            $insG->execute([
+                'Republic of Uganda (The Pearl of Africa)',
+                'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+                'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+                'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).',
+                1
+            ]);
+            $insG->execute([
+                'Albertine Rift & Virunga Conservation Corridor (Southwest Uganda)',
+                'GPS: 1.0450° S, 29.6200° E • Elevation: 1,160m to 4,127m (Mount Muhabura)',
+                'UNESCO World Heritage biodiversity hotspot encompassing Bwindi Impenetrable Forest, Mgahinga Gorilla National Park, Queen Elizabeth National Park, and Lake Bunyonyi.',
+                'Cool montane rainforest microclimate (12°C–23°C); year-round gorilla and golden monkey tracking with peak dry trails Dec–Feb and Jun–Sep.',
+                2
+            ]);
+        }
+
+        $isNavAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+        if ($isNavAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ug_geo_banner'])) {
+            $bId   = (int)($_POST['geo_banner_id'] ?? 0);
+            $bTit  = trim((string)($_POST['geo_title'] ?? ''));
+            $bGps  = trim((string)($_POST['geo_gps_elevation'] ?? ''));
+            $bGeo  = trim((string)($_POST['geo_geography_text'] ?? ''));
+            $bClim = trim((string)($_POST['geo_climate_text'] ?? ''));
+
+            if ($bTit !== '' && $bGeo !== '') {
+                if ($bId > 0) {
+                    $uStmt = $pdo->prepare("UPDATE uganda_geo_banners SET title=?, gps_elevation=?, geography_text=?, climate_text=? WHERE banner_id=?");
+                    $uStmt->execute([$bTit, $bGps, $bGeo, $bClim, $bId]);
+                } else {
+                    $iStmt = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, 10)");
+                    $iStmt->execute([$bTit, $bGps, $bGeo, $bClim]);
+                }
+            }
+            $redir = strtok($_SERVER['REQUEST_URI'] ?? 'index.php', '#');
+            header("Location: " . $redir);
+            exit;
+        }
+
+        if ($isNavAdmin && isset($_GET['delete_ug_geo_banner'])) {
+            $delBId = (int)$_GET['delete_ug_geo_banner'];
+            $totRows = (int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn();
+            if ($delBId > 0 && $totRows > 1) {
+                $pdo->prepare("DELETE FROM uganda_geo_banners WHERE banner_id = ?")->execute([$delBId]);
+            }
+            $cleanUrl = preg_replace('/([?&])delete_ug_geo_banner=\d+&?/', '$1', $_SERVER['REQUEST_URI'] ?? 'index.php');
+            $cleanUrl = rtrim($cleanUrl, '?&');
+            header("Location: " . $cleanUrl);
+            exit;
+        }
+
+        $ugGeoEntries = $pdo->query("SELECT * FROM uganda_geo_banners ORDER BY sort_order ASC, banner_id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $ugGeoEntries = [];
+    }
+}
+if (empty($ugGeoEntries)) {
+    $ugGeoEntries = [[
+        'banner_id' => 0,
+        'title' => 'Republic of Uganda (The Pearl of Africa)',
+        'gps_elevation' => 'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+        'geography_text' => 'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+        'climate_text' => 'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).'
+    ]];
+}
+$isNavAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+?>
 <style>
 /* Lock Real-Time System Alerts header & close button at top while scrolling notifications */
 #adminAlertsDropdown, #adminAlertsPanel, .admin-alerts-dropdown {
@@ -357,21 +442,256 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 }
             </style>
 
-            <!-- End-to-End Uganda Geographical Banner (Larger, High-Readability Text) -->
+                        <!-- End-to-End Scrollable Uganda Geographical Banner + Admin Add/Edit/Update -->
+            <style>
+                .uganda-nav-geo-scroll {
+                    max-height: 132px;
+                    overflow-y: auto;
+                    padding-right: 6px;
+                    scrollbar-width: thin;
+                    scrollbar-color: #00f59b #0b1310;
+                }
+                .uganda-nav-geo-scroll::-webkit-scrollbar { width: 7px; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-track { background: #0b1310; border-radius: 6px; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
+                .uganda-geo-entry-item {
+                    padding-bottom: 10px;
+                    margin-bottom: 10px;
+                    border-bottom: 1px dashed rgba(0, 245, 155, 0.28);
+                }
+                .uganda-geo-entry-item:last-child {
+                    padding-bottom: 0;
+                    margin-bottom: 0;
+                    border-bottom: none;
+                }
+            </style>
             <div class="uganda-nav-geo-banner no-print" style="padding: 10px 16px; line-height: 1.55;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
-                    <strong style="color:var(--accent-neon); font-size:16.5px;">Republic of Uganda (The Pearl of Africa)</strong>
-                    <span style="color:#ffb703; font-size:14px; font-weight:600;">GPS: 1.3733° N, 32.2903° E &bull; Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)</span>
-                </div>
-                <div style="font-size:15px; color:#f0fdf4; margin-bottom:4px;">
-                    <strong style="color:var(--accent-neon);">Geography:</strong> Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.
-                </div>
-                <div style="font-size:15px; color:#f0fdf4;">
-                    <strong style="color:var(--accent-neon);">Climate &amp; Seasons:</strong> Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).
+                <?php if ($isNavAdmin): ?>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,183,3,0.3);">
+                        <small style="color:#ffb703; font-weight:700;">🛠️ Admin Geo Banner Controls (Scrollable Panel — <?= count($ugGeoEntries) ?> Entries)</small>
+                        <button type="button" onclick="openUgGeoEditor(null)" style="background:#00f59b; color:#05140e; border:none; border-radius:6px; padding:4px 10px; font-size:12px; font-weight:700; cursor:pointer;">
+                            ➕ Add New Geo Entry
+                        </button>
+                    </div>
+
+                    <div id="ugGeoAdminEditorBox" style="display:none; background:#0b1310; border:1px solid #00f59b; border-radius:8px; padding:12px; margin-bottom:10px;">
+                        <form method="POST" style="margin:0;">
+                            <input type="hidden" name="save_ug_geo_banner" value="1">
+                            <input type="hidden" name="geo_banner_id" id="ugGeoIdInput" value="0">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-bottom:8px;">
+                                <div>
+                                    <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Headline / Region Title *</label>
+                                    <input type="text" name="geo_title" id="ugGeoTitleInput" required placeholder="e.g., Republic of Uganda (The Pearl of Africa)" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;">
+                                </div>
+                                <div>
+                                    <label style="font-size:11.5px; color:#ffb703; display:block; margin-bottom:2px;">GPS Coordinates &amp; Elevation *</label>
+                                    <input type="text" name="geo_gps_elevation" id="ugGeoGpsInput" required placeholder="e.g., GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;">
+                                </div>
+                            </div>
+                            <div style="margin-bottom:8px;">
+                                <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Geography &amp; Highlights *</label>
+                                <textarea name="geo_geography_text" id="ugGeoDescInput" rows="2" required placeholder="Enter geographical highlights, borders, parks..." style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;"></textarea>
+                            </div>
+                            <div style="margin-bottom:8px;">
+                                <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Climate &amp; Seasons *</label>
+                                <textarea name="geo_climate_text" id="ugGeoClimInput" rows="2" required placeholder="Enter climate & travel seasons..." style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;"></textarea>
+$upgradeGeoBanner = @'
+$n = file_get_contents('navbar.php');
+
+$geoPhpHandler = <<<'PHP'
+<?php
+if (isset($pdo) && $pdo instanceof PDO) {
+    try {
+        $pdo->exec("
+            CREATE TABLE IF NOT EXISTS uganda_geo_banners (
+                banner_id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(180) NOT NULL,
+                gps_elevation VARCHAR(220) NOT NULL,
+                geography_text TEXT NOT NULL,
+                climate_text TEXT NOT NULL,
+                sort_order INT NOT NULL DEFAULT 1,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+
+        $gCount = (int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn();
+        if ($gCount === 0) {
+            $insG = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, ?)");
+            $insG->execute([
+                'Republic of Uganda (The Pearl of Africa)',
+                'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+                'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+                'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).',
+                1
+            ]);
+            $insG->execute([
+                'Albertine Rift & Virunga Conservation Corridor (Southwest Uganda)',
+                'GPS: 1.0450° S, 29.6200° E • Elevation: 1,160m to 4,127m (Mount Muhabura)',
+                'UNESCO World Heritage biodiversity hotspot encompassing Bwindi Impenetrable Forest, Mgahinga Gorilla National Park, Queen Elizabeth National Park, and Lake Bunyonyi.',
+                'Cool montane rainforest microclimate (12°C–23°C); year-round gorilla and golden monkey tracking with peak dry trails Dec–Feb and Jun–Sep.',
+                2
+            ]);
+        }
+
+        $isNavAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+        if ($isNavAdmin && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_ug_geo_banner'])) {
+            $bId   = (int)($_POST['geo_banner_id'] ?? 0);
+            $bTit  = trim((string)($_POST['geo_title'] ?? ''));
+            $bGps  = trim((string)($_POST['geo_gps_elevation'] ?? ''));
+            $bGeo  = trim((string)($_POST['geo_geography_text'] ?? ''));
+            $bClim = trim((string)($_POST['geo_climate_text'] ?? ''));
+
+            if ($bTit !== '' && $bGeo !== '') {
+                if ($bId > 0) {
+                    $uStmt = $pdo->prepare("UPDATE uganda_geo_banners SET title=?, gps_elevation=?, geography_text=?, climate_text=? WHERE banner_id=?");
+                    $uStmt->execute([$bTit, $bGps, $bGeo, $bClim, $bId]);
+                } else {
+                    $iStmt = $pdo->prepare("INSERT INTO uganda_geo_banners (title, gps_elevation, geography_text, climate_text, sort_order) VALUES (?, ?, ?, ?, 10)");
+                    $iStmt->execute([$bTit, $bGps, $bGeo, $bClim]);
+                }
+            }
+            $redir = strtok($_SERVER['REQUEST_URI'] ?? 'index.php', '#');
+            header("Location: " . $redir);
+            exit;
+        }
+
+        if ($isNavAdmin && isset($_GET['delete_ug_geo_banner'])) {
+            $delBId = (int)$_GET['delete_ug_geo_banner'];
+            $totRows = (int)$pdo->query("SELECT COUNT(*) FROM uganda_geo_banners")->fetchColumn();
+            if ($delBId > 0 && $totRows > 1) {
+                $pdo->prepare("DELETE FROM uganda_geo_banners WHERE banner_id = ?")->execute([$delBId]);
+            }
+            $cleanUrl = preg_replace('/([?&])delete_ug_geo_banner=\d+&?/', '', $_SERVER['REQUEST_URI'] ?? 'index.php');
+            $cleanUrl = rtrim($cleanUrl, '?&');
+            header("Location: " . $cleanUrl);
+            exit;
+        }
+
+        $ugGeoEntries = $pdo->query("SELECT * FROM uganda_geo_banners ORDER BY sort_order ASC, banner_id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        $ugGeoEntries = [];
+    }
+}
+if (empty($ugGeoEntries)) {
+    $ugGeoEntries = [[
+        'banner_id' => 0,
+        'title' => 'Republic of Uganda (The Pearl of Africa)',
+        'gps_elevation' => 'GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average (Lake Albert 621m to Margherita Peak 5,109m)',
+        'geography_text' => 'Landlocked East African nation bordered by Kenya, Tanzania, Rwanda, DR Congo, and South Sudan. Home to Lake Victoria, the Source of the River Nile, Rwenzori Mountains, and 10 National Parks.',
+        'climate_text' => 'Equatorial tropical climate moderated by altitude; two dry seasons (Dec–Feb, Jun–Aug) and two wet seasons (Mar–May, Sep–Nov).'
+    ]];
+}
+$isNavAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+?>
+PHP;
+
+if (strpos($n, 'uganda_geo_banners') === false) {
+    $n = $geoPhpHandler . "\n" . $n;
+}
+
+$scrollableBannerHtml = <<<'HTML'
+            <!-- End-to-End Scrollable Uganda Geographical Banner + Admin Add/Edit/Update -->
+            <style>
+                .uganda-nav-geo-scroll {
+                    max-height: 132px;
+                    overflow-y: auto;
+                    padding-right: 6px;
+                    scrollbar-width: thin;
+                    scrollbar-color: #00f59b #0b1310;
+                }
+                .uganda-nav-geo-scroll::-webkit-scrollbar { width: 7px; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-track { background: #0b1310; border-radius: 6px; }
+                .uganda-nav-geo-scroll::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
+                .uganda-geo-entry-item {
+                    padding-bottom: 10px;
+                    margin-bottom: 10px;
+                    border-bottom: 1px dashed rgba(0, 245, 155, 0.28);
+                }
+                .uganda-geo-entry-item:last-child {
+                    padding-bottom: 0;
+                    margin-bottom: 0;
+                    border-bottom: none;
+                }
+            </style>
+            <div class="uganda-nav-geo-banner no-print" style="padding: 10px 16px; line-height: 1.55;">
+                <?php if ($isNavAdmin): ?>
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,183,3,0.3);">
+                        <small style="color:#ffb703; font-weight:700;">Admin Geo Banner Controls (Scrollable Panel — <?= count($ugGeoEntries) ?> Entries)</small>
+                        <button type="button" onclick="openUgGeoEditor(null)" style="background:#00f59b; color:#05140e; border:none; border-radius:6px; padding:4px 10px; font-size:12px; font-weight:700; cursor:pointer;">
+                            + Add New Geo Entry
+                        </button>
+                    </div>
+
+                    <div id="ugGeoAdminEditorBox" style="display:none; background:#0b1310; border:1px solid #00f59b; border-radius:8px; padding:12px; margin-bottom:10px;">
+                        <form method="POST" style="margin:0;">
+                            <input type="hidden" name="save_ug_geo_banner" value="1">
+                            <input type="hidden" name="geo_banner_id" id="ugGeoIdInput" value="0">
+                            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-bottom:8px;">
+                                <div>
+                                    <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Headline / Region Title *</label>
+                                    <input type="text" name="geo_title" id="ugGeoTitleInput" required placeholder="e.g., Republic of Uganda (The Pearl of Africa)" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;">
+                                </div>
+                                <div>
+                                    <label style="font-size:11.5px; color:#ffb703; display:block; margin-bottom:2px;">GPS Coordinates &amp; Elevation *</label>
+                                    <input type="text" name="geo_gps_elevation" id="ugGeoGpsInput" required placeholder="e.g., GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;">
+                                </div>
+                            </div>
+                            <div style="margin-bottom:8px;">
+                                <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Geography &amp; Highlights *</label>
+                                <textarea name="geo_geography_text" id="ugGeoDescInput" rows="2" required placeholder="Enter geographical highlights, borders, parks..." style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;"></textarea>
+                            </div>
+                            <div style="margin-bottom:8px;">
+                                <label style="font-size:11.5px; color:#00f59b; display:block; margin-bottom:2px;">Climate &amp; Seasons *</label>
+                                <textarea name="geo_climate_text" id="ugGeoClimInput" rows="2" required placeholder="Enter climate and travel seasons..." style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:12.5px; margin:0;"></textarea>
+                            </div>
+                            <div style="display:flex; gap:8px; justify-content:flex-end;">
+                                <button type="button" onclick="document.getElementById('ugGeoAdminEditorBox').style.display='none'" class="btn btn-edit" style="padding:5px 12px; font-size:12px; margin:0;">Cancel</button>
+                                <button type="submit" class="btn" style="padding:5px 14px; font-size:12px; margin:0;">Save &amp; Update Panel</button>
+                            </div>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
+                <div class="uganda-nav-geo-scroll">
+                    <?php foreach ($ugGeoEntries as $geoItem): ?>
+                        <div class="uganda-geo-entry-item">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:5px;">
+                                <strong style="color:var(--accent-neon); font-size:16.5px;"><?= htmlspecialchars($geoItem['title']) ?></strong>
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <span style="color:#ffb703; font-size:14px; font-weight:600;"><?= htmlspecialchars($geoItem['gps_elevation']) ?></span>
+                                    <?php if ($isNavAdmin && (int)$geoItem['banner_id'] > 0): ?>
+                                        <button type="button" onclick='openUgGeoEditor(<?= json_encode($geoItem, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)' style="background:#13201b; border:1px solid #00f59b; color:#00f59b; border-radius:5px; padding:2px 8px; font-size:11.5px; cursor:pointer;">Edit</button>
+                                        <?php if (count($ugGeoEntries) > 1): ?>
+                                            <a href="?delete_ug_geo_banner=<?= (int)$geoItem['banner_id'] ?>" onclick="return confirm('Delete this geo panel entry?')" style="background:#2a1215; border:1px solid #ef4444; color:#fca5a5; border-radius:5px; padding:2px 8px; font-size:11.5px; text-decoration:none;">Delete</a>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div style="font-size:15px; color:#f0fdf4; margin-bottom:4px;">
+                                <strong style="color:var(--accent-neon);">Geography:</strong> <?= htmlspecialchars($geoItem['geography_text']) ?>
+                            </div>
+                            <div style="font-size:15px; color:#f0fdf4;">
+                                <strong style="color:var(--accent-neon);">Climate &amp; Seasons:</strong> <?= htmlspecialchars($geoItem['climate_text']) ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
+            <script>
+            function openUgGeoEditor(entry) {
+                var box = document.getElementById('ugGeoAdminEditorBox');
+                if (!box) return;
+                box.style.display = 'block';
+                document.getElementById('ugGeoIdInput').value = entry ? (entry.banner_id || 0) : 0;
+                document.getElementById('ugGeoTitleInput').value = entry ? (entry.title || '') : '';
+                document.getElementById('ugGeoGpsInput').value = entry ? (entry.gps_elevation || '') : '';
+                document.getElementById('ugGeoDescInput').value = entry ? (entry.geography_text || '') : '';
+                document.getElementById('ugGeoClimInput').value = entry ? (entry.climate_text || '') : '';
+                box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            </script>
 
-            <!-- End-to-End Running Live Weather Updates Banner -->
+<!-- End-to-End Running Live Weather Updates Banner -->
             <div class="nav-full-wx-banner no-print" title="Hover cursor here anytime to pause and read details">
                 <div class="nav-full-wx-track">
                     <strong style="color:var(--accent-neon); font-size:16px;">🌦️ LIVE UGANDA &amp; WORLD WEATHER FORECAST:</strong> &nbsp;&nbsp; <?= $navTickerString ?>
