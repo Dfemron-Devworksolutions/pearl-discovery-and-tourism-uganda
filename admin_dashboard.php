@@ -115,24 +115,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_booking_status
     $message = "Booking #" . $booking_id . " updated to " . $status . ".";
 }
 
-// 5. UPLOAD Gallery Photo
+// 5. UPLOAD Gallery Photo Across All 4 Albums (Public Safari Gallery + 3 Admin Vault Albums)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photo'])) {
-    $title = trim($_POST['photo_title']);
-    $location = trim($_POST['location']);
-    if (!is_dir('uploads')) {
-        mkdir('uploads', 0755, true);
+    $albumCat = trim((string)($_POST['album_category'] ?? 'public'));
+    $captionNotice = trim((string)($_POST['photo_title'] ?? ''));
+    $location = trim((string)($_POST['location'] ?? 'Uganda'));
+    if ($location === '') $location = 'Uganda';
+
+    $albumNamesMap = [
+        'public'    => 'Public Safari Gallery',
+        'equipment' => 'Company Equipment Album',
+        'staff'     => "Company Staff's Album",
+        'clients'   => "Client's Album"
+    ];
+    if (!isset($albumNamesMap[$albumCat])) {
+        $albumCat = 'public';
     }
-    $ext = strtolower(pathinfo($_FILES['photo']['name'], PATHINFO_EXTENSION));
-    $allowed = ['jpg', 'jpeg', 'png', 'webp'];
-    if (in_array($ext, $allowed, true) && $_FILES['photo']['size'] <= 3000000) {
-        $target = 'uploads/' . uniqid('safari_') . '.' . $ext;
-        if (move_uploaded_file($_FILES['photo']['tmp_name'], $target)) {
-            $stmt = $pdo->prepare("INSERT INTO gallery (title, location, image_url) VALUES (?, ?, ?)");
-            $stmt->execute([$title, $location, $target]);
-            $message = "Safari photo uploaded to gallery!";
+
+    $ext = strtolower(pathinfo($_FILES['photo']['name'] ?? '', PATHINFO_EXTENSION));
+    $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    if (!empty($_FILES['photo']['tmp_name']) && in_array($ext, $allowed, true) && (int)$_FILES['photo']['size'] <= 8000000) {
+        $tStart = microtime(true);
+        $origName = basename($_FILES['photo']['name']);
+        $sizeBytes = (int)$_FILES['photo']['size'];
+        $mime = mime_content_type($_FILES['photo']['tmp_name']) ?: ('image/' . $ext);
+
+        if ($albumCat === 'public') {
+            if (!is_dir(__DIR__ . '/uploads')) {
+                mkdir(__DIR__ . '/uploads', 0755, true);
+            }
+            $target = 'uploads/' . uniqid('safari_') . '.' . $ext;
+            if (move_uploaded_file($_FILES['photo']['tmp_name'], __DIR__ . '/' . $target)) {
+                $stmt = $pdo->prepare("INSERT INTO gallery (title, location, image_url) VALUES (?, ?, ?)");
+                $stmt->execute([$captionNotice, $location, $target]);
+                $message = "Photo uploaded to Public Safari Gallery!";
+            } else {
+                $message = "Error: Could not save uploaded photo file.";
+            }
+        } else {
+            // Ensure admin_media_vault table exists & save to album folder
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS admin_media_vault (
+                    media_id INT AUTO_INCREMENT PRIMARY KEY,
+                    album_key VARCHAR(40) NOT NULL,
+                    title VARCHAR(255) NOT NULL,
+                    description TEXT NULL,
+                    media_type VARCHAR(20) NOT NULL DEFAULT 'image',
+                    file_name VARCHAR(255) NOT NULL,
+                    file_path VARCHAR(500) NOT NULL,
+                    mime_type VARCHAR(100) NULL,
+                    file_size_bytes BIGINT NOT NULL DEFAULT 0,
+                    duration_seconds DECIMAL(6,2) NULL,
+                    upload_speed_kbps DECIMAL(10,2) NULL,
+                    uploaded_by INT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+            $vaultDir = __DIR__ . '/uploads/admin_vault/' . $albumCat . '/';
+            if (!is_dir($vaultDir)) {
+                mkdir($vaultDir, 0775, true);
+            }
+            $safeName = time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $origName);
+            $relPath = 'uploads/admin_vault/' . $albumCat . '/' . $safeName;
+            if (move_uploaded_file($_FILES['photo']['tmp_name'], __DIR__ . '/' . $relPath)) {
+                $elapsed = max(0.001, microtime(true) - $tStart);
+                $speedKbps = round(($sizeBytes / 1024) / $elapsed, 2);
+                $shortTitle = mb_substr($captionNotice, 0, 120);
+                $ins = $pdo->prepare("
+                    INSERT INTO admin_media_vault
+                    (album_key, title, description, media_type, file_name, file_path, mime_type, file_size_bytes, duration_seconds, upload_speed_kbps, uploaded_by)
+                    VALUES (?, ?, ?, 'image', ?, ?, ?, ?, NULL, ?, ?)
+                ");
+                $ins->execute([
+                    $albumCat, $shortTitle, $captionNotice, $origName, $relPath, $mime, $sizeBytes, $speedKbps, (int)$_SESSION['user_id']
+                ]);
+                $message = "Photo uploaded to " . $albumNamesMap[$albumCat] . "!";
+            } else {
+                $message = "Error: Could not save photo to " . $albumNamesMap[$albumCat] . ".";
+            }
         }
     } else {
-        $message = "Error: Invalid image format or file exceeds 3MB.";
+        $message = "Error: Invalid image format (use JPG, PNG, WEBP, GIF) or file exceeds 8MB.";
     }
 }
 
@@ -529,11 +593,23 @@ $allPayments = $pdo->query("
     </table>
 
     <div class="card" style="margin-top:26px;">
-        <h3>6. Upload Safari Gallery Photo</h3>
+        <h3>6. Upload Photo to Gallery Albums</h3>
         <form method="POST" enctype="multipart/form-data">
-            <input type="text" name="photo_title" placeholder="Photo Caption" required>
-            <input type="text" name="location" placeholder="Location (e.g., Murchison Falls)" required>
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">1. Photo Upload *</label>
             <input type="file" name="photo" accept="image/*" required>
+
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">2. Album Category *</label>
+            <select name="album_category" required>
+                <option value="public">Public Safari Gallery</option>
+                <option value="equipment">Company Equipment Album</option>
+                <option value="staff">Company Staff's Album</option>
+                <option value="clients">Client's Album</option>
+            </select>
+
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">3. Caption Notice *</label>
+            <textarea name="photo_title" rows="3" placeholder="Enter Caption Notice / Photo Story (e.g., Our lovely clients having a memorable photo opportunity at the Equator marking point...)" required></textarea>
+
+            <input type="text" name="location" placeholder="Location (Optional — e.g., Uganda Equator Line Point - Masaka)">
             <button type="submit" name="upload_photo">Upload Photo</button>
         </form>
             <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
