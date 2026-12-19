@@ -13,10 +13,10 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
 <title>System Alerts - Pearl Discovery and Tourism Uganda</title>
 <link rel="stylesheet" href="style.css">
 <style>
-#adminAlertsListContainer { height: 540px; min-height: 540px; max-height: 540px; overflow-y: scroll !important; scrollbar-width: thin; scrollbar-color: #00f59b #0b1310; }
-#adminAlertsListContainer::-webkit-scrollbar { width: 9px; }
+#adminAlertsListContainer { height: 540px; min-height: 540px; max-height: 540px; overflow-y: scroll !important; scrollbar-width: auto; scrollbar-color: #00f59b #0b1310; }
+#adminAlertsListContainer::-webkit-scrollbar { width: 16px; }
 #adminAlertsListContainer::-webkit-scrollbar-track { background: #0b1310; border-left: 1px solid #1e332b; }
-#adminAlertsListContainer::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
+#adminAlertsListContainer::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 8px; border: 3px solid #0b1310; }
 .alert-feed-item { padding: 13px 16px; border-bottom: 1px solid #1e332b; border-left: 4px solid transparent; font-size: 13px; cursor: pointer; transition: background-color 0.18s ease, border-left-color 0.18s ease, transform 0.14s ease; }
 .alert-feed-item:hover { background: rgba(0, 245, 155, 0.11) !important; border-left-color: #00f59b; transform: translateX(3px); }
 #alertContextMenu { display: none; position: fixed; z-index: 25000; background: #0b1310; border: 1.5px solid #00f59b; border-radius: 9px; min-width: 210px; box-shadow: 0 14px 36px rgba(0,0,0,0.85); padding: 6px 0; }
@@ -24,7 +24,7 @@ try { $allUsersList = $pdo->query("SELECT user_id, full_name, email, role FROM u
 .alert-ctx-item:hover { background: rgba(0, 245, 155, 0.16); color: #00f59b; }
 #alertReaderModalOverlay { display: none; position: fixed; inset: 0; background: rgba(4, 12, 9, 0.82); z-index: 26000; align-items: center; justify-content: center; padding: 16px; }
 .alert-reader-card { background: #13201b; border: 2px solid #00f59b; border-radius: 12px; width: 100%; max-width: 560px; box-shadow: 0 20px 50px rgba(0,0,0,0.9); overflow: hidden; display: flex; flex-direction: column; }
-.alert-reader-body-scroll { max-height: 230px; overflow-y: scroll; padding: 14px 18px; background: #0b1310; border-top: 1px solid #1e332b; border-bottom: 1px solid #1e332b; color: #f0fdf4; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; scrollbar-width: thin; scrollbar-color: #ffb703 #0b1310; }
+.alert-reader-body-scroll { max-height: 230px; overflow-y: scroll; padding: 14px 18px; background: #0b1310; border-top: 1px solid #1e332b; border-bottom: 1px solid #1e332b; color: #f0fdf4; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; scrollbar-width: auto; scrollbar-color: #ffb703 #0b1310; }
 .alert-reader-body-scroll::-webkit-scrollbar { width: 8px; }
 .alert-reader-body-scroll::-webkit-scrollbar-track { background: #0b1310; }
 .alert-reader-body-scroll::-webkit-scrollbar-thumb { background: #ffb703; border-radius: 5px; }
@@ -188,3 +188,8 @@ async function handleAdminAlertMenu(sel) { const v = sel.value; if (v === 'mark_
 async function quickBulkAlerts(v) { if (v === 'mark_all') { await fetch('alerts_helper.php?alerts_api=mark_all'); loadAdminAlerts(currentAlertFilter); return; } const ids = Array.from(document.querySelectorAll('.alert-select-cb:checked')).map(cb => cb.value); if (ids.length === 0) { alert('Please tick at least one alert checkbox first.'); return; } if (v === 'delete_selected' && !confirm('Delete ' + ids.length + ' selected alert(s)?')) return; const act = (v === 'mark') ? 'mark_selected' : 'delete_selected'; await fetch('alerts_helper.php?alerts_api=' + act, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) }); const sa = document.getElementById('selectAllPageAlerts'); if (sa) sa.checked = false; loadAdminAlerts(currentAlertFilter); }
 async function runSingleAlertAction(act, id) { await fetch('alerts_helper.php?alerts_api=' + encodeURIComponent(act) + '&id=' + encodeURIComponent(id)); await loadAdminAlerts(currentAlertFilter); }
 document.addEventListener('DOMContentLoaded', () => { loadAdminAlerts('all'); setInterval(() => loadAdminAlerts(currentAlertFilter), 6000); });
+
+</script>
+<?php include 'footer.php'; ?>
+</body>
+</html>
