@@ -947,10 +947,10 @@ function resetAdminCatalogForm() {
       </div>
       <input type="hidden" name="pm_sender_account" id="pmUnifiedAccountHidden" value="">
       <input type="hidden" name="pm_reference" id="pmUnifiedRefHidden" value="">
-      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
-        <a href="my_bookings.php" class="btn btn-edit" style="margin:0;">Pay Later (My Bookings)</a>
-        <button type="button" id="pmLaunchMomoBtn" class="btn" onclick='launchPrefilledMomoFromPaymentMode(<?= $cpBkId ?>, <?= $cpUgx ?>, <?= json_encode($cpPlace) ?>)' style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">Proceed to Mobile Money Prompt &rarr;</button>
-        <button type="submit" id="pmSubmitBankBtn" onclick="prepareUnifiedPaymentFields()" class="btn" style="display:none; margin:0; font-weight:700;">Confirm &amp; Submit Payment</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:4px;">
+        <a href="my_bookings.php" class="btn btn-edit" style="width:100%; height:44px; margin:0; padding:6px 10px; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Pay Later (My Bookings)</a>
+        <button type="button" id="pmLaunchMomoBtn" class="btn" onclick='launchPrefilledMomoFromPaymentMode(<?= $cpBkId ?>, <?= $cpUgx ?>, <?= json_encode($cpPlace) ?>)' style="width:100%; height:44px; margin:0; padding:6px 10px; font-size:13px; font-weight:800; background:#ffb703; color:#0b1310; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Proceed to Mobile Money Prompt &rarr;</button>
+        <button type="submit" id="pmSubmitBankBtn" onclick="prepareUnifiedPaymentFields()" class="btn" style="display:none; width:100%; height:44px; margin:0; padding:6px 10px; font-size:13px; font-weight:700; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Confirm &amp; Submit Payment</button>
       </div>
     </form>
   </div>
