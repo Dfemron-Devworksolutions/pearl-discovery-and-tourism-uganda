@@ -2,9 +2,9 @@
         if (count($_SESSION['pt_crud_undo_stack']) > 15) { array_shift($_SESSION['pt_crud_undo_stack']); }
     }
 }
-$ptUndoCount     = isset($_SESSION['pt_crud_undo_stack']) ? count($_SESSION['pt_crud_undo_stack']) : 0;
+$ptUndoCount = isset($_SESSION['pt_crud_undo_stack']) ? count($_SESSION['pt_crud_undo_stack']) : 0;
 $ptLastUndoLabel = $ptUndoCount > 0 ? ($_SESSION['pt_crud_undo_stack'][$ptUndoCount - 1]['label'] ?? 'Last Action') : '';
-$ptIsAdminUser   = (($_SESSION['role'] ?? '') === 'admin');
+$ptIsAdminUser = (($_SESSION['role'] ?? '') === 'admin');
 ?>
 <style>
 .pt-optc-row{transition:background .16s ease,box-shadow .16s ease;cursor:pointer}.pt-optc-row:hover{background:rgba(0,245,155,.10)!important}.pt-optc-row.pt-row-selected{background:rgba(56,189,248,.14)!important;box-shadow:inset 3px 0 0 #00f59b}
