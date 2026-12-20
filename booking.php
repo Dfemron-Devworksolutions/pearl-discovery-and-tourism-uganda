@@ -742,15 +742,19 @@ $ugDistricts = getUgandaDistrictsAndCities();
                 </div>
             </div>
 
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
-                <button type="button" class="btn btn-edit" onclick="closeCustomBookingModal()" style="margin:0;">Cancel</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:14px;">
+                <button type="button" class="btn btn-edit" onclick="closeCustomBookingModal()" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Cancel</button>
                 <?php if (isset($_SESSION['user_id'])): ?>
-                    <button type="submit" class="btn" style="margin:0;">✅ Confirm &amp; Submit Booking</button>
+                    <button type="submit" class="btn" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#9989; Confirm &amp; Submit Booking</button>
                 <?php else: ?>
-                    <a href="login.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
-                    <a href="register.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">📝 Don't have an account? Register</a>
+                    <a href="login.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#128272; Login to Confirm Booking</a>
                 <?php endif; ?>
             </div>
+            <?php if (!isset($_SESSION['user_id'])): ?>
+                <div style="margin-top:8px; width:100%;">
+                    <a href="register.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="width:100%; height:40px; margin:0; padding:6px 12px; font-size:13px; font-weight:700; background:#1c3329; border:1px solid #00f59b; color:#00f59b; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#128221; Don't have an account? Register</a>
+                </div>
+            <?php endif; ?>
         </form>
     </div>
 </div>
