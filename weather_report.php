@@ -73,15 +73,20 @@ try {
 <?php include 'navbar.php'; ?>
 
 <div class="container">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>⛈️ Meteorological &amp; Safari Climate Analysis Report</h2>
-        <button type="button" onclick="window.print()" class="btn no-print">🖨️ Print Weather Analysis Report</button>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:10px;">
+        <div style="flex:1; min-width:280px;">
+            <h2 style="margin:0;">⛈️ Meteorological &amp; Safari Climate Analysis Report</h2>
+            <p style="margin:6px 0 0; color:var(--text-muted); font-size:13.5px; line-height:1.6; width:100%; max-width:none;">
+                Comprehensive historical and forecasted meteorological intelligence across Uganda's national parks, lakes, mountain highlands, and tourist corridors — supporting safe safari dispatch, fleet preparation, and booking weather audits.
+            </p>
+        </div>
+        <button type="button" onclick="window.print()" class="btn no-print" style="margin:0; white-space:nowrap;">🖨️ Print Weather Analysis Report</button>
     </div>
 
-    <div class="no-print" style="display:flex; gap:8px; margin:14px 0; flex-wrap:wrap;">
-        <a href="?rating=ALL" class="btn <?= $ratingFilter === 'ALL' ? '' : 'btn-edit' ?>">All Climate Periods</a>
-        <a href="?rating=Good+Weather" class="btn <?= $ratingFilter === 'Good Weather' ? '' : 'btn-edit' ?>">☀️ Good Weather Periods</a>
-        <a href="?rating=Harsh+Weather" class="btn <?= $ratingFilter === 'Harsh Weather' ? '' : 'btn-edit' ?>">⛈️ Harsh Weather Periods</a>
+    <div class="no-print" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; margin:14px 0 18px;">
+        <a href="?rating=ALL" class="btn <?= $ratingFilter === 'ALL' ? '' : 'btn-edit' ?>" style="width:100%; height:42px; margin:0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">All Climate Periods</a>
+        <a href="?rating=Good+Weather" class="btn <?= $ratingFilter === 'Good Weather' ? '' : 'btn-edit' ?>" style="width:100%; height:42px; margin:0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">☀️ Good Weather Periods</a>
+        <a href="?rating=Harsh+Weather" class="btn <?= $ratingFilter === 'Harsh Weather' ? '' : 'btn-edit' ?>" style="width:100%; height:42px; margin:0; padding:8px 12px; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">⛈️ Harsh Weather Periods</a>
     </div>
 
     <h3>1. Multi-Year Historical (Happened) &amp; Expected Climate Periods</h3>
