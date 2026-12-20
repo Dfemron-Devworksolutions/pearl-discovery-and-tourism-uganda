@@ -6,7 +6,7 @@ if (!isset($_SESSION['user_id'])) { header("Location: login.php"); exit; }
 ensureRbacAndMailSchema($pdo);
 $uid = (int)$_SESSION['user_id'];
 $role = (string)($_SESSION['role'] ?? 'tourist');
-$canCompose = userCanComposeMail($pdo);
+$canCompose = true;
 $isMailCrudManager = in_array($role, ['director', 'admin', 'operations'], true);
 
 try { $pdo->exec("ALTER TABLE system_mails ADD COLUMN is_pinned TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
@@ -22,24 +22,29 @@ $myDept = (string)($me['department_name'] ?? '');
 $flash = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_system_mail'])) {
-    if (!$canCompose) { $flash = "Error: Read-Only Mail status."; }
-    else {
-        $recType = ($_POST['recipient_type'] ?? 'department') === 'user' ? 'user' : 'department';
-        $recVal = trim((string)($_POST['recipient_value'] ?? ''));
-        $subj = trim((string)($_POST['subject'] ?? ''));
-        $bodyTxt = trim((string)($_POST['body'] ?? ''));
-        $parentId = !empty($_POST['parent_mail_id']) ? (int)$_POST['parent_mail_id'] : null;
-        if ($parentId && !$isMailCrudManager) {
-            $chk = $pdo->prepare("SELECT COUNT(*) FROM system_mails WHERE parent_mail_id = ? AND sender_id = ?");
-            $chk->execute([$parentId, $uid]);
-            if ((int)$chk->fetchColumn() >= 1) { $flash = "Error: Client accounts are limited to one reply per message thread."; $recVal = ''; }
+    $recType  = ($_POST['recipient_type'] ?? 'department') === 'user' ? 'user' : 'department';
+    $rawVals  = $_POST['recipient_values'] ?? ($_POST['recipient_value'] ?? []);
+    if (!is_array($rawVals)) { $rawVals = array_filter(array_map('trim', explode(',', (string)$rawVals))); }
+    $targets  = array_values(array_unique(array_filter(array_map('trim', $rawVals))));
+    $subj     = trim((string)($_POST['subject'] ?? ''));
+    $bodyTxt  = trim((string)($_POST['body'] ?? ''));
+    $parentId = !empty($_POST['parent_mail_id']) ? (int)$_POST['parent_mail_id'] : null;
+
+    $isBroadcast = false;
+    foreach ($targets as $t) {
+        if (in_array(strtolower($t), ['all', 'all_users', 'broadcast', 'everyone', '*'], true)) { $isBroadcast = true; }
+    }
+    if (!$isMailCrudManager && ($isBroadcast || count($targets) > 15)) {
+        $flash = "Error: Broadcast / Send-to-All is not allowed for users. Choose specific recipients (One-to-One or One-to-Many).";
+    } elseif (!empty($targets) && $subj !== '' && $bodyTxt !== '') {
+        $ins = $pdo->prepare("INSERT INTO system_mails (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        foreach ($targets as $rv) {
+            $ins->execute([$parentId, $uid, $myName, $role, $myDept !== '' ? $myDept : ucfirst($role), $recType, $rv, $subj, $bodyTxt]);
         }
-        if ($recVal !== '' && $subj !== '' && $bodyTxt !== '') {
-            $ins = $pdo->prepare("INSERT INTO system_mails (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $ins->execute([$parentId, $uid, $myName, $role, $myDept !== '' ? $myDept : ucfirst($role), $recType, $recVal, $subj, $bodyTxt]);
-            if (!empty($_POST['draft_id'])) { $pdo->prepare("DELETE FROM system_mail_drafts WHERE draft_id = ? AND user_id = ?")->execute([(int)$_POST['draft_id'], $uid]); }
-            $flash = "Mail sent successfully to " . htmlspecialchars($recVal) . "!";
-        } elseif ($flash === '') { $flash = "Error: Please select a recipient, enter a subject, and write your message."; }
+        if (!empty($_POST['draft_id'])) { $pdo->prepare("DELETE FROM system_mail_drafts WHERE draft_id = ? AND user_id = ?")->execute([(int)$_POST['draft_id'], $uid]); }
+        $flash = count($targets) === 1 ? "Mail sent (One-to-One) to " . htmlspecialchars($targets[0]) . "!" : "Mail sent (One-to-Many) to " . count($targets) . " recipients!";
+    } else {
+        $flash = "Error: Select at least one recipient, enter a subject, and write your message.";
     }
 }
 if (isset($_GET['delete_draft']) && (int)$_GET['delete_draft'] > 0) {
@@ -119,7 +124,7 @@ $departments = getSystemDepartments();
       <p style="margin:4px 0 0;color:var(--text-muted);font-size:13.5px;">Double-click or Right-click any message for the Mail Manager Popup &amp; Quick Actions.</p>
     </div>
     <span style="padding:6px 14px;border-radius:20px;font-size:12.5px;font-weight:700;background:rgba(0,245,155,.12);color:var(--accent-neon);">
-      <?= $isMailCrudManager ? "Full Mail CRUD Active (" . strtoupper($role) . ")" : ($canCompose ? "Client Mail: Compose, Send & Reply-One Only" : "Read-Only Inbox") ?>
+      <?= $isMailCrudManager ? "Full Mail CRUD + Broadcast (" . strtoupper($role) . ")" : "User Mail: Compose &amp; Send (1-to-1 / 1-to-Many) &bull; Reply One / Reply Many" ?>
     </span>
   </div>
   <?php if ($flash): ?><div class="alert <?= strpos($flash, "Error") === 0 ? "error" : "" ?>"><?= $flash ?></div><?php endif; ?>
@@ -165,7 +170,7 @@ $departments = getSystemDepartments();
         <div style="color:#f0fdf4;font-size:14px;line-height:1.5;white-space:pre-wrap;"><?= htmlspecialchars($m["body"]) ?></div>
         <div style="display:flex;gap:14px;margin-top:8px;font-size:12px;" onclick="event.stopPropagation()">
           <a href="javascript:void(0)" onclick='openMailManagerModal(<?= $mJson ?>, "inbox")' style="color:#00f59b;font-weight:700;">&#128214; Open Popup</a>
-          <?php if ($canCompose): ?><?php if (!$isMailCrudManager && !empty($m["user_already_replied"])): ?><span style="color:#94a3b8;">&#10003; Replied (1/1)</span><?php else: ?><a href="javascript:void(0)" onclick='replyToSystemMail(<?= $mJson ?>)' style="color:#38bdf8;font-weight:700;">&#8617; Reply</a><?php endif; ?><?php endif; ?>
+          <a href="javascript:void(0)" onclick='replyToSystemMail(<?= $mJson ?>, "one")' style="color:#38bdf8;font-weight:700;">&#8617; Reply One</a><a href="javascript:void(0)" onclick='replyToSystemMail(<?= $mJson ?>, "many")' style="color:#a78bfa;font-weight:700;">&#8617;&#8617; Reply Many</a>
           <?php if ($isMailCrudManager): ?><a href="mail_center.php?mail_crud_action=delete&id=<?= (int)$m["mail_id"] ?>" onclick="return confirm('Delete mail?')" style="color:#f87171;font-weight:700;">&#128465; Delete</a><?php endif; ?>
         </div>
       </div>
@@ -183,12 +188,12 @@ window.ACTIVE_CONTEXT_MAIL = null;
 window.ACTIVE_MODAL_MAIL = null;
 function switchMailFolderTab(f){var i=document.getElementById("mailInboxBox"),s=document.getElementById("mailSentBox"),d=document.getElementById("mailDraftsBox"),ib=document.getElementById("tabInboxFolderBtn"),sb=document.getElementById("tabSentFolderBtn"),db=document.getElementById("tabDraftsFolderBtn");if(!i||!s)return;i.style.display=(f==="inbox")?"block":"none";s.style.display=(f==="sent")?"block":"none";if(d)d.style.display=(f==="drafts")?"block":"none";if(ib)ib.className=(f==="inbox")?"btn":"btn btn-edit";if(sb)sb.className=(f==="sent")?"btn":"btn btn-edit";if(db)db.className=(f==="drafts")?"btn":"btn btn-edit";}
 async function refreshMailReceiverOptions(){var ts=document.getElementById("mailRecTypeSelect"),rs=document.getElementById("unifiedReceiverSelect"),qi=document.getElementById("mailReceiverSearchInput");if(!ts||!rs)return;var m=ts.value,q=(qi?qi.value:"").trim();try{var r=await fetch("directory_api.php?q="+encodeURIComponent(q)+"&limit=80"),d=await r.json();rs.innerHTML="";if(m==="department"){(d.departments||[]).forEach(function(x){var o=document.createElement("option");o.value=x;o.textContent=x;rs.appendChild(o);});}else{(d.users||[]).forEach(function(u){var o=document.createElement("option");o.value=u.val;o.textContent=u.label;rs.appendChild(o);});}}catch(e){}}
-async function replyToSystemMail(m){if(!m)return;if(!window.IS_MAIL_CRUD_MANAGER&&m.user_already_replied){alert("Client accounts are limited to one reply per message thread.");return;}var p=document.getElementById("mailParentId");if(p)p.value=m.mail_id||"";var ts=document.getElementById("mailRecTypeSelect");if(ts){ts.value="user";await refreshMailReceiverOptions();}var rs=document.getElementById("unifiedReceiverSelect");if(rs&&m.sender_name){var opt=Array.from(rs.options).find(o=>o.textContent.toLowerCase().indexOf(m.sender_name.toLowerCase())!==-1);if(opt)rs.value=opt.value;}var sj=document.getElementById("mailSubjectInput");if(sj){sj.value=(m.subject||"").startsWith("RE:")?m.subject:("RE: "+(m.subject||""));sj.scrollIntoView({behavior:"smooth",block:"center"});}}
+async function replyToSystemMail(m,mode){if(!m)return;var p=document.getElementById("mailParentId");if(p)p.value=m.mail_id||"";var sm=document.getElementById("mailSendModeSelect");if(sm){sm.value=(mode==="many")?"many":"one";toggleMailMultiMode();}var ts=document.getElementById("mailRecTypeSelect");if(ts){ts.value="user";await refreshMailReceiverOptions();}var rs=document.getElementById("unifiedReceiverSelect");if(rs&&m.sender_name){var opt=Array.from(rs.options).find(o=>o.textContent.toLowerCase().indexOf(m.sender_name.toLowerCase())!==-1);if(opt){opt.selected=true;rs.value=opt.value;}}var sj=document.getElementById("mailSubjectInput");if(sj){sj.value=(m.subject||"").startsWith("RE:")?m.subject:("RE: "+(m.subject||""));sj.scrollIntoView({behavior:"smooth",block:"center"});}}
 async function loadDraftIntoComposer(dr){var did=document.getElementById("mailDraftId");if(did)did.value=dr.draft_id||"";var ts=document.getElementById("mailRecTypeSelect");if(ts&&dr.recipient_type){ts.value=dr.recipient_type;await refreshMailReceiverOptions();}var rs=document.getElementById("unifiedReceiverSelect");if(rs&&dr.recipient_value)rs.value=dr.recipient_value;var sj=document.getElementById("mailSubjectInput");if(sj)sj.value=dr.subject||"";var bd=document.getElementById("mailBodyInput");if(bd)bd.value=dr.body||"";if(sj)sj.scrollIntoView({behavior:"smooth",block:"center"});}
 function openMailContextMenu(ev,m,f){ev.preventDefault();ev.stopPropagation();window.ACTIVE_CONTEXT_MAIL=Object.assign({},m,{_folder:f});var menu=document.getElementById("mailContextMenu");if(!menu)return;var rb=document.getElementById("ctxMailReplyBtn");if(rb)rb.style.display=(f==="inbox"&&(window.IS_MAIL_CRUD_MANAGER||!m.user_already_replied))?"flex":"none";menu.style.display="block";menu.style.left=Math.min(ev.clientX,window.innerWidth-235)+"px";menu.style.top=Math.min(ev.clientY,window.innerHeight-250)+"px";}
 document.addEventListener("click",function(){var menu=document.getElementById("mailContextMenu");if(menu)menu.style.display="none";});
 function openMailManagerModal(m,f,ed){window.ACTIVE_MODAL_MAIL=Object.assign({},m,{_folder:f});document.getElementById("mmModalSubjectTitle").textContent=m.subject||"System Mail";document.getElementById("mmModalMetaLine").textContent="Mail #"+m.mail_id+" | From: "+m.sender_name+" ("+(m.sender_role||"").toUpperCase()+") -> To "+m.recipient_type+": "+m.recipient_value;document.getElementById("mmModalBodyScroll").textContent=m.body||"";var rb=document.getElementById("mmModalReplyBtn");if(rb)rb.style.display=(f==="inbox"&&(window.IS_MAIL_CRUD_MANAGER||!m.user_already_replied))?"inline-block":"none";var ef=document.getElementById("mmModalEditForm");if(ef){document.getElementById("mmEditMailIdInput").value=m.mail_id||"";document.getElementById("mmEditSubjectInput").value=m.subject||"";document.getElementById("mmEditBodyInput").value=m.body||"";ef.style.display=ed?"block":"none";}document.getElementById("mailManagerModalOverlay").style.display="flex";if(Number(m.is_read)===0&&f==="inbox")fetch("mail_center.php?mail_crud_action=mark_read&id="+encodeURIComponent(m.mail_id));}
-function closeMailManagerModal(){document.getElementById("mailManagerModalOverlay").style.display="none";}function toggleMailModalEditForm(){var f=document.getElementById("mmModalEditForm");if(f)f.style.display=(f.style.display==="none")?"block":"none";}function replyFromMailManagerModal(){var m=window.ACTIVE_MODAL_MAIL;closeMailManagerModal();if(m)replyToSystemMail(m);}function runModalMailCrud(a){var m=window.ACTIVE_MODAL_MAIL;if(!m||!m.mail_id)return;if(a==="delete"&&!confirm("Permanently delete Mail #"+m.mail_id+"?"))return;window.location.href="mail_center.php?mail_crud_action="+encodeURIComponent(a)+"&id="+encodeURIComponent(m.mail_id);}
+function closeMailManagerModal(){document.getElementById("mailManagerModalOverlay").style.display="none";}function toggleMailMultiMode(){var m=document.getElementById("mailSendModeSelect"),rs=document.getElementById("unifiedReceiverSelect"),lb=document.getElementById("receiverBoxLabel"),ht=document.getElementById("multiSelectHint");if(!m||!rs)return;if(m.value==="many"){rs.multiple=true;rs.size=5;if(lb)lb.textContent="Select Specific Receivers (One-to-Many) *";if(ht)ht.style.display="block";}else{rs.multiple=false;rs.removeAttribute("size");if(lb)lb.textContent="Select Receiver (One-to-One) *";if(ht)ht.style.display="none";}} function toggleMailModalEditForm(){var f=document.getElementById("mmModalEditForm");if(f)f.style.display=(f.style.display==="none")?"block":"none";}function replyFromMailManagerModal(){var m=window.ACTIVE_MODAL_MAIL;closeMailManagerModal();if(m)replyToSystemMail(m);}function runModalMailCrud(a){var m=window.ACTIVE_MODAL_MAIL;if(!m||!m.mail_id)return;if(a==="delete"&&!confirm("Permanently delete Mail #"+m.mail_id+"?"))return;window.location.href="mail_center.php?mail_crud_action="+encodeURIComponent(a)+"&id="+encodeURIComponent(m.mail_id);}
 function ctxMailOpenPopup(){if(window.ACTIVE_CONTEXT_MAIL)openMailManagerModal(window.ACTIVE_CONTEXT_MAIL,window.ACTIVE_CONTEXT_MAIL._folder,false);}function ctxMailReply(){if(window.ACTIVE_CONTEXT_MAIL)replyToSystemMail(window.ACTIVE_CONTEXT_MAIL);}function ctxMailEdit(){if(window.ACTIVE_CONTEXT_MAIL)openMailManagerModal(window.ACTIVE_CONTEXT_MAIL,window.ACTIVE_CONTEXT_MAIL._folder,true);}function ctxMailPin(){if(window.ACTIVE_CONTEXT_MAIL)window.location.href="mail_center.php?mail_crud_action=toggle_pin&id="+window.ACTIVE_CONTEXT_MAIL.mail_id;}function ctxMailFav(){if(window.ACTIVE_CONTEXT_MAIL)window.location.href="mail_center.php?mail_crud_action=toggle_fav&id="+window.ACTIVE_CONTEXT_MAIL.mail_id;}function ctxMailToggleRead(){if(window.ACTIVE_CONTEXT_MAIL)window.location.href="mail_center.php?mail_crud_action=toggle_read&id="+window.ACTIVE_CONTEXT_MAIL.mail_id;}function ctxMailDelete(){if(window.ACTIVE_CONTEXT_MAIL&&confirm("Delete Mail #"+window.ACTIVE_CONTEXT_MAIL.mail_id+"?"))window.location.href="mail_center.php?mail_crud_action=delete&id="+window.ACTIVE_CONTEXT_MAIL.mail_id;}
 </script>
 <?php include "footer.php"; ?>
