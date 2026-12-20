@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_custom_route']))
 
     if (!$pkg) {
         $feedback = "Error: Please select a valid base safari package.";
-    } elseif ($travelDate <= date('Y-m-d')) {
+    } elseif ($travelDate <= date('d/m/Y')) {
         $feedback = "Error: Departure date must be in the future.";
     } else {
         $packageCostUsd = (float)$pkg['price_usd'] * $numGuests;
@@ -75,7 +75,7 @@ $waypoints = $pdo->query("SELECT * FROM tour_waypoints ORDER BY TRIM(place_name)
 $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FROM tour_packages ORDER BY package_id DESC")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Live Safari Route &amp; Pin-Drop Map - Pearl Trails Tours &amp; Travel Uganda Ltd</title>

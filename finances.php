@@ -99,7 +99,7 @@ $totalLiabilitiesAndEquityUsd = $totalLiabilitiesUsd + $totalEquityUsd;
 $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DESC, entry_id DESC")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Financial Statements (Income &amp; Balance Sheet) - Pearl Discovery and Tourism Uganda</title>
@@ -136,7 +136,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
             </select>
             <input type="text" name="account_title" placeholder="Account / Description (e.g., UWA Gorilla Permits)" required style="margin:0;">
             <input type="number" step="0.01" name="amount_usd" placeholder="Amount (USD $)" min="0.01" required style="margin:0;">
-            <input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" required style="margin:0;">
+            <input type="date" name="entry_date" value="<?= date('d/m/Y') ?>" required style="margin:0;">
             <button type="submit" name="add_ledger_entry">Record Entry</button>
         </form>
     </div>

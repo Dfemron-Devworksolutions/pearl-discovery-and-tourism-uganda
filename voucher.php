@@ -70,7 +70,7 @@ $balanceUsd = max(0, $totalUsd - $paidUsd);
 $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "-" . strtoupper(substr(md5($voucher['email'] . $bookingId), 0, 6));
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Official Safari E-Ticket #<?= $bookingId ?> - Pearl Discovery and Tourism Uganda</title>

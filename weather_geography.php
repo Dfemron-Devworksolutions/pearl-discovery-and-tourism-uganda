@@ -20,7 +20,7 @@ if (!function_exists('fetchLiveLocationWeather')) {
             'wind_kmh' => 11.5,
             'condition' => '⛅ Partly Cloudy (Tropical Safari Weather)',
             'forecast_3day' => [
-                ['date' => date('Y-m-d'), 'condition' => '⛅ Partly Cloudy', 'max_c' => 27.0, 'min_c' => 18.0],
+                ['date' => date('d/m/Y'), 'condition' => '⛅ Partly Cloudy', 'max_c' => 27.0, 'min_c' => 18.0],
                 ['date' => date('Y-m-d', strtotime('+1 day')), 'condition' => '🌤️ Mainly Clear', 'max_c' => 28.0, 'min_c' => 18.5],
                 ['date' => date('Y-m-d', strtotime('+2 days')), 'condition' => '🌦️ Light Afternoon Shower', 'max_c' => 25.5, 'min_c' => 17.5],
             ]
@@ -75,7 +75,7 @@ try {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Live Weather Forecast &amp; Uganda/World Geography - Pearl Trails Tours &amp; Travel Uganda Ltd</title>

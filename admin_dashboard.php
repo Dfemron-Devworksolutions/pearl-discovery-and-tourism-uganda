@@ -294,7 +294,7 @@ $allPayments = $pdo->query("
 ")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Records Manager - Pearl Discovery and Tourism Uganda</title>

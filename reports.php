@@ -94,7 +94,7 @@ $rows = $stmt->fetchAll();
 // 5. EXCEL / CSV EXPORT
 if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="pearl_trails_report_' . strtolower($statusFilter) . '_' . strtolower($activeCurrency) . '_' . date('Y-m-d') . '.csv"');
+    header('Content-Disposition: attachment; filename="pearl_trails_report_' . strtolower($statusFilter) . '_' . strtolower($activeCurrency) . '_' . date('d/m/Y') . '.csv"');
     $out = fopen('php://output', 'w');
 
     fputcsv($out, ['PEARL DISCOVERY AND TOURISM UGANDA - ANALYTICS REPORT (' . $activeCurrency . ')']);
@@ -120,7 +120,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>System Traffic, Users &amp; Financial Reports - Pearl Discovery and Tourism Uganda</title>

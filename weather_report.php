@@ -60,7 +60,7 @@ try {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Weather &amp; Climate Analysis Report - Pearl Discovery and Tourism Uganda</title>

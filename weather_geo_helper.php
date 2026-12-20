@@ -184,7 +184,7 @@ function fetchLiveLocationWeather(string $placeQuery): array {
             'wind_kmh'      => $live['wind_kmh'],
             'condition'     => $live['condition'],
             'forecast_3day' => [
-                ['date' => date('Y-m-d'), 'condition' => $live['condition'], 'max_c' => round($t + 1.8, 1), 'min_c' => round($t - 6.0, 1)],
+                ['date' => date('d/m/Y'), 'condition' => $live['condition'], 'max_c' => round($t + 1.8, 1), 'min_c' => round($t - 6.0, 1)],
                 ['date' => date('Y-m-d', strtotime('+1 day')), 'condition' => '🌤️ Mainly Clear', 'max_c' => round($t + 2.2, 1), 'min_c' => round($t - 5.5, 1)],
                 ['date' => date('Y-m-d', strtotime('+2 days')), 'condition' => '⛅ Partly Cloudy', 'max_c' => round($t + 1.4, 1), 'min_c' => round($t - 5.8, 1)]
             ]
@@ -205,7 +205,7 @@ function fetchLiveLocationWeather(string $placeQuery): array {
         'wind_kmh'      => $entry['wind'],
         'condition'     => $entry['cond'],
         'forecast_3day' => [
-            ['date' => date('Y-m-d'), 'condition' => $entry['cond'], 'max_c' => round($entry['temp'] + 2.2, 1), 'min_c' => round($entry['temp'] - 6.5, 1)],
+            ['date' => date('d/m/Y'), 'condition' => $entry['cond'], 'max_c' => round($entry['temp'] + 2.2, 1), 'min_c' => round($entry['temp'] - 6.5, 1)],
             ['date' => date('Y-m-d', strtotime('+1 day')), 'condition' => '🌤️ Mainly Clear', 'max_c' => round($entry['temp'] + 2.6, 1), 'min_c' => round($entry['temp'] - 6.0, 1)],
             ['date' => date('Y-m-d', strtotime('+2 days')), 'condition' => '⛅ Partly Cloudy', 'max_c' => round($entry['temp'] + 1.8, 1), 'min_c' => round($entry['temp'] - 6.2, 1)]
         ]

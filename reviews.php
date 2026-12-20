@@ -64,7 +64,7 @@ $allReviews = $pdo->query("
 ")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -226,7 +226,7 @@ $allReviews = $pdo->query("
                     <?php if (!empty($rev['username'])): ?>
                         <span style="color:var(--accent-neon);">(@<?= htmlspecialchars($rev['username']) ?>)</span>
                     <?php endif; ?>
-                    on <?= date('M d, Y', strtotime($rev['created_at'])) ?>
+                    on <?= date('d/m/Y', strtotime($rev['created_at'])) ?>
                 </small>
             </div>
         </div>

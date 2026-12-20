@@ -433,3 +433,41 @@ if (window.history && window.history.replaceState) {
     window.history.replaceState(null, null, window.location.href);
 }
 </script>
+
+<script>
+(function () {
+    try { document.documentElement.setAttribute('lang', 'en-GB'); } catch (e) {}
+
+    function toDmyString(str) {
+        return str.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?::\d{2})?)?\b/g, function (_, y, m, d, hm) {
+            return hm ? (d + '/' + m + '/' + y + ' ' + hm) : (d + '/' + m + '/' + y);
+        });
+    }
+
+    function applyUgandaDmyDates() {
+        document.querySelectorAll('input[type="date"]').forEach(function (inp) {
+            inp.setAttribute('lang', 'en-GB');
+            inp.setAttribute('placeholder', 'DD/MM/YYYY');
+            if (!inp.title) inp.title = 'Date format: DD/MM/YYYY';
+        });
+
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+        var node;
+        while ((node = walker.nextNode())) {
+            var p = node.parentElement;
+            if (!p) continue;
+            var tag = p.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'OPTION') continue;
+            if (/\b\d{4}-\d{2}-\d{2}\b/.test(node.nodeValue)) {
+                node.nodeValue = toDmyString(node.nodeValue);
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyUgandaDmyDates);
+    } else {
+        applyUgandaDmyDates();
+    }
+})();
+</script>

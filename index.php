@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_package'])) {
 
     if (!$pkg) {
         $feedback = "Error: Selected tour package does not exist.";
-    } elseif ($travel_date <= date('Y-m-d')) {
+    } elseif ($travel_date <= date('d/m/Y')) {
         $feedback = "Error: Travel date must be in the future.";
     } elseif ($num_guests < 1 || $num_guests > $pkg['max_capacity']) {
         $feedback = "Error: Guests must be between 1 and " . $pkg['max_capacity'] . ".";
@@ -97,7 +97,7 @@ if ($onlyOffers && $search !== '') {
 $packages = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title><?= $onlyOffers ? 'Weekend & Ugandan Holiday Offers' : 'PEARL DISCOVERY & TOURISM UGANDA - Safari Packages' ?></title>

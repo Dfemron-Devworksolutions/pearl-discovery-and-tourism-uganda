@@ -33,7 +33,7 @@ $stmt->execute([$_SESSION['user_id']]);
 $bookings = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>My Bookings &amp; E-Tickets - Pearl Discovery and Tourism Uganda</title>

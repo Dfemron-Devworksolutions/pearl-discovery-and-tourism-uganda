@@ -249,7 +249,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Safari & Product Gallery - Pearl Trails Uganda</title>

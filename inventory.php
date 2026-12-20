@@ -50,7 +50,7 @@ $files     = $pdo->query("SELECT * FROM office_files ORDER BY file_id DESC")->fe
 $staff     = $pdo->query("SELECT * FROM company_staff ORDER BY staff_category ASC, staff_id ASC")->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <title>Company Inventory & Staff Register (Admin Only)</title>
@@ -220,7 +220,7 @@ $staff     = $pdo->query("SELECT * FROM company_staff ORDER BY staff_category AS
             <input type="text" name="file_title" placeholder="File Title / Subject" required>
             <input type="text" name="department" placeholder="Department" required>
             <input type="text" name="cabinet_location" placeholder="Cabinet / Shelf Location" required>
-            <input type="date" name="created_date" value="<?= date('Y-m-d') ?>" required>
+            <input type="date" name="created_date" value="<?= date('d/m/Y') ?>" required>
             <button type="submit" name="add_file">Index File</button>
         </form>
         <table>

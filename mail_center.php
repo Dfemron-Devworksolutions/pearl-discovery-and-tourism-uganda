@@ -120,7 +120,7 @@ $departments = getSystemDepartments();
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="UTF-8">
 <title>System Mail Center - Pearl Discovery and Tourism Uganda</title>

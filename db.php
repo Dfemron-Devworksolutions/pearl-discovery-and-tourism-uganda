@@ -1,4 +1,14 @@
 <?php
+if (!function_exists('formatUgDate')) {
+    function formatUgDate($val, bool $withTime = false): string {
+        $raw = trim((string)($val ?? ''));
+        if ($raw === '' || $raw === '0000-00-00' || $raw === '0000-00-00 00:00:00') return $raw;
+        $ts = strtotime($raw);
+        if ($ts === false) return $raw;
+        $hasTime = $withTime || (strlen($raw) > 10 && strpos($raw, ':') !== false);
+        return date($hasTime ? 'd/m/Y H:i' : 'd/m/Y', $ts);
+    }
+}
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
