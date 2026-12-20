@@ -64,7 +64,7 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
                 <input type="hidden" name="parent_mail_id" id="mailParentId" value="">
                 <div style="margin-bottom:10px;">
                     <label style="font-size:12.5px; color:#38bdf8;">&#128269; Quick Search Receiver (Name, @Username, Email, Role, or Department):</label>
-                    <input type="text" id="mailReceiverSearchInput" oninput="refreshMailReceiverOptions()" placeholder="Type to filter departments, directors, admins, staff, or users..." style="margin:0; padding:8px 12px;">
+                    <div style="display:flex; gap:8px; align-items:center;"><input type="text" id="mailReceiverSearchInput" oninput="refreshMailReceiverOptions()" onkeydown="if(event.key==='Enter'){event.preventDefault();refreshMailReceiverOptions();}" placeholder="Type to filter departments, directors, admins, staff, or users..." style="flex:1; margin:0; padding:8px 12px;"><button type="button" class="btn btn-edit" onclick="refreshMailReceiverOptions()" style="margin:0; padding:8px 16px; white-space:nowrap;">&#128269; Search</button></div>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
                     <div>
@@ -76,7 +76,7 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
                     </div>
                     <div>
                         <label id="selectReceiverLabel">Select Receiver *</label>
-                        <select name="recipient_value" id="unifiedReceiverSelect" required></select>
+                        <select name="recipient_value" id="unifiedReceiverSelect" required><?php foreach ($departments as $dName): ?><option value="<?= htmlspecialchars($dName) ?>"><?= htmlspecialchars($dName) ?></option><?php endforeach; ?></select>
                     </div>
                 </div>
                 <label>Subject *</label><input type="text" name="subject" id="mailSubjectInput" required placeholder="Enter mail subject...">
@@ -104,3 +104,44 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
         <?php endif; ?>
     </div>
 </div>
+<script>
+window.MAIL_DEPARTMENTS_DATA = <?= json_encode(array_values($departments), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+window.MAIL_USERS_DATA = <?= json_encode(array_map(function($du) {
+    $uname = !empty($du["username"]) ? "@" . $du["username"] : "";
+    $tierLabel = strtoupper((string)($du["role"] ?? "tourist"));
+    $deptPart = !empty($du["department_name"]) ? " | Dept: " . $du["department_name"] : "";
+    $emailPart = !empty($du["email"]) ? " | " . $du["email"] : "";
+    return [
+        "val" => (string)($du["email"] ?: $du["user_id"]),
+        "label" => trim($du["full_name"] . ($uname ? " ($uname)" : "") . " — [$tierLabel$deptPart$emailPart]"),
+        "search" => strtolower(trim($du["full_name"] . " " . ($du["username"] ?? "") . " " . ($du["email"] ?? "") . " " . ($du["role"] ?? "") . " " . ($du["department_name"] ?? "")))
+    ];
+}, $directoryUsers), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+function refreshMailReceiverOptions() {
+    var typeSel = document.getElementById("mailRecTypeSelect");
+    var recSel  = document.getElementById("unifiedReceiverSelect");
+    var qInput  = document.getElementById("mailReceiverSearchInput");
+    if (!typeSel || !recSel) return;
+    var mode = typeSel.value;
+    var q = (qInput ? qInput.value : "").toLowerCase().trim();
+    recSel.innerHTML = "";
+    if (mode === "department") {
+        var depts = (window.MAIL_DEPARTMENTS_DATA || []).filter(function(d) { return !q || d.toLowerCase().indexOf(q) !== -1; });
+        if (depts.length === 0) { var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "-- No matching department found --"; recSel.appendChild(o0); return; }
+        depts.forEach(function(dName) { var o = document.createElement("option"); o.value = dName; o.textContent = dName; recSel.appendChild(o); });
+    } else {
+        var users = (window.MAIL_USERS_DATA || []).filter(function(u) { return !q || u.search.indexOf(q) !== -1; });
+        if (users.length === 0) { var u0 = document.createElement("option"); u0.value = ""; u0.textContent = "-- No matching Director, Admin, Staff, or User found --"; recSel.appendChild(u0); return; }
+        users.forEach(function(uObj) { var o = document.createElement("option"); o.value = uObj.val; o.textContent = uObj.label; recSel.appendChild(o); });
+    }
+}
+function replyToSystemMail(m) {
+    document.getElementById("mailParentId").value = m.mail_id || "";
+    document.getElementById("mailSubjectInput").value = "RE: " + (m.subject || "");
+    document.getElementById("mailSubjectInput").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+document.addEventListener("DOMContentLoaded", refreshMailReceiverOptions);
+</script>
+<?php include "footer.php"; ?>
+</body>
+</html>
