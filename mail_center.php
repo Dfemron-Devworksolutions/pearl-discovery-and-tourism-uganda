@@ -1,3 +1,96 @@
+<?php
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'rbac_helper.php';
+if (!isset($_SESSION['user_id'])) { header("Location: login.php"); exit; }
+ensureRbacAndMailSchema($pdo);
+$uid = (int)$_SESSION['user_id'];
+$role = (string)($_SESSION['role'] ?? 'tourist');
+$canCompose = userCanComposeMail($pdo);
+$isMailCrudManager = in_array($role, ['director', 'admin', 'operations'], true);
+
+try { $pdo->exec("ALTER TABLE system_mails ADD COLUMN is_pinned TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
+try { $pdo->exec("ALTER TABLE system_mails ADD COLUMN is_favorite TINYINT(1) NOT NULL DEFAULT 0"); } catch (Throwable $e) {}
+try { $pdo->exec("CREATE TABLE IF NOT EXISTS system_mail_drafts (draft_id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, recipient_type VARCHAR(25) NOT NULL DEFAULT 'department', recipient_value VARCHAR(190) NOT NULL DEFAULT '', subject VARCHAR(255) NOT NULL DEFAULT '', body TEXT NOT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX idx_draft_user (user_id, updated_at)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"); } catch (Throwable $e) {}
+
+$uStmt = $pdo->prepare("SELECT full_name, email, role, department_name, can_send_mail FROM users WHERE user_id = ?");
+$uStmt->execute([$uid]);
+$me = $uStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+$myName = (string)($me['full_name'] ?? $_SESSION['full_name'] ?? 'User');
+$myEmail = (string)($me['email'] ?? '');
+$myDept = (string)($me['department_name'] ?? '');
+$flash = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_system_mail'])) {
+    if (!$canCompose) { $flash = "Error: Read-Only Mail status."; }
+    else {
+        $recType = ($_POST['recipient_type'] ?? 'department') === 'user' ? 'user' : 'department';
+        $recVal = trim((string)($_POST['recipient_value'] ?? ''));
+        $subj = trim((string)($_POST['subject'] ?? ''));
+        $bodyTxt = trim((string)($_POST['body'] ?? ''));
+        $parentId = !empty($_POST['parent_mail_id']) ? (int)$_POST['parent_mail_id'] : null;
+        if ($parentId && !$isMailCrudManager) {
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM system_mails WHERE parent_mail_id = ? AND sender_id = ?");
+            $chk->execute([$parentId, $uid]);
+            if ((int)$chk->fetchColumn() >= 1) { $flash = "Error: Client accounts are limited to one reply per message thread."; $recVal = ''; }
+        }
+        if ($recVal !== '' && $subj !== '' && $bodyTxt !== '') {
+            $ins = $pdo->prepare("INSERT INTO system_mails (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $ins->execute([$parentId, $uid, $myName, $role, $myDept !== '' ? $myDept : ucfirst($role), $recType, $recVal, $subj, $bodyTxt]);
+            if (!empty($_POST['draft_id'])) { $pdo->prepare("DELETE FROM system_mail_drafts WHERE draft_id = ? AND user_id = ?")->execute([(int)$_POST['draft_id'], $uid]); }
+            $flash = "Mail sent successfully to " . htmlspecialchars($recVal) . "!";
+        } elseif ($flash === '') { $flash = "Error: Please select a recipient, enter a subject, and write your message."; }
+    }
+}
+if (isset($_GET['delete_draft']) && (int)$_GET['delete_draft'] > 0) {
+    $pdo->prepare("DELETE FROM system_mail_drafts WHERE draft_id = ? AND user_id = ?")->execute([(int)$_GET['delete_draft'], $uid]);
+    $flash = "Draft deleted.";
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_mail_draft'])) {
+    if (!$canCompose) { $flash = "Error: Read-Only Mail status."; }
+    else {
+        $dId = (int)($_POST['draft_id'] ?? 0); $rt = ($_POST['recipient_type'] ?? 'department') === 'user' ? 'user' : 'department';
+        $rv = trim((string)($_POST['recipient_value'] ?? '')); $sj = trim((string)($_POST['subject'] ?? '')); $bd = trim((string)($_POST['body'] ?? ''));
+        if ($sj !== '' || $bd !== '') {
+            if ($dId > 0) { $pdo->prepare("UPDATE system_mail_drafts SET recipient_type=?, recipient_value=?, subject=?, body=? WHERE draft_id=? AND user_id=?")->execute([$rt, $rv, $sj, $bd, $dId, $uid]); }
+            else { $pdo->prepare("INSERT INTO system_mail_drafts (user_id, recipient_type, recipient_value, subject, body) VALUES (?, ?, ?, ?, ?)")->execute([$uid, $rt, $rv, $sj, $bd]); }
+            $flash = "Mail saved to Drafts folder!";
+        } else { $flash = "Error: Enter a subject or message body before saving a draft."; }
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_system_mail_crud'])) {
+    if (!$isMailCrudManager) { $flash = "Error: Only Directors, Admins, and Operations can edit mails."; }
+    else {
+        $eId = (int)($_POST['edit_mail_id'] ?? 0); $eSub = trim((string)($_POST['edit_subject'] ?? '')); $eBod = trim((string)($_POST['edit_body'] ?? ''));
+        if ($eId > 0 && $eSub !== '' && $eBod !== '') { $pdo->prepare("UPDATE system_mails SET subject = ?, body = ? WHERE mail_id = ?")->execute([$eSub, $eBod, $eId]); $flash = "Mail #$eId updated successfully."; }
+    }
+}
+if (isset($_GET['mail_crud_action']) && isset($_GET['id'])) {
+    $mAct = (string)$_GET['mail_crud_action']; $mId = (int)$_GET['id'];
+    if ($mId > 0) {
+        if ($mAct === 'mark_read') { $pdo->prepare("UPDATE system_mails SET is_read = 1 WHERE mail_id = ?")->execute([$mId]); }
+        elseif (!$isMailCrudManager) { $flash = "Error: Full CRUD actions are restricted to Directors, Admins, and Operations."; }
+        elseif ($mAct === 'toggle_read') { $pdo->prepare("UPDATE system_mails SET is_read = 1 - is_read WHERE mail_id = ?")->execute([$mId]); $flash = "Mail #$mId read status toggled."; }
+        elseif ($mAct === 'toggle_pin') { $pdo->prepare("UPDATE system_mails SET is_pinned = 1 - is_pinned WHERE mail_id = ?")->execute([$mId]); $flash = "Mail #$mId pin status updated."; }
+        elseif ($mAct === 'toggle_fav') { $pdo->prepare("UPDATE system_mails SET is_favorite = 1 - is_favorite WHERE mail_id = ?")->execute([$mId]); $flash = "Mail #$mId favorite status updated."; }
+        elseif ($mAct === 'delete') { $pdo->prepare("DELETE FROM system_mails WHERE mail_id = ?")->execute([$mId]); $flash = "Mail #$mId permanently deleted."; }
+    }
+}
+if (in_array($role, ['director', 'admin'], true)) {
+    $mails = $pdo->query("SELECT * FROM system_mails ORDER BY is_pinned DESC, mail_id DESC LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $mStmt = $pdo->prepare("SELECT * FROM system_mails WHERE sender_id = ? OR (recipient_type = 'user' AND (recipient_value = ? OR recipient_value = ?)) OR (recipient_type = 'department' AND ? != '' AND recipient_value = ?) ORDER BY is_pinned DESC, mail_id DESC LIMIT 200");
+    $mStmt->execute([$uid, (string)$uid, $myEmail, $myDept, $myDept]);
+    $mails = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+}
+$repliedParentIds = [];
+foreach ($mails as $chkM) { if ((int)($chkM['sender_id'] ?? 0) === $uid && !empty($chkM['parent_mail_id'])) { $repliedParentIds[(int)$chkM['parent_mail_id']] = true; } }
+$inboxMails = []; $sentMails = [];
+foreach ($mails as $mItem) { $mItem['user_already_replied'] = isset($repliedParentIds[(int)$mItem['mail_id']]); if ((int)($mItem['sender_id'] ?? 0) === $uid) { $sentMails[] = $mItem; } else { $inboxMails[] = $mItem; } }
+$unreadInboxCount = count(array_filter($inboxMails, fn($x) => (int)($x['is_read'] ?? 0) === 0));
+$draftMails = []; try { $dSt = $pdo->prepare("SELECT * FROM system_mail_drafts WHERE user_id = ? ORDER BY updated_at DESC, draft_id DESC"); $dSt->execute([$uid]); $draftMails = $dSt->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
+$departments = getSystemDepartments();
+?>
 
 <!DOCTYPE html>
 <html lang="en">
