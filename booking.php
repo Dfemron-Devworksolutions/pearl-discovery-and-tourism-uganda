@@ -356,7 +356,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Custom Safari, Hotel &amp; Heritage Booking - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2026">
     <style>\n                html, body { max-width: 100%; overflow-x: hidden; overflow-y: auto !important; height: auto !important; }
         .container { height: auto !important; max-height: none !important; overflow: visible !important; }
         .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; margin-top: 16px; height: auto !important; max-height: none !important; overflow: visible !important; }
@@ -450,6 +450,12 @@ $ugDistricts = getUgandaDistrictsAndCities();
     .sub-tabs { flex-wrap: wrap !important; }
     .sub-tabs a.btn { flex: 1 1 calc(33.33% - 6px) !important; }
 }
+</style>
+<style>
+:root { --bg-dark: #0b1310; --card-dark: #13201b; --border-color: #1e332b; --accent-neon: #00f59b; --accent-neon-soft: rgba(0,245,155,0.12); --text-muted: #9eb3aa; }
+html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; }
+.sub-tabs a.btn { background: #00f59b !important; color: #05140e !important; text-decoration: none !important; border: 1px solid #00f59b !important; }
+.sub-tabs a.btn.btn-edit { background: #ffb703 !important; color: #0b1310 !important; border: 1px solid #ffb703 !important; }
 </style>
 </head>
 <body>

@@ -42,6 +42,9 @@ if (empty($ugGeoEntries)) {
 }
 ?>
 <style>
+body { background-color: #0b1310; color: #f0fdf4; }
+header nav a { color: #f0fdf4; text-decoration: none; }
+
 /* Lock Real-Time System Alerts header & close button at top while scrolling notifications */
 #adminAlertsDropdown, #adminAlertsPanel, .admin-alerts-dropdown {
     overflow: hidden !important;
@@ -131,6 +134,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET['offers'] === '1');
 ?>
 <style>
+body { background-color: #0b1310; color: #f0fdf4; }
+header nav a { color: #f0fdf4; text-decoration: none; }
+
 /* Top Brand & Realistic Safari Land Cruiser Animation Bar */
 .top-safari-header-strip {
     width: 100%;
@@ -447,6 +453,9 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 $navTickerString = implode('   &nbsp;&bull;&nbsp;   ', $navTickerParts);
             ?>
             <style>
+body { background-color: #0b1310; color: #f0fdf4; }
+header nav a { color: #f0fdf4; text-decoration: none; }
+
                 .uganda-nav-geo-banner {
                     width: 100%;
                     box-sizing: border-box;
@@ -532,6 +541,9 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
 
                         <!-- End-to-End Scrollable Uganda Geographical Banner (Visible Scrollbar for All Users) -->
             <style>
+body { background-color: #0b1310; color: #f0fdf4; }
+header nav a { color: #f0fdf4; text-decoration: none; }
+
                 .uganda-nav-geo-scroll {
                     max-height: 112px;
                     overflow-y: scroll !important;
