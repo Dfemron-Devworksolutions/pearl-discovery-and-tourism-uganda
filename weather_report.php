@@ -73,15 +73,13 @@ try {
 <?php include 'navbar.php'; ?>
 
 <div class="container">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:10px;">
-        <div style="flex:1; min-width:280px;">
-            <h2 style="margin:0;">⛈️ Meteorological &amp; Safari Climate Analysis Report</h2>
-            <p style="margin:6px 0 0; color:var(--text-muted); font-size:16px; line-height:1.7; color:#e2f1ec; width:100%; max-width:none;">
-                Comprehensive historical and forecasted meteorological intelligence across Uganda's national parks, lakes, mountain highlands, and tourist corridors — supporting safe safari dispatch, fleet preparation, and booking weather audits.
-            </p>
-        </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:8px;">
+        <h2 style="margin:0;">⛈️ Meteorological &amp; Safari Climate Analysis Report</h2>
         <button type="button" onclick="window.print()" class="btn no-print" style="margin:0; white-space:nowrap;">🖨️ Print Weather Analysis Report</button>
     </div>
+    <p style="margin:0 0 14px; color:#e2f1ec; font-size:18px; line-height:1.7; width:100%; max-width:none; text-align:justify;">
+        Comprehensive historical and forecasted meteorological intelligence across Uganda's national parks, lakes, mountain highlands, and tourist corridors — supporting safe safari dispatch, fleet preparation, and booking weather audits.
+    </p>
 
     <div class="no-print" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; margin:14px 0 18px;">
         <a href="?rating=ALL" class="btn <?= $ratingFilter === 'ALL' ? '' : 'btn-edit' ?>" style="width:100%; height:46px; margin:0; padding:10px 14px; font-size:14.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">All Climate Periods</a>
