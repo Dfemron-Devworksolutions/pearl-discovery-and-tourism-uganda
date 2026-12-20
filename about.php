@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
 
 <div class="container">
     <h2>About Pearl Discovery and Tourism Uganda</h2>
-    <p style="color: var(--text-muted); max-width: 820px; text-align: justify; line-height: 1.6;">
+    <p style="width:100%; max-width:none; text-align:justify; line-height:1.7; margin-left:0; margin-right:0;">
         <strong>Pearl Discovery and Tourism Uganda</strong> is a licensed Ugandan eco-tourism and safari operator dedicated to delivering unforgettable Gorilla trekking, Wildlife game drives, Fresh water lakes visiting, Salt water lakes visiting, Skying, Gaming, Bird viewing, Crater lakes visits, Hotsprings visits, Beautiful Water falls, Source of the Nile, River trekking, adventure, Mountain Climbing, Game park viewing, cultural heritage tours, Guiding and adventure expeditions across the Pearl of Africa.
         We also do Tour license clearing, Airport picking and Dropping, Cab hire and Rental services, Tour Guiding services, Hotel Bookings and Visa processing.
     </p>
