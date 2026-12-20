@@ -3,17 +3,15 @@
 ?>
 <div id="momoPayModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.88); z-index:21000; align-items:center; justify-content:center; padding:14px; overflow-y:auto;">
     <div style="background:#13201b; border:2px solid #ffb703; border-radius:14px; width:100%; max-width:650px; max-height:92vh; overflow-y:auto; padding:22px; box-shadow:0 20px 55px rgba(0,0,0,0.85);">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:14px;">
-            <div>
-                <span style="background:rgba(255,183,3,0.16); color:#ffb703; font-size:11px; font-weight:800; padding:3px 9px; border-radius:20px; letter-spacing:0.8px;">MTN MoMo &amp; AIRTEL MONEY GATEWAY</span>
-                <h3 style="margin:5px 0 0; color:#f0fdf4; font-size:19px;">📱 Pay with Mobile Money</h3>
-            </div>
-            <button type="button" onclick="closeMobileMoneyModal('cancel')" style="background:transparent; border:none; color:#9eb3aa; font-size:26px; cursor:pointer; line-height:1;" title="Cancel & Close">&times;</button>
+        <div style="position:relative; text-align:center; border-bottom:1px solid var(--border-color); padding:4px 42px 14px; margin-bottom:14px;">
+            <span style="display:inline-block; background:rgba(255,183,3,0.18); border:1px solid rgba(255,183,3,0.45); color:#ffb703; font-size:11.5px; font-weight:800; padding:3px 12px; border-radius:20px; letter-spacing:0.9px;">MTN MoMo &amp; AIRTEL MONEY GATEWAY</span>
+            <h2 style="margin:7px 0 0; color:#f0fdf4; font-size:25px; font-weight:800; letter-spacing:0.3px; text-align:center;">📱 Pay with Mobile Money</h2>
+            <button type="button" onclick="closeMobileMoneyModal('cancel')" title="Cancel &amp; Close (X)" style="position:absolute; top:2px; right:0; background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; margin:0; display:inline-flex; align-items:center; justify-content:center; line-height:1; border-radius:8px; font-size:16px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(220,38,38,0.45);">X</button>
         </div>
 
-        <div style="display:flex; gap:8px; margin-bottom:14px;">
-            <button type="button" id="momoTabPayBtn" class="btn" style="margin:0; padding:7px 14px; font-size:13px;" onclick="switchMomoTab('pay')">💳 Authorize Payment</button>
-            <button type="button" id="momoTabLogBtn" class="btn btn-edit" style="margin:0; padding:7px 14px; font-size:13px;" onclick="switchMomoTab('logs')">📋 Transaction Records &amp; Reasons</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-bottom:14px;">
+            <button type="button" id="momoTabPayBtn" class="btn" style="width:100%; height:42px; margin:0; padding:8px 10px; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center;" onclick="switchMomoTab('pay')">💳 Authorize Payment</button>
+            <button type="button" id="momoTabLogBtn" class="btn btn-edit" style="width:100%; height:42px; margin:0; padding:8px 10px; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center;" onclick="switchMomoTab('logs')">📋 Transaction Records &amp; Reasons</button>
         </div>
 
         <div id="momoPaySection">
@@ -66,14 +64,10 @@
 
             <div id="momoStatusFeedback" style="display:none; margin-top:12px; padding:11px 14px; border-radius:8px; font-size:13px; line-height:1.45;"></div>
 
-            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid var(--border-color);">
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-danger" style="margin:0; padding:8px 12px; font-size:12.5px;" onclick="submitMobileMoneyTx('cancel')">Cancel Tx</button>
-                    <button type="button" class="btn btn-edit" style="margin:0; padding:8px 12px; font-size:12.5px;" onclick="submitMobileMoneyTx('terminate')">Simulate Timeout / Terminate</button>
-                </div>
-                <button type="button" id="momoAuthorizeBtn" class="btn" style="margin:0; padding:10px 20px; font-size:14px; font-weight:700;" onclick="submitMobileMoneyTx('authorize')">
-                    ✅ Authorize Mobile Money Payment
-                </button>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; margin-top:16px; padding-top:12px; border-top:1px solid var(--border-color);">
+                <button type="button" class="btn btn-danger" style="width:100%; height:44px; margin:0; padding:6px 8px; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.2;" onclick="submitMobileMoneyTx('cancel')">Cancel Tx</button>
+                <button type="button" class="btn btn-edit" style="width:100%; height:44px; margin:0; padding:6px 8px; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.2;" onclick="submitMobileMoneyTx('terminate')">Simulate Timeout / Terminate</button>
+                <button type="button" id="momoAuthorizeBtn" class="btn" style="width:100%; height:44px; margin:0; padding:6px 8px; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.2;" onclick="submitMobileMoneyTx('authorize')">✅ Authorize Mobile Money Payment</button>
             </div>
         </div>
 
