@@ -163,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Checkout - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
+    <title>Payment Checkout - Pearl Discovery and Tourism Uganda</title>
     <link rel="stylesheet" href="style.css?v=20261220">
 </head>
 <body>
@@ -227,60 +227,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
         </div>
     </div>
 
-    <?php if ($balanceDueUsd > 0): ?>
-        <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:20px;">
-            <h3 style="margin-top:0;">Complete Payment Submission</h3>
-
-            <div style="background:#0b1310; border-left:4px solid #00f59b; padding:12px 14px; border-radius:6px; margin-bottom:16px; font-size:13.5px; line-height:1.6;">
-                <strong style="color:#00f59b;">Official Payment Channels (Pearl Trails Tours &amp; Travel Uganda Ltd):</strong><br>
-                &bull; <strong>MTN MoMo Merchant Code:</strong> <code>482910</code> (Tel: +256 778100580)<br>
-                &bull; <strong>Airtel Money Merchant Code:</strong> <code>119402</code> (Tel: +256 705881755)<br>
-                &bull; <strong>Housing Finance Bank Uganda (USD / UGX):</strong> Account No. <code>1210000206626</code> &bull; SWIFT: <code>HFBUGKX</code><br>
-                &bull; <strong>Centenary Bank &amp; Housing Finance Bank Uganda:</strong> EFT / SWIFT Transfers Supported<br>
-                &bull; <strong>PayPal International:</strong> <code>payments@pearltrails.ug</code>
-            </div>
-
-            <form method="POST" enctype="multipart/form-data">
-                <input type="hidden" name="booking_id" value="<?= $bookingId ?>">
-
-                <label><strong>1. Select Payment Plan *</strong></label>
-                <select name="payment_option" id="paymentOptionSelect" onchange="toggleCustomAmount()" required>
-                    <option value="deposit">30% Confirmation Deposit (<?= formatPrice(min($balanceDueUsd, $deposit30Usd)) ?>)</option>
-                    <option value="full">100% Full Balance Settlement (<?= formatPrice($balanceDueUsd) ?>)</option>
-                    <option value="custom">Custom Partial Amount (USD)</option>
-                </select>
-
-                <div id="customAmountBox" style="display:none; margin-top:8px;">
-                    <label>Custom Amount in USD *</label>
-                    <input type="number" step="0.01" min="1" max="<?= $balanceDueUsd ?>" name="custom_amount_usd" placeholder="e.g., 500.00">
-                </div>
-
-                <label style="margin-top:10px;"><strong>2. Payment Channel / Method *</strong></label>
-                <select name="payment_method" required>
-                    <option value="MTN Mobile Money Uganda">MTN Mobile Money Uganda</option>
-                    <option value="Airtel Money Uganda">Airtel Money Uganda</option>
-                    <option value="Stanbic Bank EFT / Wire Transfer">Stanbic Bank EFT / Wire Transfer</option>
-                    <option value="Centenary Bank EFT / Wire Transfer">Centenary Bank EFT / Wire Transfer</option>
-                    <option value="Housing Finance Bank EFT / Wire Transfer">Housing Finance Bank EFT / Wire Transfer</option>
-                    <option value="PayPal International">PayPal International</option>
-                    <option value="Visa / Mastercard Gateway">Visa / Mastercard Gateway</option>
-                </select>
-
-                <label style="margin-top:10px;">
-                    <strong>3. Transaction Reference / Receipt ID</strong>
-                    <span style="color:var(--text-muted); font-weight:normal;">(Leave blank to auto-generate if paying at office)</span>
-                </label>
-                <input type="text" name="transaction_ref" placeholder="e.g., KY67543256896T65 or leave blank">
-
-                <label style="margin-top:10px;"><strong>4. Upload Screenshot / Bank Receipt (Optional)</strong></label>
-                <input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf">
-
-                <button type="submit" name="submit_payment" class="btn" style="width:100%; margin-top:16px;">
-                    Submit Payment &amp; Update Booking
-                </button>
-            </form>
-        </div>
-    <?php else: ?>
+    
+<?php else: ?>
         <div class="card" style="background:#13201b; border:1px solid #00f59b; border-radius:12px; padding:20px; text-align:center;">
             <h3 style="color:#00f59b; margin-top:0;">Booking Fully Paid / Submitted</h3>
             <p style="color:var(--text-muted);">Your safari reservation is settled. You can print your official QR boarding pass below.</p>
@@ -293,6 +241,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 function toggleCustomAmount() {
     const sel = document.getElementById('paymentOptionSelect').value;
     document.getElementById('customAmountBox').style.display = (sel === 'custom') ? 'block' : 'none';
+}
+function getSelectedPayUsd() {
+    const optSel = document.getElementById('paymentOptionSelect');
+    if (!optSel) return <?= (float)$balanceDueUsd ?>;
+    if (optSel.value === 'custom') {
+        const cVal = parseFloat(document.getElementById('customAmountUsdInput')?.value || '0');
+        return Math.min(<?= (float)$balanceDueUsd ?>, Math.max(0, isNaN(cVal) ? 0 : cVal));
+    }
+    const selOpt = optSel.options[optSel.selectedIndex];
+    return parseFloat(selOpt?.getAttribute('data-usd') || '0');
+}
+function updateLiveCheckoutAmount() {
+    const usd = getSelectedPayUsd();
+    const ugx = Math.round(usd * 3720);
+    const badge = document.getElementById('ckLiveAmountBadge');
+    if (badge) badge.textContent = 'USD ' + usd.toFixed(2) + ' (UGX ' + ugx.toLocaleString() + ')';
+}
+function pickCheckoutMethod(val) {
+    const dd = document.getElementById('checkoutMethodDropdown');
+    if (dd) { dd.value = val; switchCheckoutMethodPanels(); }
+}
+function switchCheckoutMethodPanels() {
+    const dd = document.getElementById('checkoutMethodDropdown');
+    if (!dd) return;
+    const v = dd.value || '';
+    document.getElementById('ckMomoPanel').style.display   = (v.indexOf('Mobile Money') !== -1 || v.indexOf('Airtel') !== -1) ? 'block' : 'none';
+    document.getElementById('ckCardPanel').style.display   = (v.indexOf('Visa') !== -1) ? 'block' : 'none';
+    document.getElementById('ckBankPanel').style.display   = (v.indexOf('Bank') !== -1) ? 'block' : 'none';
+    document.getElementById('ckPaypalPanel').style.display = (v.indexOf('PayPal') !== -1) ? 'block' : 'none';
+}
+function launchCheckoutMomoPrompt() {
+    const bId = <?= (int)$bookingId ?>;
+    const usd = getSelectedPayUsd();
+    const ugx = Math.round(usd * 3720);
+    const reason = <?= json_encode($pkgReason ?? ("Booking #" . $bookingId)) ?>;
+    if (typeof window.openMobileMoneyModal === 'function') {
+        window.openMobileMoneyModal(bId, ugx, reason);
+    }
 }
 </script>
 
