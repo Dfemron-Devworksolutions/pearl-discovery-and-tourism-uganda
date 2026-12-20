@@ -456,15 +456,15 @@ $ugDistricts = getUgandaDistrictsAndCities();
 <?php include 'navbar.php'; ?>
 
 <div class="container">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-            <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
-            <p style="margin:6px 0 0; color:#e2f1ec; font-size:17.5px; line-height:1.55;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.</p>
-        </div>
-        <span style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 12px; border-radius:20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%;">
+        <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
+        <span style="font-size:13px; font-weight:700; color:var(--accent-neon); background:var(--accent-neon-soft); border:1px solid rgba(0,245,155,0.35); padding:6px 14px; border-radius:20px; white-space:nowrap; flex-shrink:0; margin-left:auto;">
             1 USD = <?= number_format($currentRate, 2) ?> <?= htmlspecialchars($activeCurrency) ?>
         </span>
     </div>
+    <p style="margin:6px 0 0; color:#e2f1ec; font-size:17.5px; line-height:1.55; width:100%; max-width:none;">
+        Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.
+    </p>
 
     <?php if ($feedback !== ''): ?>
         <div class="alert <?= str_starts_with($feedback, 'Error:') ? 'error' : '' ?>" style="margin-top:12px;">
