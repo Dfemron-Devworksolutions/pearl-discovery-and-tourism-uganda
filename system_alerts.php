@@ -167,7 +167,7 @@ window.ALL_DISTRIBUTE_DIRECTORY = <?= json_encode(array_merge([
   'label' => $u['full_name'] . ' (' . $u['role'] . ' - ' . $u['email'] . ')',
   'search' => strtolower($u['full_name'] . ' ' . $u['role'] . ' ' . $u['email'])
 ], $allUsersList)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
-let selectedDistributeRecipients = [];
+window.selectedDistributeRecipients = window.selectedDistributeRecipients || [];
 let currentAlertFilter = 'all', alertsMapById = {}, activeReaderAlertId = 0, contextTargetAlertId = 0;
 function escAlertText(v) { const d = document.createElement('div'); d.textContent = v == null ? '' : String(v); return d.innerHTML; }
 
@@ -257,8 +257,8 @@ async function renderDistributeDropdown(queryText) {
     sel.innerHTML = `<option value="">-- Select User or Department (${list.length} matches) --</option>` +
         list.map(item => `<option value="${escAlertText(item.label)}">${escAlertText(item.label)}</option>`).join('');
 }
-let selectedDistributeRecipients = [];
-let selectedMailRecipients = [];
+window.selectedDistributeRecipients = window.selectedDistributeRecipients || [];
+window.selectedMailRecipients = window.selectedMailRecipients || [];
 
 function filterDistributeOptions() {
     const q = (document.getElementById('readerRecipientSearchInput')?.value || '').trim();
