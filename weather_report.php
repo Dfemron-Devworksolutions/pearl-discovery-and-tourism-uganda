@@ -1,15 +1,33 @@
-﻿        $cStmt->execute([$ratingFilter]);
+<?php
+require 'db.php';
+require_once 'currency_helper.php';
+if (file_exists(__DIR__ . '/weather_geo_helper.php')) {
+    require_once __DIR__ . '/weather_geo_helper.php';
+}
+
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)) {
+    header("Location: login.php");
+    exit;
+}
+
+$ratingFilter = $_GET['rating'] ?? 'ALL';
+
+$climateList = [];
+try {
+    if (in_array($ratingFilter, ['Good Weather', 'Harsh Weather'], true)) {
+        $cStmt = $pdo->prepare("SELECT * FROM climate_records WHERE weather_rating = ? ORDER BY record_type ASC, record_id DESC");
+        $cStmt->execute([$ratingFilter]);
         $climateList = $cStmt->fetchAll();
     } else {
         $climateList = $pdo->query("SELECT * FROM climate_records ORDER BY record_type ASC, record_id DESC")->fetchAll();
     }
 } catch (PDOException $e) {
     $fallbackAll = [
-        ['region_name' => 'Bwindi Impenetrable NP', 'period_label' => 'Jan â€“ Feb 2025 (Dry Peak)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 21.5, 'rainfall_mm' => 48.0, 'summary_notes' => 'Clear forest trails; optimal gorilla tracking visibility'],
-        ['region_name' => 'Bwindi Impenetrable NP', 'period_label' => 'Apr â€“ May 2025 (Heavy Rains)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Harsh Weather', 'avg_temp_c' => 16.0, 'rainfall_mm' => 245.0, 'summary_notes' => 'Steep muddy trails, dense mist & heavy afternoon downpours'],
-        ['region_name' => 'Murchison Falls NP', 'period_label' => 'Jun â€“ Aug 2025 (Dry Savanna)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 30.2, 'rainfall_mm' => 32.0, 'summary_notes' => 'High wildlife concentration along Victoria Nile; dry tracks'],
-        ['region_name' => 'Nagojje & Central Uganda', 'period_label' => 'Dec 2026 â€“ Feb 2027', 'record_type' => 'Expected / Forecast', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 27.8, 'rainfall_mm' => 40.0, 'summary_notes' => 'Warm sunny skies; ideal highway & Lake Victoria excursions'],
-        ['region_name' => 'Bwindi & Rwenzori Highlands', 'period_label' => 'Mar â€“ May 2027 (Long Rains)', 'record_type' => 'Expected / Forecast', 'weather_rating' => 'Harsh Weather', 'avg_temp_c' => 15.8, 'rainfall_mm' => 260.0, 'summary_notes' => 'Heavy mountain precipitation; 4x4 high-clearance mandatory']
+        ['region_name' => 'Bwindi Impenetrable NP', 'period_label' => 'Jan – Feb 2025 (Dry Peak)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 21.5, 'rainfall_mm' => 48.0, 'summary_notes' => 'Clear forest trails; optimal gorilla tracking visibility'],
+        ['region_name' => 'Bwindi Impenetrable NP', 'period_label' => 'Apr – May 2025 (Heavy Rains)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Harsh Weather', 'avg_temp_c' => 16.0, 'rainfall_mm' => 245.0, 'summary_notes' => 'Steep muddy trails, dense mist & heavy afternoon downpours'],
+        ['region_name' => 'Murchison Falls NP', 'period_label' => 'Jun – Aug 2025 (Dry Savanna)', 'record_type' => 'Past / Happened', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 30.2, 'rainfall_mm' => 32.0, 'summary_notes' => 'High wildlife concentration along Victoria Nile; dry tracks'],
+        ['region_name' => 'Nagojje & Central Uganda', 'period_label' => 'Dec 2026 – Feb 2027', 'record_type' => 'Expected / Forecast', 'weather_rating' => 'Good Weather', 'avg_temp_c' => 27.8, 'rainfall_mm' => 40.0, 'summary_notes' => 'Warm sunny skies; ideal highway & Lake Victoria excursions'],
+        ['region_name' => 'Bwindi & Rwenzori Highlands', 'period_label' => 'Mar – May 2027 (Long Rains)', 'record_type' => 'Expected / Forecast', 'weather_rating' => 'Harsh Weather', 'avg_temp_c' => 15.8, 'rainfall_mm' => 260.0, 'summary_notes' => 'Heavy mountain precipitation; 4x4 high-clearance mandatory']
     ];
     foreach ($fallbackAll as $item) {
         if ($ratingFilter === 'ALL' || $item['weather_rating'] === $ratingFilter) {
@@ -18,13 +36,12 @@
     }
 }
 
-// Load Tourist Booking Weather Audit safely
 $bookingWxRows = [];
 try {
     $bookingWxRows = $pdo->query("
         SELECT b.booking_id, u.full_name, t.title, b.travel_date, b.status,
-               COALESCE(b.booking_time_weather, '26.5Â°C â€¢ Partly Cloudy (Recorded at Booking)') AS booking_time_weather,
-               COALESCE(b.trip_date_expected_weather, '27.0Â°C â€¢ Fair Safari Weather') AS trip_date_expected_weather
+               COALESCE(b.booking_time_weather, '26.5°C • Partly Cloudy (Recorded at Booking)') AS booking_time_weather,
+               COALESCE(b.trip_date_expected_weather, '27.0°C • Fair Safari Weather') AS trip_date_expected_weather
         FROM bookings b
         JOIN users u ON b.user_id = u.user_id
         JOIN tour_packages t ON b.package_id = t.package_id
@@ -33,8 +50,8 @@ try {
 } catch (PDOException $e) {
     $bookingWxRows = $pdo->query("
         SELECT b.booking_id, u.full_name, t.title, b.travel_date, b.status,
-               '26.5Â°C â€¢ Partly Cloudy (Recorded at Booking)' AS booking_time_weather,
-               '27.0Â°C â€¢ Fair Safari Weather' AS trip_date_expected_weather
+               '26.5°C • Partly Cloudy (Recorded at Booking)' AS booking_time_weather,
+               '27.0°C • Fair Safari Weather' AS trip_date_expected_weather
         FROM bookings b
         JOIN users u ON b.user_id = u.user_id
         JOIN tour_packages t ON b.package_id = t.package_id
@@ -57,14 +74,14 @@ try {
 
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>â›ˆï¸ Meteorological &amp; Safari Climate Analysis Report</h2>
-        <button type="button" onclick="window.print()" class="btn no-print">ðŸ–¨ï¸ Print Weather Analysis Report</button>
+        <h2>⛈️ Meteorological &amp; Safari Climate Analysis Report</h2>
+        <button type="button" onclick="window.print()" class="btn no-print">🖨️ Print Weather Analysis Report</button>
     </div>
 
     <div class="no-print" style="display:flex; gap:8px; margin:14px 0; flex-wrap:wrap;">
         <a href="?rating=ALL" class="btn <?= $ratingFilter === 'ALL' ? '' : 'btn-edit' ?>">All Climate Periods</a>
-        <a href="?rating=Good+Weather" class="btn <?= $ratingFilter === 'Good Weather' ? '' : 'btn-edit' ?>">â˜€ï¸ Good Weather Periods</a>
-        <a href="?rating=Harsh+Weather" class="btn <?= $ratingFilter === 'Harsh Weather' ? '' : 'btn-edit' ?>">â›ˆï¸ Harsh Weather Periods</a>
+        <a href="?rating=Good+Weather" class="btn <?= $ratingFilter === 'Good Weather' ? '' : 'btn-edit' ?>">☀️ Good Weather Periods</a>
+        <a href="?rating=Harsh+Weather" class="btn <?= $ratingFilter === 'Harsh Weather' ? '' : 'btn-edit' ?>">⛈️ Harsh Weather Periods</a>
     </div>
 
     <h3>1. Multi-Year Historical (Happened) &amp; Expected Climate Periods</h3>
@@ -83,7 +100,7 @@ try {
             <td><?= htmlspecialchars($cl['period_label']) ?></td>
             <td><?= htmlspecialchars($cl['record_type']) ?></td>
             <td><strong><?= htmlspecialchars($cl['weather_rating']) ?></strong></td>
-            <td><?= number_format((float)$cl['avg_temp_c'], 1) ?>Â°C &bull; <?= number_format((float)$cl['rainfall_mm'], 0) ?> mm</td>
+            <td><?= number_format((float)$cl['avg_temp_c'], 1) ?>°C &bull; <?= number_format((float)$cl['rainfall_mm'], 0) ?> mm</td>
             <td><?= htmlspecialchars($cl['summary_notes']) ?></td>
         </tr>
         <?php endforeach; ?>
