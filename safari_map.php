@@ -118,12 +118,11 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
             <h2 style="margin:0;"> Live Safari Route Planner, Pin-Drop Map &amp; Hire Cost Calculator</h2>
             <p style="color:var(--text-muted); margin:4px 0 0;">Click anywhere on the map to drop pins or click saved Hotels, Tour Sites, Camping &amp; Landing Sites to calculate distances, hours, field days &amp; vehicle hire cost.</p>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="btnUndoPin" class="btn btn-edit"> &#8634; Undo Last Pin</button>
-            <button type="button" id="btnClearPins" class="btn btn-danger"> Clear Route</button>
-            <button type="button" id="saveMappedRouteBtn" class="btn" style="background:#00f59b; color:#05140e; font-weight:bold;" onclick="savePlannerRouteDirectly()">
-            &#128190; Save Mapped Route </button>
-            <button type="button" id="googleMapsExternalBtn" class="btn" onclick="window.openLiveSafariModal()">&#128506; Open Live Google Maps (In-App)</button>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; width:100%; margin-top:8px;">
+            <button type="button" id="btnUndoPin" class="btn btn-edit" style="width:100%; height:44px; margin:0; padding:8px 10px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#8634; Undo Last Pin</button>
+            <button type="button" id="btnClearPins" class="btn btn-danger" style="width:100%; height:44px; margin:0; padding:8px 10px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Clear Route</button>
+            <button type="button" id="saveMappedRouteBtn" class="btn" style="width:100%; height:44px; margin:0; padding:8px 10px; background:#00f59b; color:#05140e; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;" onclick="savePlannerRouteDirectly()">&#128190; Save Mapped Route</button>
+            <button type="button" id="googleMapsExternalBtn" class="btn" style="width:100%; height:44px; margin:0; padding:8px 10px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;" onclick="window.openLiveSafariModal()">&#128506; Open Live Google Maps (In-App)</button>
         </div>
     </div>
 
