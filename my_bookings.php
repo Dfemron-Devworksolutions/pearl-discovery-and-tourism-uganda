@@ -55,6 +55,7 @@ $bookings = $stmt->fetchAll();
         <a href="index.php" class="btn">+ Book Another Safari</a>
     </div>
 
+    <?php if (isset($_GET['momo_recorded'])): ?><div class="alert">&#9989; Mobile Money payment recorded for Booking #<?= (int)($_GET['booking_id'] ?? 0) ?>! Your receipt is now visible below and queued in the Admin Dashboard for final confirmation.</div><?php endif; ?>
     <?php if ($feedback): ?>
         <div class="alert"><?= htmlspecialchars($feedback) ?></div>
     <?php endif; ?>

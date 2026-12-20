@@ -114,7 +114,7 @@ function detectCurrentPageBookingId() {
     return 0;
 }
 
-window.openMobileMoneyModal = async function (prefillBookingId = 0, prefillPhone = '', prefillAmountUgx = 0) {
+window.openMobileMoneyModal = async function (prefillBookingId = 0, prefillAmountUgx = 0, prefillPurpose = '', prefillPhone = '') {
     const overlay = document.getElementById('momoPayModalOverlay');
     if (!overlay) return;
     overlay.style.display = 'flex';
@@ -155,8 +155,10 @@ window.openMobileMoneyModal = async function (prefillBookingId = 0, prefillPhone
             onMomoBookingSelectChange();
         }
 
+        if (prefillPhone && !isNaN(Number(prefillPhone))) { prefillAmountUgx = Number(prefillPhone); prefillPhone = ''; }
         if (prefillPhone) document.getElementById('momoPhoneInput').value = prefillPhone;
         if (prefillAmountUgx > 0) document.getElementById('momoAmountInput').value = Math.round(prefillAmountUgx);
+        if (prefillPurpose) document.getElementById('momoPurposeInput').value = prefillPurpose;
 
         renderMomoAuditLogs(data.logs || []);
     } catch (e) {
@@ -238,7 +240,7 @@ window.submitMobileMoneyTx = async function (outcomeMode) {
             fb.style.background = 'rgba(0,245,155,0.15)';
             fb.style.color = '#00f59b';
             fb.innerHTML = `<strong>Transaction Successful (${data.booking_number})!</strong><br>${data.message}<br><small>Webhook Ref: ${data.webhook_ref}</small>`;
-            setTimeout(() => { window.location.reload(); }, 1800);
+            setTimeout(() => { window.location.href = "my_bookings.php?momo_recorded=1&booking_id=" + encodeURIComponent(bookingId); }, 1600);
         } else {
             fb.style.background = 'rgba(255,77,109,0.15)';
             fb.style.color = '#ff4d6d';

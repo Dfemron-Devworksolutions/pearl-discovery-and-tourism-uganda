@@ -188,16 +188,23 @@ if (isset($_GET['momo_api'])) {
                     : 'MTN MoMo Merchant (+256 772 845 910 - Pearl Discovery & Tourism Uganda)';
                 $amtFormatted = round($amountUgx, 2);
 
+                $payTypeLabel = ($amountUsd > 0) ? 'Mobile Money' : 'Mobile Money';
                 $insPay = $pdo->prepare("
                     INSERT INTO payments
-                    (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_reference, amount_paid_usd, amount_in_currency, payment_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Verified & Paid')
+                    (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_ref, transaction_reference, currency_code, amount_paid_usd, amount_in_currency, payment_type, payment_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'UGX', ?, ?, ?, 'Pending')
                 ");
                 $insPay->execute([
-                    $bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $amountUsd, $amtFormatted
+                    $bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $providerRef, $amountUsd, $amtFormatted, $payTypeLabel
                 ]);
 
-                $pdo->prepare("UPDATE bookings SET status = 'Confirmed' WHERE booking_id = ?")->execute([$bookingId]);
+                $bkNote = "Mobile Money Submitted: UGX " . number_format($amtFormatted, 0) . " ($" . number_format($amountUsd, 2) . ") via $provider ($msisdn) — Ref: $providerRef (Awaiting Admin Confirmation)";
+                $pdo->prepare("UPDATE bookings SET status = 'Pending', status_reason = ? WHERE booking_id = ?")->execute([$bkNote, $bookingId]);
+
+                try {
+                    $insLed = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
+                    $insLed->execute(["Mobile Money Payment for Booking #$bookingId ($provider - $msisdn - Ref: $providerRef)", $amountUsd]);
+                } catch (Throwable $e) {}
 
                 if (function_exists('triggerAdminAlert')) {
                     triggerAdminAlert(
