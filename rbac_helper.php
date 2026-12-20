@@ -201,4 +201,46 @@ function ensureHighConcurrencyIndexes(PDO $pdo): void {
         try { $pdo->exec($sql); } catch (Throwable $e) {}
     }
 }
-?>
+
+
+if (!function_exists('getSystemNoteBanner')) {
+    function getSystemNoteBanner(PDO $pdo): array {
+        static $cachedNote = null;
+        if ($cachedNote !== null) return $cachedNote;
+        $default = [
+            'badge_label' => 'NOTE:',
+            'message_before' => 'Please',
+            'link_text' => 'log-in',
+            'link_url' => 'login.php',
+            'message_after' => "to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!",
+            'audience' => 'guests_only',
+            'speed_seconds' => 28,
+            'is_active' => 1
+        ];
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS system_note_banner (
+                id INT PRIMARY KEY DEFAULT 1,
+                badge_label VARCHAR(40) NOT NULL DEFAULT 'NOTE:',
+                message_before VARCHAR(255) NOT NULL DEFAULT 'Please',
+                link_text VARCHAR(80) NOT NULL DEFAULT 'log-in',
+                link_url VARCHAR(180) NOT NULL DEFAULT 'login.php',
+                message_after TEXT NOT NULL,
+                audience VARCHAR(30) NOT NULL DEFAULT 'guests_only',
+                speed_seconds INT NOT NULL DEFAULT 28,
+                is_active TINYINT(1) NOT NULL DEFAULT 1,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $row = $pdo->query("SELECT * FROM system_note_banner WHERE id = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+            if (!$row) {
+                $ins = $pdo->prepare("INSERT INTO system_note_banner (id, badge_label, message_before, link_text, link_url, message_after, audience, speed_seconds, is_active) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $ins->execute([$default['badge_label'], $default['message_before'], $default['link_text'], $default['link_url'], $default['message_after'], $default['audience'], $default['speed_seconds'], $default['is_active']]);
+                $cachedNote = $default;
+            } else {
+                $cachedNote = array_merge($default, $row);
+            }
+        } catch (Throwable $e) {
+            $cachedNote = $default;
+        }
+        return $cachedNote;
+    }
+}
