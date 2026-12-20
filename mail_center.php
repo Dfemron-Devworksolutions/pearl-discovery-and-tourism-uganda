@@ -117,23 +117,28 @@ window.MAIL_USERS_DATA = <?= json_encode(array_map(function($du) {
         "search" => strtolower(trim($du["full_name"] . " " . ($du["username"] ?? "") . " " . ($du["email"] ?? "") . " " . ($du["role"] ?? "") . " " . ($du["department_name"] ?? "")))
     ];
 }, $directoryUsers), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
-function refreshMailReceiverOptions() {
+let mailSearchTimer = null;
+async function refreshMailReceiverOptions() {
     var typeSel = document.getElementById("mailRecTypeSelect");
     var recSel  = document.getElementById("unifiedReceiverSelect");
     var qInput  = document.getElementById("mailReceiverSearchInput");
     if (!typeSel || !recSel) return;
     var mode = typeSel.value;
-    var q = (qInput ? qInput.value : "").toLowerCase().trim();
-    recSel.innerHTML = "";
-    if (mode === "department") {
-        var depts = (window.MAIL_DEPARTMENTS_DATA || []).filter(function(d) { return !q || d.toLowerCase().indexOf(q) !== -1; });
-        if (depts.length === 0) { var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "-- No matching department found --"; recSel.appendChild(o0); return; }
-        depts.forEach(function(dName) { var o = document.createElement("option"); o.value = dName; o.textContent = dName; recSel.appendChild(o); });
-    } else {
-        var users = (window.MAIL_USERS_DATA || []).filter(function(u) { return !q || u.search.indexOf(q) !== -1; });
-        if (users.length === 0) { var u0 = document.createElement("option"); u0.value = ""; u0.textContent = "-- No matching Director, Admin, Staff, or User found --"; recSel.appendChild(u0); return; }
-        users.forEach(function(uObj) { var o = document.createElement("option"); o.value = uObj.val; o.textContent = uObj.label; recSel.appendChild(o); });
-    }
+    var q = (qInput ? qInput.value : "").trim();
+    try {
+        var res = await fetch("directory_api.php?q=" + encodeURIComponent(q) + "&limit=80");
+        var data = await res.json();
+        recSel.innerHTML = "";
+        if (mode === "department") {
+            var depts = data.departments || [];
+            if (depts.length === 0) { var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "-- No matching department found --"; recSel.appendChild(o0); return; }
+            depts.forEach(function(dName) { var o = document.createElement("option"); o.value = dName; o.textContent = dName; recSel.appendChild(o); });
+        } else {
+            var users = data.users || [];
+            if (users.length === 0) { var u0 = document.createElement("option"); u0.value = ""; u0.textContent = "-- No matching Director, Admin, Staff, or User found --"; recSel.appendChild(u0); return; }
+            users.forEach(function(uObj) { var o = document.createElement("option"); o.value = uObj.val; o.textContent = uObj.label; recSel.appendChild(o); });
+        }
+    } catch (e) {}
 }
 function replyToSystemMail(m) {
     document.getElementById("mailParentId").value = m.mail_id || "";

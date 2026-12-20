@@ -160,4 +160,45 @@ function getUnreadMailCount(PDO $pdo): int {
     $q->execute([$uid, (string)$uid, $email, $dept, $dept]);
     return (int)$q->fetchColumn();
 }
+
+function syncCurrentUserSessionRights(PDO $pdo): void {
+    if (!isset($_SESSION['user_id'])) return;
+    ensureRbacAndMailSchema($pdo);
+    static $synced = false;
+    if ($synced) return;
+    $synced = true;
+
+    try {
+        $st = $pdo->prepare("SELECT role, account_status, department_name, can_send_mail, full_name, username FROM users WHERE user_id = ? LIMIT 1");
+        $st->execute([(int)$_SESSION['user_id']]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$row || ($row['account_status'] ?? 'Active') === 'Suspended') {
+            session_unset();
+            session_destroy();
+            return;
+        }
+        $_SESSION['role']            = (string)$row['role'];
+        $_SESSION['department_name'] = (string)($row['department_name'] ?? '');
+        $_SESSION['can_send_mail']   = (int)($row['can_send_mail'] ?? 0);
+        if (!empty($row['full_name'])) $_SESSION['full_name'] = (string)$row['full_name'];
+        if (!empty($row['username']))  $_SESSION['username']  = (string)$row['username'];
+    } catch (Throwable $e) {}
+}
+
+function ensureHighConcurrencyIndexes(PDO $pdo): void {
+    static $idxDone = false;
+    if ($idxDone) return;
+    $idxDone = true;
+    $indexes = [
+        "CREATE INDEX idx_users_role_name ON users (role, full_name)",
+        "CREATE INDEX idx_users_email ON users (email)",
+        "CREATE INDEX idx_alerts_poll ON admin_alerts (is_pinned, is_favorite, alert_id)",
+        "CREATE INDEX idx_alerts_read ON admin_alerts (is_read, created_at)",
+        "CREATE INDEX idx_mails_rec ON system_mails (recipient_type, recipient_value, is_read)",
+        "CREATE INDEX idx_mails_sender ON system_mails (sender_id, mail_id)"
+    ];
+    foreach ($indexes as $sql) {
+        try { $pdo->exec($sql); } catch (Throwable $e) {}
+    }
+}
 ?>

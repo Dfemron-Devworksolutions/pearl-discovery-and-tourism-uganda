@@ -65,3 +65,9 @@ if (
         // Ignore logging failure if table is not yet imported
     }
 }
+
+require_once __DIR__ . '/rbac_helper.php';
+if (isset($pdo) && $pdo instanceof PDO) {
+    ensureHighConcurrencyIndexes($pdo);
+    syncCurrentUserSessionRights($pdo);
+}

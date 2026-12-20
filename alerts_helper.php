@@ -447,6 +447,7 @@ if (isset($_GET['alerts_api'])) {
         exit;
     }
 
+    if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
     // Filter query: all | new | unread | read
     $filter = $_GET['filter'] ?? 'all';
     $whereSql = '';
