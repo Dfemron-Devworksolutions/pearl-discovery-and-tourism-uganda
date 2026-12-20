@@ -257,6 +257,98 @@ async function renderDistributeDropdown(queryText) {
     sel.innerHTML = `<option value="">-- Select User or Department (${list.length} matches) --</option>` +
         list.map(item => `<option value="${escAlertText(item.label)}">${escAlertText(item.label)}</option>`).join('');
 }
+let selectedDistributeRecipients = [];
+let selectedMailRecipients = [];
+
+function filterDistributeOptions() {
+    const q = (document.getElementById('readerRecipientSearchInput')?.value || '').trim();
+    renderDistributeDropdown(q);
+}
+
+function renderSelectedRecipientChips() {
+    const box = document.getElementById('selectedRecipientsChips');
+    if (!box) return;
+    if (selectedDistributeRecipients.length === 0) {
+        box.innerHTML = '<small style="color:#94a3b8; font-size:11.5px;">No recipients added yet — choose one or more users/departments above.</small>';
+        return;
+    }
+    box.innerHTML = selectedDistributeRecipients.map((rec, idx) => `
+        <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(0,245,155,0.16); border:1px solid #00f59b; color:#f0fdf4; padding:3px 9px; border-radius:14px; font-size:11.5px; font-weight:600;">
+            ${escAlertText(rec)}
+            <button type="button" onclick="removeSelectedRecipient(${idx})" title="Remove" style="background:none; border:none; color:#ff4d6d; font-weight:700; cursor:pointer; padding:0 2px; font-size:13px;">&times;</button>
+        </span>
+    `).join('');
+}
+
+function addRecipientFromDropdown() {
+    const sel = document.getElementById('readerDistributeSelect');
+    const searchInp = document.getElementById('readerRecipientSearchInput');
+    let val = sel ? sel.value.trim() : '';
+    if (!val && searchInp && searchInp.value.trim() !== '') {
+        val = searchInp.value.trim();
+    }
+    if (!val) return;
+    if (!selectedDistributeRecipients.includes(val)) {
+        selectedDistributeRecipients.push(val);
+        renderSelectedRecipientChips();
+    }
+    if (sel) sel.value = '';
+}
+
+function removeSelectedRecipient(idx) {
+    selectedDistributeRecipients.splice(idx, 1);
+    renderSelectedRecipientChips();
+}
+
+function clearSelectedRecipients() {
+    selectedDistributeRecipients = [];
+    renderSelectedRecipientChips();
+}
+
+function toggleDistributeBox(forceOpen) {
+    const b = document.getElementById('readerDistributeBox');
+    if (!b) return;
+    const willOpen = (forceOpen === true || b.style.display === 'none');
+    b.style.display = willOpen ? 'block' : 'none';
+    const mailBox = document.getElementById('readerSendMailBox');
+    if (mailBox && willOpen) mailBox.style.display = 'none';
+    if (willOpen) {
+        const sInp = document.getElementById('readerRecipientSearchInput');
+        if (sInp) sInp.value = '';
+        renderDistributeDropdown('');
+        renderSelectedRecipientChips();
+    }
+}
+
+async function submitDistributeMsg() {
+    if (!activeReaderAlertId) return;
+    addRecipientFromDropdown();
+    if (selectedDistributeRecipients.length === 0) {
+        alert('Please select or add at least one user or department recipient.');
+        return;
+    }
+    const res = await fetch('alerts_helper.php?alerts_api=distribute_msg', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: activeReaderAlertId, recipients: selectedDistributeRecipients })
+    });
+    const j = await res.json();
+    showReaderStatus('📤 ' + (j.message || 'Message distributed.'));
+    clearSelectedRecipients();
+    document.getElementById('readerDistributeBox').style.display = 'none';
+    loadAdminAlerts(currentAlertFilter);
+}
+
+async function filterMailRecipientOptions() {
+    const sel = document.getElementById('mailRecipientSelect');
+    if (!sel) return;
+    const q = (document.getElementById('mailRecipientSearchInput')?.value || '').trim();
+    await fetchLiveDirectoryList(q);
+    const list = window.ALL_DISTRIBUTE_DIRECTORY || [];
+    sel.innerHTML = `<option value="">-- Add Department / User (${list.length}) --</option>` +
+        list.map(it => `<option value="${escAlertText(it.label)}">${escAlertText(it.label)}</option>`).join('');
+}
+
 async function renderSelectedMailChips() {
     const box = document.getElementById('selectedMailRecipientsChips'); if (!box) return;
     if (selectedMailRecipients.length === 0) { box.innerHTML = '<small style="color:#94a3b8; font-size:11px;">Add one or more Departments or Users above...</small>'; return; }
