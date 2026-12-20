@@ -161,7 +161,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
         <div class="metric-box"><small>Est. Driving Hours</small><strong id="dispTotalHours">0.0 hrs</strong></div>
         <div class="metric-box"><small>Total Days in Field</small><strong id="dispFieldDays">1 Day(s)</strong></div>
         <div class="metric-box"><small>Hire Rate / Km (<?= htmlspecialchars($activeCurrency) ?>)</small><strong id="dispRatePerKm"><?= formatMoney(5.0) ?>/km</strong></div>
-        <div class="metric-box"><small>Total Vehicle Hire Cost</small><strong id="dispHireCost" style="color:#ffb703;"><?= formatMoney(0) ?></strong></div>
+        <div class="metric-box"><small>Total Vehicle Hire Cost (VAT inclusive)</small><strong id="dispHireCost" style="color:#ffb703;"><?= formatMoney(0) ?></strong></div>
     </div>
 
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:20px;">
@@ -185,7 +185,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
                 <select name="package_id" required>
                     <?php foreach ($packages as $pkg): ?>
                         <option value="<?= (int)$pkg['package_id'] ?>">
-                            <?= htmlspecialchars($pkg['title']) ?> (Base: <?= formatMoney((float)$pkg['price_usd']) ?>/guest)
+                            <?= htmlspecialchars($pkg['title']) ?> (Base: <?= formatMoney(round((float)$pkg['price_usd'] * 1.18, 2)) ?>/guest)
                         </option>
                     <?php endforeach; ?>
                 </select>
