@@ -56,6 +56,49 @@ if (empty($ugGeoEntries)) {
     border-bottom: 1px solid #1e332b !important;
     padding-bottom: 10px !important;
 }
+@keyframes ptGuestMarqueeLoop {
+    0%   { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+.pt-guest-offers-banner {
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(90deg, #0b1813 0%, #142c22 50%, #0b1813 100%);
+    border-top: 1px solid #00f59b;
+    border-bottom: 1px solid #ffb703;
+    padding: 7px 0;
+    box-sizing: border-box;
+}
+.pt-guest-offers-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: ptGuestMarqueeLoop 28s linear infinite;
+}
+.pt-guest-offers-banner:hover .pt-guest-offers-track {
+    animation-play-state: paused;
+}
+.pt-guest-offers-item {
+    display: inline-block;
+    padding-right: 70px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f0fdf4;
+    letter-spacing: 0.25px;
+}
+.pt-guest-offers-item strong.note-tag {
+    color: #ffb703;
+    background: rgba(255,183,3,0.16);
+    border: 1px solid rgba(255,183,3,0.45);
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-right: 6px;
+}
+.pt-guest-offers-item a.login-cta {
+    color: #00f59b;
+    text-decoration: underline;
+    font-weight: 800;
+}
 </style>
 <?php
 require_once 'currency_helper.php';
@@ -190,6 +233,49 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
     92% { opacity: 0.95; }
     96% { opacity: 0.2; }
 }
+@keyframes ptGuestMarqueeLoop {
+    0%   { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+.pt-guest-offers-banner {
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(90deg, #0b1813 0%, #142c22 50%, #0b1813 100%);
+    border-top: 1px solid #00f59b;
+    border-bottom: 1px solid #ffb703;
+    padding: 7px 0;
+    box-sizing: border-box;
+}
+.pt-guest-offers-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: ptGuestMarqueeLoop 28s linear infinite;
+}
+.pt-guest-offers-banner:hover .pt-guest-offers-track {
+    animation-play-state: paused;
+}
+.pt-guest-offers-item {
+    display: inline-block;
+    padding-right: 70px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f0fdf4;
+    letter-spacing: 0.25px;
+}
+.pt-guest-offers-item strong.note-tag {
+    color: #ffb703;
+    background: rgba(255,183,3,0.16);
+    border: 1px solid rgba(255,183,3,0.45);
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-right: 6px;
+}
+.pt-guest-offers-item a.login-cta {
+    color: #00f59b;
+    text-decoration: underline;
+    font-weight: 800;
+}
 </style>
 
 <!-- TOP ROW: System Title on Left + Large Safari Land Cruiser Running Right-to-Left -->
@@ -278,6 +364,24 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
         </div>
     </div>
 </div>
+<?php if (!isset($_SESSION['user_id'])): ?>
+<div class="pt-guest-offers-banner" title="Click log-in to unlock Classic Uganda Holidays and Weekend Discounts">
+    <div class="pt-guest-offers-track">
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+    </div>
+</div>
+<?php endif; ?>
 <!-- NAVIGATION MENU BAR -->
 <header style="border-top: none; padding: 10px 24px;">
     <nav style="width:100%; display:flex; flex-direction:column; gap:8px;">
@@ -399,7 +503,50 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                     0%   { transform: translateX(0%); }
                     100% { transform: translateX(-100%); }
                 }
-            </style>
+            @keyframes ptGuestMarqueeLoop {
+    0%   { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+.pt-guest-offers-banner {
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(90deg, #0b1813 0%, #142c22 50%, #0b1813 100%);
+    border-top: 1px solid #00f59b;
+    border-bottom: 1px solid #ffb703;
+    padding: 7px 0;
+    box-sizing: border-box;
+}
+.pt-guest-offers-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: ptGuestMarqueeLoop 28s linear infinite;
+}
+.pt-guest-offers-banner:hover .pt-guest-offers-track {
+    animation-play-state: paused;
+}
+.pt-guest-offers-item {
+    display: inline-block;
+    padding-right: 70px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f0fdf4;
+    letter-spacing: 0.25px;
+}
+.pt-guest-offers-item strong.note-tag {
+    color: #ffb703;
+    background: rgba(255,183,3,0.16);
+    border: 1px solid rgba(255,183,3,0.45);
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-right: 6px;
+}
+.pt-guest-offers-item a.login-cta {
+    color: #00f59b;
+    text-decoration: underline;
+    font-weight: 800;
+}
+</style>
 
                         <!-- End-to-End Scrollable Uganda Geographical Banner (Visible Scrollbar for All Users) -->
             <style>
@@ -415,7 +562,50 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
                 .uganda-nav-geo-scroll::-webkit-scrollbar-thumb { background: #00f59b; border-radius: 6px; }
                 .uganda-geo-entry-item { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px dashed rgba(0, 245, 155, 0.28); }
                 .uganda-geo-entry-item:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
-            </style>
+            @keyframes ptGuestMarqueeLoop {
+    0%   { transform: translateX(0%); }
+    100% { transform: translateX(-50%); }
+}
+.pt-guest-offers-banner {
+    width: 100%;
+    overflow: hidden;
+    background: linear-gradient(90deg, #0b1813 0%, #142c22 50%, #0b1813 100%);
+    border-top: 1px solid #00f59b;
+    border-bottom: 1px solid #ffb703;
+    padding: 7px 0;
+    box-sizing: border-box;
+}
+.pt-guest-offers-track {
+    display: inline-flex;
+    width: max-content;
+    white-space: nowrap;
+    animation: ptGuestMarqueeLoop 28s linear infinite;
+}
+.pt-guest-offers-banner:hover .pt-guest-offers-track {
+    animation-play-state: paused;
+}
+.pt-guest-offers-item {
+    display: inline-block;
+    padding-right: 70px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f0fdf4;
+    letter-spacing: 0.25px;
+}
+.pt-guest-offers-item strong.note-tag {
+    color: #ffb703;
+    background: rgba(255,183,3,0.16);
+    border: 1px solid rgba(255,183,3,0.45);
+    padding: 1px 7px;
+    border-radius: 5px;
+    margin-right: 6px;
+}
+.pt-guest-offers-item a.login-cta {
+    color: #00f59b;
+    text-decoration: underline;
+    font-weight: 800;
+}
+</style>
             <div class="uganda-nav-geo-banner no-print" style="padding: 10px 16px; line-height: 1.55;">
                 <div class="uganda-nav-geo-scroll">
                     <?php foreach ($ugGeoEntries as $ge): ?>

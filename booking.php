@@ -420,6 +420,37 @@ $ugDistricts = getUgandaDistrictsAndCities();
 .catalog-grid { display: grid !important; opacity: 1 !important; visibility: visible !important; height: auto !important; max-height: none !important; overflow: visible !important; }
 .catalog-card { display: flex !important; opacity: 1 !important; visibility: visible !important; }
 </style>
+<style>
+.sub-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    margin: 12px 0 16px !important;
+    overflow-x: auto;
+}
+.sub-tabs a.btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 8px 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: normal !important;
+    border-radius: 7px !important;
+    box-sizing: border-box !important;
+}
+@media (max-width: 900px) {
+    .sub-tabs { flex-wrap: wrap !important; }
+    .sub-tabs a.btn { flex: 1 1 calc(33.33% - 6px) !important; }
+}
+</style>
 </head>
 <body>
 <?php include 'navbar.php'; ?>
