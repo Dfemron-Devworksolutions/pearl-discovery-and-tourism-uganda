@@ -364,24 +364,6 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
         </div>
     </div>
 </div>
-<?php if (!isset($_SESSION['user_id'])): ?>
-<div class="pt-guest-offers-banner" title="Click log-in to unlock Classic Uganda Holidays and Weekend Discounts">
-    <div class="pt-guest-offers-track">
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-    </div>
-</div>
-<?php endif; ?>
 <!-- NAVIGATION MENU BAR -->
 <header style="border-top: none; padding: 10px 24px;">
     <nav style="width:100%; display:flex; flex-direction:column; gap:8px;">
@@ -634,6 +616,24 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
         <?php endif; ?>
     </nav>
 </header>
+<?php if (!isset($_SESSION['user_id'])): ?>
+<div class="pt-guest-offers-banner" title="Click log-in to unlock Classic Uganda Holidays and Weekend Discounts">
+    <div class="pt-guest-offers-track">
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+        <span class="pt-guest-offers-item">
+            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
+        </span>
+    </div>
+</div>
+<?php endif; ?>
 <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)): ?>
     <div id="adminAlertDrawer" style="display:none; position:fixed; top:128px; right:20px; width:380px; max-width:94vw; max-height:75vh; overflow-y:auto; background:#13201b; border:2px solid var(--accent-neon); border-radius:12px; padding:16px; z-index:2500; box-shadow:0 12px 35px rgba(0,0,0,0.85);">
         <div style="position:sticky; top:0; z-index:25; background:#13201b; border-bottom:1px solid #1e332b; padding-bottom:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
