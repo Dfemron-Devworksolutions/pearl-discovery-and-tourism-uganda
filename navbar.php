@@ -1329,3 +1329,121 @@ document.addEventListener('click', function(e) {
 });
 </script>
 <?php include 'settings_widget.php'; ?>
+
+<script id="pt-global-dmy-script">
+(function () {
+  function isoToDmy(iso) {
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
+  }
+  function dmyToIso(dmy) {
+    var m = String(dmy || "").trim().match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+    if (!m) return "";
+    var d = m[1].padStart(2, "0"), mo = m[2].padStart(2, "0"), y = m[3];
+    if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return "";
+    return y + "-" + mo + "-" + d;
+  }
+  function upgradeDateInput(nativeInp) {
+    if (!nativeInp || nativeInp.dataset.ptDmyBound === "1") return;
+    nativeInp.dataset.ptDmyBound = "1";
+
+    var wrap = document.createElement("div");
+    wrap.style.cssText = "position:relative; display:flex; align-items:center; width:100%;";
+
+    var vis = document.createElement("input");
+    vis.type = "text";
+    vis.placeholder = "DD/MM/YYYY";
+    vis.maxLength = 10;
+    vis.required = nativeInp.required;
+    vis.className = nativeInp.className;
+    vis.style.cssText = (nativeInp.getAttribute("style") || "") + "; padding-right:38px; width:100%; box-sizing:border-box;";
+    if (nativeInp.value) vis.value = isoToDmy(nativeInp.value);
+
+    var calBtn = document.createElement("button");
+    calBtn.type = "button";
+    calBtn.title = "Pick Date (DD/MM/YYYY)";
+    calBtn.innerHTML = "&#128197;";
+    calBtn.style.cssText = "position:absolute; right:6px; top:50%; transform:translateY(-50%); background:transparent; border:none; color:#00f59b; font-size:16px; cursor:pointer; padding:4px; z-index:2;";
+
+    nativeInp.style.cssText = "position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; right:8px; bottom:0;";
+    nativeInp.parentNode.insertBefore(wrap, nativeInp);
+    wrap.appendChild(vis);
+    wrap.appendChild(calBtn);
+    wrap.appendChild(nativeInp);
+
+    calBtn.addEventListener("click", function () {
+      if (typeof nativeInp.showPicker === "function") {
+        try { nativeInp.showPicker(); return; } catch (e) {}
+      }
+      nativeInp.focus();
+      nativeInp.click();
+    });
+
+    nativeInp.addEventListener("change", function () {
+      vis.value = isoToDmy(nativeInp.value);
+      vis.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    vis.addEventListener("input", function () {
+      var digits = vis.value.replace(/\D/g, "").slice(0, 8);
+      if (digits.length >= 5) vis.value = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+      else if (digits.length >= 3) vis.value = digits.slice(0, 2) + "/" + digits.slice(2);
+      else vis.value = digits;
+      var iso = dmyToIso(vis.value);
+      if (iso) {
+        nativeInp.value = iso;
+        nativeInp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    vis.addEventListener("blur", function () {
+      var iso = dmyToIso(vis.value);
+      if (iso) {
+        nativeInp.value = iso;
+        vis.value = isoToDmy(iso);
+      } else if (nativeInp.value) {
+        vis.value = isoToDmy(nativeInp.value);
+      }
+    });
+
+    var obsVal = setInterval(function () {
+      if (!document.body.contains(nativeInp)) { clearInterval(obsVal); return; }
+      var expected = isoToDmy(nativeInp.value);
+      if (expected && document.activeElement !== vis && vis.value !== expected) {
+        vis.value = expected;
+      }
+    }, 350);
+  }
+
+  function formatAllTextDates(root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var n;
+    while ((n = walker.nextNode())) {
+      var p = n.parentElement;
+      if (!p) continue;
+      var tag = p.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT" || tag === "OPTION") continue;
+      var txt = n.nodeValue;
+      var next = txt.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?::\d{2})?)?\b/g, function (_, y, m, d, hm) {
+        return hm ? (d + "/" + m + "/" + y + " " + hm) : (d + "/" + m + "/" + y);
+      });
+      if (next !== txt) n.nodeValue = next;
+    }
+  }
+
+  function scanWholePage() {
+    document.querySelectorAll('input[type="date"]').forEach(upgradeDateInput);
+    formatAllTextDates(document.body);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scanWholePage);
+  } else {
+    scanWholePage();
+  }
+  var mo = new MutationObserver(function () { scanWholePage(); });
+  if (document.body) mo.observe(document.body, { childList: true, subtree: true });
+  else document.addEventListener("DOMContentLoaded", function () { mo.observe(document.body, { childList: true, subtree: true }); });
+})();
+</script>
