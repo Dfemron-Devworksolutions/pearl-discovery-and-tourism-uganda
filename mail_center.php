@@ -146,7 +146,7 @@ $departments = getSystemDepartments();
       <p style="margin:4px 0 0;color:var(--text-muted);font-size:13.5px;">Double-click or Right-click any message for the Mail Manager Popup &amp; Quick Actions.</p>
     </div>
     <span style="padding:6px 14px;border-radius:20px;font-size:12.5px;font-weight:700;background:rgba(0,245,155,.12);color:var(--accent-neon);">
-      <?= $isMailCrudManager ? "Full Mail CRUD + Broadcast (" . strtoupper($role) . ")" : "User Mail: Compose &amp; Send (1-to-1 / 1-to-Many) &bull; Reply One / Reply Many" ?>
+      <?= $isMailCrudManager ? ("Full mail Rights - [" . ($role === "admin" ? "SYSTEM ADMIN" : strtoupper($role)) . "]") : "User Mail: Compose &amp; Send (1-to-1 / 1-to-Many) &bull; Reply One / Reply Many" ?>
     </span>
   </div>
   <?php if ($flash): ?><div class="alert <?= strpos($flash, "Error") === 0 ? "error" : "" ?>"><?= $flash ?></div><?php endif; ?>
