@@ -74,7 +74,7 @@ $verifyCode = "PTU-TKT-" . str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) . "
 <head>
     <meta charset="UTF-8">
     <title>Official Safari E-Ticket #<?= $bookingId ?> - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .ticket-box {
             position: relative;

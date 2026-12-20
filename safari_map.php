@@ -79,7 +79,7 @@ $packages  = $pdo->query("SELECT package_id, title, price_usd, duration_days FRO
 <head>
     <meta charset="UTF-8">
     <title>Live Safari Route &amp; Pin-Drop Map - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <link rel="stylesheet" href="https://cloudflare.com" />
     <style>
         #ugandaSafariMap {

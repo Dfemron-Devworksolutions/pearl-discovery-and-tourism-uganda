@@ -70,7 +70,7 @@ if ($searchUser !== '') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Management - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .status-Active { color: var(--accent-neon); font-weight: bold; }
         .status-Flagged { color: var(--warn-neon); font-weight: bold; }

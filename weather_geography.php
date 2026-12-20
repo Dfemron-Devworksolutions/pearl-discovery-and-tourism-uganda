@@ -79,7 +79,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <title>Live Weather Forecast &amp; Uganda/World Geography - Pearl Trails Tours &amp; Travel Uganda Ltd</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .wx-card { background: var(--bg-card); border: 1px solid var(--border-color); border-top: 3px solid var(--accent-neon); border-radius: 10px; padding: 16px; }
         .wx-temp { font-size: 28px; font-weight: bold; color: var(--accent-neon); margin: 6px 0; }

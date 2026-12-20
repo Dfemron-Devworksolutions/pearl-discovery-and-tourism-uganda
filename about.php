@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_inquiry'])) {
 <head>
     <meta charset="UTF-8">
     <title>About Us & Contacts - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .info-list { list-style: none; padding: 0; margin: 12px 0 0; }
         .info-list li { padding: 10px 0; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }

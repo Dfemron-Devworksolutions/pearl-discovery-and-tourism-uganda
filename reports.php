@@ -124,7 +124,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 <head>
     <meta charset="UTF-8">
     <title>System Traffic, Users &amp; Financial Reports - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
         <style>
         .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 15px; margin: 18px 0; }
         .kpi-card { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-neon); padding: 15px; border-radius: 8px; }

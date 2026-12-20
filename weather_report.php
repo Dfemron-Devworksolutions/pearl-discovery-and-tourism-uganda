@@ -64,7 +64,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <title>Weather &amp; Climate Analysis Report - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
 <?php if (!isset($_SESSION['role']) || !in_array($_SESSION['role'] ?? '', ['director', 'admin'], true)): ?>
 <style>@media print { body { display: none !important; } }</style>
 <?php endif; ?>

@@ -103,7 +103,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 <head>
     <meta charset="UTF-8">
     <title>Financial Statements (Income &amp; Balance Sheet) - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .stmt-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 20px; }
         .stmt-table th { background: #192b24; color: var(--accent-neon); }

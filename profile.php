@@ -69,7 +69,7 @@ $me = $stmt->fetch();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Account Profile - Pearl Trails Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
 </head>
 <body>
 <?php include 'navbar.php'; ?>

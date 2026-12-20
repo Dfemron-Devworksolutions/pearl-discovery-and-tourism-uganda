@@ -60,7 +60,7 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="UTF-8"><title>System Mail Center - Pearl Discovery and Tourism Uganda</title><link rel="stylesheet" href="style.css"></head>
+<head><meta charset="UTF-8"><title>System Mail Center - Pearl Discovery and Tourism Uganda</title><link rel="stylesheet" href="style.css?v=20261220"></head>
 <body>
 <?php include 'navbar.php'; ?>
 <div class="container" style="max-width:1160px;">

@@ -17,7 +17,7 @@ try {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>System Alerts - Pearl Discovery and Tourism Uganda</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261220">
 <style>
 #adminAlertsListContainer { height: 540px; min-height: 540px; max-height: 540px; overflow-y: scroll !important; scrollbar-width: auto; scrollbar-color: #00f59b #0b1310; }
 #adminAlertsListContainer::-webkit-scrollbar { width: 16px; }

@@ -69,7 +69,7 @@ $allReviews = $pdo->query("
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tourist Reviews &amp; Ratings - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         /* Calm, low-glare dark-emerald cards and gentle hover effect */
         .review-card, .card, .review-box {

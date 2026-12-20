@@ -298,7 +298,7 @@ $allPayments = $pdo->query("
 <head>
     <meta charset="UTF-8">
     <title>Records Manager - Pearl Discovery and Tourism Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
     <style>
         .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
         .badge-Confirmed { background: var(--accent-neon-soft); color: var(--accent-neon); }

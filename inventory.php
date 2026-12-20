@@ -54,7 +54,7 @@ $staff     = $pdo->query("SELECT * FROM company_staff ORDER BY staff_category AS
 <head>
     <meta charset="UTF-8">
     <title>Company Inventory & Staff Register (Admin Only)</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
    <style>
     .sec-box { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border-color); }
     .cat-pill { background: var(--accent-neon-soft); color: var(--accent-neon); padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }

@@ -253,7 +253,7 @@ if ($isAdmin && isset($adminAlbums[$activeAlbum])) {
 <head>
     <meta charset="UTF-8">
     <title>Safari & Product Gallery - Pearl Trails Uganda</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261220">
         <style>
         /* Warm Safari Sand & Earth Backdrop instead of stark white */
         body {
