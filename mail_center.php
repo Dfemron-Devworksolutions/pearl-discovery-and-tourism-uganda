@@ -96,13 +96,13 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
         </div>
     <?php endif; ?>
     <!-- End-to-End Balanced Folder Switcher Tabs: Inbox vs Sent Mail -->
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-bottom:14px;">
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; margin-bottom:14px;">
         <button type="button" id="tabInboxFolderBtn" class="btn" onclick="switchMailFolderTab('inbox')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">
             &#128229; Inbox (<?= count($inboxMails) ?><?= $unreadInboxCount > 0 ? ' &bull; ' . $unreadInboxCount . ' Unread' : '' ?>)
         </button>
         <button type="button" id="tabSentFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('sent')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">
-            &#128228; Sent Mail (<?= count($sentMails) ?>)
-        </button>
+            &#128228; Sent Mail (<?= count($sentMails) ?>)</button>
+        <button type="button" id="tabDraftsFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('drafts')" style="width:100%; height:44px; margin:0; padding:8px 10px; font-size:13.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">&#128221; Drafts (<?= count($draftMails) ?>)</button>
     </div>
 
     <!-- BOX 1: INBOX -->
@@ -166,6 +166,7 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
         <?php endif; ?>
     </div>
 </div>
+<div id="mailDraftsBox" class="card" style="display:none; border-left:4px solid #38bdf8;"><h3 style="margin:0 0 10px; color:#38bdf8;">&#128221; Drafts — Unsent Saved Messages (<?= count($draftMails) ?>)</h3><?php if (empty($draftMails)): ?><p style="color:var(--text-muted); margin:0;">No saved drafts yet.</p><?php else: ?><div style="max-height:460px; overflow-y:auto; padding-right:8px;"><?php foreach ($draftMails as $dr): ?><div style="padding:13px 15px; border-bottom:1px solid #1e332b; background:rgba(56,189,248,0.05);"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:#38bdf8; font-size:15px;">&#128221; <?= htmlspecialchars($dr["subject"] ?: "(No Subject)") ?></strong><small style="color:#94a3b8;">Saved: <?= htmlspecialchars($dr["updated_at"]) ?></small></div><div style="font-size:12px; color:#ffb703; margin:3px 0 6px;">Target <?= htmlspecialchars(ucfirst($dr["recipient_type"])) ?>: <strong><?= htmlspecialchars($dr["recipient_value"] ?: "Not selected") ?></strong></div><div style="color:#f0fdf4; font-size:14px; line-height:1.5; white-space:pre-wrap;"><?= htmlspecialchars($dr["body"]) ?></div><div style="display:flex; gap:14px; margin-top:8px; font-size:12.5px;"><?php if ($canCompose): ?><a href="javascript:void(0)" onclick='loadDraftIntoComposer(<?= json_encode($dr, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)' style="color:#00f59b; font-weight:700;">&#9998; Continue Editing</a><?php endif; ?><a href="mail_center.php?delete_draft=<?= (int)$dr["draft_id"] ?>" onclick="return confirm('Delete this draft?')" style="color:#f87171; font-weight:700;">&#128465; Delete Draft</a></div></div><?php endforeach; ?></div><?php endif; ?></div>
 <script>
 window.MAIL_DEPARTMENTS_DATA = <?= json_encode(array_values($departments), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 window.MAIL_USERS_DATA = <?= json_encode(array_map(function($du) {
@@ -202,24 +203,8 @@ async function refreshMailReceiverOptions() {
         }
     } catch (e) {}
 }
-function switchMailFolderTab(folder) {
-    var inBox  = document.getElementById("mailInboxBox");
-    var outBox = document.getElementById("mailSentBox");
-    var inBtn  = document.getElementById("tabInboxFolderBtn");
-    var outBtn = document.getElementById("tabSentFolderBtn");
-    if (!inBox || !outBox) return;
-    if (folder === "sent") {
-        inBox.style.display = "none";
-        outBox.style.display = "block";
-        inBtn.className = "btn btn-edit";
-        outBtn.className = "btn";
-    } else {
-        outBox.style.display = "none";
-        inBox.style.display = "block";
-        outBtn.className = "btn btn-edit";
-        inBtn.className = "btn";
-    }
-}
+function switchMailFolderTab(folder){var i=document.getElementById("mailInboxBox"),s=document.getElementById("mailSentBox"),d=document.getElementById("mailDraftsBox"),ib=document.getElementById("tabInboxFolderBtn"),sb=document.getElementById("tabSentFolderBtn"),db=document.getElementById("tabDraftsFolderBtn");if(!i||!s)return;i.style.display=(folder==="inbox")?"block":"none";s.style.display=(folder==="sent")?"block":"none";if(d)d.style.display=(folder==="drafts")?"block":"none";ib.className=(folder==="inbox")?"btn":"btn btn-edit";sb.className=(folder==="sent")?"btn":"btn btn-edit";if(db)db.className=(folder==="drafts")?"btn":"btn btn-edit";}
+async function loadDraftIntoComposer(dr){var did=document.getElementById("mailDraftId");if(did)did.value=dr.draft_id||"";var ts=document.getElementById("mailRecTypeSelect");if(ts&&dr.recipient_type){ts.value=dr.recipient_type;await refreshMailReceiverOptions();}var rs=document.getElementById("unifiedReceiverSelect");if(rs&&dr.recipient_value)rs.value=dr.recipient_value;var sj=document.getElementById("mailSubjectInput");if(sj)sj.value=dr.subject||"";var bd=document.getElementById("mailBodyInput");if(bd)bd.value=dr.body||"";if(sj)sj.scrollIntoView({behavior:"smooth",block:"center"});}
 function replyToSystemMail(m) {
     document.getElementById("mailParentId").value = m.mail_id || "";
     document.getElementById("mailSubjectInput").value = "RE: " + (m.subject || "");
