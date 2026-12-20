@@ -616,22 +616,24 @@ $isOffersView = ($currentPage === 'index.php' && isset($_GET['offers']) && $_GET
         <?php endif; ?>
     </nav>
 </header>
-<?php if (!isset($_SESSION['user_id'])): ?>
-<div class="pt-guest-offers-banner" title="Click log-in to unlock Classic Uganda Holidays and Weekend Discounts">
-    <div class="pt-guest-offers-track">
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-        <span class="pt-guest-offers-item">
-            <strong class="note-tag">NOTE:</strong> Please <a href="login.php" class="login-cta">log-in</a> to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!
-        </span>
-    </div>
+<?php
+require_once __DIR__ . '/rbac_helper.php';
+$ptNoteCfg = isset($pdo) ? getSystemNoteBanner($pdo) : ["badge_label"=>"NOTE:","message_before"=>"Please","link_text"=>"log-in","link_url"=>"login.php","message_after"=>"to see your Offers for Classic Uganda Holidays and weekend Discounts. Don't miss out on the opportunity!!","audience"=>"guests_only","speed_seconds"=>28,"is_active"=>1];
+$showPtNote = ((int)($ptNoteCfg["is_active"] ?? 1) === 1) && (($ptNoteCfg["audience"] ?? "guests_only") === "all" || !isset($_SESSION["user_id"]));
+$ptNoteSpeed = max(10, min(90, (int)($ptNoteCfg["speed_seconds"] ?? 28)));
+?>
+<?php if ($showPtNote): ?>
+<div class="pt-guest-offers-banner">
+  <div class="pt-guest-offers-track" style="animation-duration: <?= $ptNoteSpeed ?>s;">
+    <?php for ($nbLoop = 0; $nbLoop < 4; $nbLoop++): ?>
+      <span class="pt-guest-offers-item">
+        <?php if (!empty($ptNoteCfg["badge_label"])): ?><strong class="note-tag"><?= htmlspecialchars($ptNoteCfg["badge_label"]) ?></strong><?php endif; ?> 
+        <?= htmlspecialchars($ptNoteCfg["message_before"]) ?> 
+        <?php if (!empty($ptNoteCfg["link_text"]) && !empty($ptNoteCfg["link_url"])): ?><a href="<?= htmlspecialchars($ptNoteCfg["link_url"]) ?>" class="login-cta"><?= htmlspecialchars($ptNoteCfg["link_text"]) ?></a><?php endif; ?> 
+        <?= htmlspecialchars($ptNoteCfg["message_after"]) ?>
+      </span>
+    <?php endfor; ?>
+  </div>
 </div>
 <?php endif; ?>
 <?php if (isset($_SESSION['role']) && in_array($_SESSION['role'] ?? '', ['director', 'admin', 'operations'], true)): ?>
