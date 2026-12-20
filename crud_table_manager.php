@@ -1,11 +1,5 @@
- $label,
-            'entity' => $entity,
-            'rows'   => $rows,
-            'time'   => date('d/m/Y H:i:s')
-        ];
-        if (count($_SESSION['pt_crud_undo_stack']) > 15) {
-            array_shift($_SESSION['pt_crud_undo_stack']);
-        }
+ $label, 'entity' => $entity, 'rows' => $rows, 'time' => date('d/m/Y H:i:s')];
+        if (count($_SESSION['pt_crud_undo_stack']) > 15) { array_shift($_SESSION['pt_crud_undo_stack']); }
     }
 }
 $ptUndoCount     = isset($_SESSION['pt_crud_undo_stack']) ? count($_SESSION['pt_crud_undo_stack']) : 0;
