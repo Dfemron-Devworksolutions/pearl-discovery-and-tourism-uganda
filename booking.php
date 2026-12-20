@@ -698,11 +698,11 @@ $ugDistricts = getUgandaDistrictsAndCities();
                     <strong id="costVehicle">$0.00</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#ffb703;">
-                    <span>URA Value Added Tax (VAT 18%):</span>
+                    <span>Include VAT:</span>
                     <strong id="costVatAmount">$0.00</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between; padding-top:8px; border-top:1px solid var(--border-color); font-size:16px; color:var(--accent-neon);">
-                    <strong>GRAND TOTAL COST:</strong>
+                    <strong>GRAND TOTAL COST (VAT inclusive):</strong>
                     <strong id="costGrandTotal">$0.00</strong>
                 </div>
             </div>

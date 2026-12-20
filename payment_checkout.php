@@ -207,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
             <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px;">
-                <span style="font-size:12.5px; color:var(--text-muted);">Total Safari Cost</span>
+                <span style="font-size:12.5px; color:var(--text-muted);">Total Safari Cost (VAT inclusive)</span>
                 <div style="font-size:20px; font-weight:bold; color:#f0fdf4; margin-top:4px;">
                     <?= formatPrice($totalCostUsd) ?>
                 </div>
