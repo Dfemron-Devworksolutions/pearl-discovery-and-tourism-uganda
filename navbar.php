@@ -740,7 +740,7 @@ $ptNoteSpeed = max(10, min(90, (int)($ptNoteCfg["speed_seconds"] ?? 28)));
 
     document.addEventListener('DOMContentLoaded', function() {
         window.pollAdminAlerts();
-        setInterval(window.pollAdminAlerts, 5000);
+        setInterval(function(){ if (!document.hidden) window.pollAdminAlerts(); }, 15000);
     });
     </script>
 <?php endif; ?>

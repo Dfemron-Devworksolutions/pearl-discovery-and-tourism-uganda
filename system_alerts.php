@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
     loadAdminAlerts('all');
-    setInterval(() => loadAdminAlerts(currentAlertFilter), 6000);
+    setInterval(() => { if (!document.hidden) loadAdminAlerts(currentAlertFilter); }, 15000);
 });
 
 </script>

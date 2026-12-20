@@ -14,6 +14,8 @@ $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=$charset";
 $options = [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_PERSISTENT => true,
+        PDO::ATTR_TIMEOUT => 5,
     PDO::ATTR_EMULATE_PREPARES   => false,
 ];
 
@@ -68,6 +70,11 @@ if (
 
 require_once __DIR__ . '/rbac_helper.php';
 if (isset($pdo) && $pdo instanceof PDO) {
-    ensureHighConcurrencyIndexes($pdo);
+    $bootLock = sys_get_temp_dir() . '/pt_schema_booted_' . md5(__DIR__) . '.lock';
+    if (!file_exists($bootLock)) {
+        ensureRbacAndMailSchema($pdo);
+        ensureHighConcurrencyIndexes($pdo);
+        @file_put_contents($bootLock, (string)time());
+    }
     syncCurrentUserSessionRights($pdo);
 }
