@@ -43,6 +43,16 @@ if (in_array($role, ['director', 'admin'], true)) {
     $mStmt->execute([$uid, (string)$uid, $myEmail, $myDept, $myDept]);
     $mails = $mStmt->fetchAll(PDO::FETCH_ASSOC);
 }
+$inboxMails = [];
+$sentMails  = [];
+foreach ($mails as $mItem) {
+    if ((int)($mItem['sender_id'] ?? 0) === $uid) {
+        $sentMails[] = $mItem;
+    } else {
+        $inboxMails[] = $mItem;
+    }
+}
+$unreadInboxCount = count(array_filter($inboxMails, fn($x) => (int)($x['is_read'] ?? 0) === 0));
 $departments = getSystemDepartments();
 $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role, department_name FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -85,19 +95,71 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
             </form>
         </div>
     <?php endif; ?>
-    <div class="card">
-        <h3 style="margin-top:0;">Inbox &amp; Sent Communications (<?= count($mails) ?>)</h3>
-        <?php if (empty($mails)): ?><p style="color:var(--text-muted);">No system mails in your folder yet.</p><?php else: ?>
-            <div style="max-height:480px; overflow-y:scroll; padding-right:8px;">
-                <?php foreach ($mails as $m): ?>
-                    <div style="padding:13px 15px; border-bottom:1px solid #1e332b; background:<?= (int)$m['is_read'] === 0 ? 'rgba(0,245,155,0.06)' : 'transparent' ?>;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="color:var(--accent-neon); font-size:15px;"><?= htmlspecialchars($m['subject']) ?></strong><small style="color:#94a3b8;"><?= htmlspecialchars($m['created_at']) ?></small></div>
-                        <div style="font-size:12px; color:#ffb703; margin:3px 0 6px;">From: <strong><?= htmlspecialchars($m['sender_name']) ?></strong> (<?= strtoupper(htmlspecialchars($m['sender_role'])) ?>) &rarr; To <?= htmlspecialchars(ucfirst($m['recipient_type'])) ?>: <strong><?= htmlspecialchars($m['recipient_value']) ?></strong></div>
-                        <div style="color:#f0fdf4; font-size:14px; line-height:1.5; white-space:pre-wrap;"><?= htmlspecialchars($m['body']) ?></div>
-                        <div style="display:flex; gap:12px; margin-top:8px; font-size:12px;">
-                            <?php if ((int)$m['is_read'] === 0 && (int)$m['sender_id'] !== $uid): ?><a href="mail_center.php?mark_mail_read=<?= (int)$m['mail_id'] ?>" style="color:#00f59b;">Mark Read</a><?php endif; ?>
-                            <?php if ($canCompose && (int)$m['sender_id'] !== $uid): ?><a href="javascript:void(0)" onclick='replyToSystemMail(<?= json_encode($m, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)' style="color:#38bdf8; font-weight:700;">Reply</a><?php endif; ?>
+    <!-- End-to-End Balanced Folder Switcher Tabs: Inbox vs Sent Mail -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-bottom:14px;">
+        <button type="button" id="tabInboxFolderBtn" class="btn" onclick="switchMailFolderTab('inbox')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">
+            &#128229; Inbox (<?= count($inboxMails) ?><?= $unreadInboxCount > 0 ? ' &bull; ' . $unreadInboxCount . ' Unread' : '' ?>)
+        </button>
+        <button type="button" id="tabSentFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('sent')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">
+            &#128228; Sent Mail (<?= count($sentMails) ?>)
+        </button>
+    </div>
+
+    <!-- BOX 1: INBOX -->
+    <div id="mailInboxBox" class="card" style="border-left:4px solid var(--accent-neon);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0; color:var(--accent-neon);">&#128229; Inbox — Received Communications (<?= count($inboxMails) ?>)</h3>
+            <?php if ($unreadInboxCount > 0): ?>
+                <span style="background:rgba(0,245,155,0.16); color:#00f59b; padding:3px 10px; border-radius:14px; font-size:12px; font-weight:700;"><?= $unreadInboxCount ?> Unread</span>
+            <?php endif; ?>
+        </div>
+        <?php if (empty($inboxMails)): ?>
+            <p style="color:var(--text-muted); margin:0;">Your Inbox is empty.</p>
+        <?php else: ?>
+            <div style="max-height:460px; overflow-y:auto; padding-right:8px;">
+                <?php foreach ($inboxMails as $m): ?>
+                    <div style="padding:13px 15px; border-bottom:1px solid #1e332b; background:<?= (int)$m['is_read'] === 0 ? 'rgba(0,245,155,0.07)' : 'transparent' ?>;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <strong style="color:var(--accent-neon); font-size:15px;"><?= (int)$m['is_read'] === 0 ? '&#128309; ' : '' ?><?= htmlspecialchars($m['subject']) ?></strong>
+                            <small style="color:#94a3b8;"><?= htmlspecialchars($m['created_at']) ?></small>
                         </div>
+                        <div style="font-size:12px; color:#ffb703; margin:3px 0 6px;">
+                            From: <strong><?= htmlspecialchars($m['sender_name']) ?></strong> (<?= strtoupper(htmlspecialchars($m['sender_role'])) ?>) &rarr; To <?= htmlspecialchars(ucfirst($m['recipient_type'])) ?>: <strong><?= htmlspecialchars($m['recipient_value']) ?></strong>
+                        </div>
+                        <div style="color:#f0fdf4; font-size:14px; line-height:1.5; white-space:pre-wrap;"><?= htmlspecialchars($m['body']) ?></div>
+                        <div style="display:flex; gap:14px; margin-top:8px; font-size:12px;">
+                            <?php if ((int)$m['is_read'] === 0): ?>
+                                <a href="mail_center.php?mark_mail_read=<?= (int)$m['mail_id'] ?>" style="color:#00f59b; font-weight:700;">&#10003; Mark Read</a>
+                            <?php endif; ?>
+                            <?php if ($canCompose): ?>
+                                <a href="javascript:void(0)" onclick='replyToSystemMail(<?= json_encode($m, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)' style="color:#38bdf8; font-weight:700;">&#8617; Reply</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- BOX 2: SENT MAIL -->
+    <div id="mailSentBox" class="card" style="display:none; border-left:4px solid #ffb703;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0; color:#ffb703;">&#128228; Sent Mail — Outgoing Communications (<?= count($sentMails) ?>)</h3>
+        </div>
+        <?php if (empty($sentMails)): ?>
+            <p style="color:var(--text-muted); margin:0;">You have not sent any system mails yet.</p>
+        <?php else: ?>
+            <div style="max-height:460px; overflow-y:auto; padding-right:8px;">
+                <?php foreach ($sentMails as $sm): ?>
+                    <div style="padding:13px 15px; border-bottom:1px solid #1e332b;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <strong style="color:#ffb703; font-size:15px;">&#9993; <?= htmlspecialchars($sm['subject']) ?></strong>
+                            <small style="color:#94a3b8;"><?= htmlspecialchars($sm['created_at']) ?></small>
+                        </div>
+                        <div style="font-size:12px; color:#38bdf8; margin:3px 0 6px;">
+                            Sent To <?= htmlspecialchars(ucfirst($sm['recipient_type'])) ?>: <strong><?= htmlspecialchars($sm['recipient_value']) ?></strong>
+                        </div>
+                        <div style="color:#f0fdf4; font-size:14px; line-height:1.5; white-space:pre-wrap;"><?= htmlspecialchars($sm['body']) ?></div>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -139,6 +201,24 @@ async function refreshMailReceiverOptions() {
             users.forEach(function(uObj) { var o = document.createElement("option"); o.value = uObj.val; o.textContent = uObj.label; recSel.appendChild(o); });
         }
     } catch (e) {}
+}
+function switchMailFolderTab(folder) {
+    var inBox  = document.getElementById("mailInboxBox");
+    var outBox = document.getElementById("mailSentBox");
+    var inBtn  = document.getElementById("tabInboxFolderBtn");
+    var outBtn = document.getElementById("tabSentFolderBtn");
+    if (!inBox || !outBox) return;
+    if (folder === "sent") {
+        inBox.style.display = "none";
+        outBox.style.display = "block";
+        inBtn.className = "btn btn-edit";
+        outBtn.className = "btn";
+    } else {
+        outBox.style.display = "none";
+        inBox.style.display = "block";
+        outBtn.className = "btn btn-edit";
+        inBtn.className = "btn";
+    }
 }
 function replyToSystemMail(m) {
     document.getElementById("mailParentId").value = m.mail_id || "";
