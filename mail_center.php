@@ -144,7 +144,7 @@ $departments = getSystemDepartments();
       <label>Message Body *</label><textarea name="body" id="mailBodyInput" rows="3" required placeholder="Type your message..."></textarea>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
         <button type="submit" name="send_system_mail" class="btn" style="margin:0;">&#9993; Send Mail</button>
-        <button type="submit" name="save_mail_draft" formnovalidate class="btn btn-edit" style="margin:0;border-color:#38bdf8;color:#38bdf8;">&#128221; Save to Drafts</button>
+        <button type="submit" name="save_mail_draft" formnovalidate class="btn btn-edit" style="margin:0;background:#ffb703;border-color:#ffb703;color:#0b1310;font-weight:800;">&#128221; Save to Drafts</button>
       </div>
     </form>
   </div>
