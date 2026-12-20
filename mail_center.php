@@ -53,6 +53,8 @@ foreach ($mails as $mItem) {
     }
 }
 $unreadInboxCount = count(array_filter($inboxMails, fn($x) => (int)($x['is_read'] ?? 0) === 0));
+$draftMails = [];
+try { $dSt = $pdo->prepare("SELECT * FROM system_mail_drafts WHERE user_id = ? ORDER BY updated_at DESC, draft_id DESC"); $dSt->execute([$uid]); $draftMails = $dSt->fetchAll(PDO::FETCH_ASSOC); } catch (Throwable $e) {}
 $departments = getSystemDepartments();
 $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role, department_name FROM users ORDER BY full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -102,7 +104,7 @@ $directoryUsers = $pdo->query("SELECT user_id, full_name, username, email, role,
         </button>
         <button type="button" id="tabSentFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('sent')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:14px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">
             &#128228; Sent Mail (<?= count($sentMails) ?>)</button>
-        <button type="button" id="tabDraftsFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('drafts')" style="width:100%; height:44px; margin:0; padding:8px 10px; font-size:13.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center;">&#128221; Drafts (<?= count($draftMails) ?>)</button>
+        <button type="button" id="tabDraftsFolderBtn" class="btn btn-edit" onclick="switchMailFolderTab('drafts')" style="width:100%; height:44px; margin:0; padding:8px 12px; font-size:13.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; white-space:nowrap; box-sizing:border-box;">&#128221; Drafts (<?= count($draftMails) ?>)</button>
     </div>
 
     <!-- BOX 1: INBOX -->
