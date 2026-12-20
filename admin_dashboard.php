@@ -1,8 +1,9 @@
 <?php
 require 'db.php';
 require_once 'currency_helper.php';
+require_once 'rbac_helper.php';
 
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+if (!isset($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['director', 'admin'], true)) {
     header("Location: login.php");
     exit;
 }
@@ -34,6 +35,23 @@ if (isset($_GET['delete_ug_geo_banner'])) {
         $message = "Removed geographical banner entry.";
     }
 }
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_system_note_banner'])) {
+    getSystemNoteBanner($pdo);
+    $nBadge  = trim((string)($_POST['note_badge_label'] ?? 'NOTE:'));
+    $nBefore = trim((string)($_POST['note_message_before'] ?? ''));
+    $nLinkTx = trim((string)($_POST['note_link_text'] ?? ''));
+    $nLinkUr = trim((string)($_POST['note_link_url'] ?? ''));
+    $nAfter  = trim((string)($_POST['note_message_after'] ?? ''));
+    $nAud    = ($_POST['note_audience'] ?? 'guests_only') === 'all' ? 'all' : 'guests_only';
+    $nSpeed  = max(10, min(90, (int)($_POST['note_speed_seconds'] ?? 28)));
+    $nActive = isset($_POST['note_is_active']) ? 1 : 0;
+
+    $updN = $pdo->prepare("UPDATE system_note_banner SET badge_label=?, message_before=?, link_text=?, link_url=?, message_after=?, audience=?, speed_seconds=?, is_active=? WHERE id=1");
+    $updN->execute([$nBadge, $nBefore, $nLinkTx, $nLinkUr, $nAfter, $nAud, $nSpeed, $nActive]);
+    $message = "Running NOTE banner updated and published live below the navigation bar!";
+}
+$activeNoteBanner = getSystemNoteBanner($pdo);
 
 // 1. CREATE Tour Package (with Optional Weekend & Ugandan Holiday Offer %)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_package'])) {
@@ -394,7 +412,9 @@ $allPayments = $pdo->query("
     }
     </script>
 
-    <h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
+    <div class="card" style="margin-bottom:20px; border:1.5px solid #ffb703;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><h3 style="margin:0; color:#ffb703;">&#128226; Running NOTE Banner Manager (Below Menu Bar)</h3><span style="font-size:12px; font-weight:700; padding:4px 11px; border-radius:20px; background:rgba(0,245,155,0.12); color:var(--accent-neon);">Status: <?= (int)$activeNoteBanner["is_active"] === 1 ? "LIVE & RUNNING" : "PAUSED / HIDDEN" ?></span></div><form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin:0;"><input type="hidden" name="save_system_note_banner" value="1"><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;"><div><label style="font-size:12px;">Badge Tag *</label><input type="text" name="note_badge_label" value="<?= htmlspecialchars($activeNoteBanner["badge_label"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Text Before Link</label><input type="text" name="note_message_before" value="<?= htmlspecialchars($activeNoteBanner["message_before"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Clickable Link Text</label><input type="text" name="note_link_text" value="<?= htmlspecialchars($activeNoteBanner["link_text"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Link Target Page / URL</label><input type="text" name="note_link_url" value="<?= htmlspecialchars($activeNoteBanner["link_url"]) ?>" style="margin:0; padding:7px 10px;"></div></div><div style="margin-top:10px;"><label style="font-size:12px;">Main Running Message Text *</label><input type="text" name="note_message_after" value="<?= htmlspecialchars($activeNoteBanner["message_after"]) ?>" required style="margin:0; padding:8px 10px;"></div><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;"><div><label style="font-size:12px; margin-bottom:2px;">Target Audience</label><select name="note_audience" style="margin:0; padding:6px 10px; width:auto;"><option value="guests_only" <?= ($activeNoteBanner["audience"] ?? "") === "guests_only" ? "selected" : "" ?>>Logged-Out Guests Only</option><option value="all" <?= ($activeNoteBanner["audience"] ?? "") === "all" ? "selected" : "" ?>>All Visitors &amp; Logged-In Users</option></select></div><div><label style="font-size:12px; margin-bottom:2px;">Loop Speed (Seconds)</label><input type="number" name="note_speed_seconds" min="10" max="90" value="<?= (int)$activeNoteBanner["speed_seconds"] ?>" style="margin:0; padding:6px 10px; width:85px;"></div><label style="font-size:12.5px; color:var(--accent-neon); display:flex; align-items:center; gap:6px; cursor:pointer; margin:16px 0 0;"><input type="checkbox" name="note_is_active" value="1" <?= (int)$activeNoteBanner["is_active"] === 1 ? "checked" : "" ?> style="width:auto; margin:0;">Banner Active</label></div><button type="submit" class="btn" style="margin:14px 0 0;">&#128190; Publish Running NOTE Banner</button></div></form></div>
+
+<h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
     <?php if ($message): ?>
         <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
             <?= htmlspecialchars($message) ?>
