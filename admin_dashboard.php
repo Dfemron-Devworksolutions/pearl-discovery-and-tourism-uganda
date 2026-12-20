@@ -227,6 +227,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['upload_photo'])) {
     }
 }
 
+
+
 // 6. VERIFY OR REJECT Electronic Payment Receipt
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_payment'])) {
     $paymentId = (int)$_POST['payment_id'];
@@ -324,6 +326,7 @@ $allPayments = $pdo->query("
 </head>
 <body>
 <?php include 'navbar.php'; ?>
+<?php include 'crud_table_manager.php'; ?>
 
 <div class="container">
         <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->

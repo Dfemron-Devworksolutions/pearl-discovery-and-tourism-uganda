@@ -49,6 +49,7 @@ $bookings = $stmt->fetchAll();
 </head>
 <body>
 <?php include 'navbar.php'; ?>
+<?php include 'crud_table_manager.php'; ?>
 
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -61,79 +62,13 @@ $bookings = $stmt->fetchAll();
         <div class="alert"><?= htmlspecialchars($feedback) ?></div>
     <?php endif; ?>
 
-    <table>
-        <tr style="vertical-align:top;">
-            <th>Safari Package</th>
-            <th>Travel Date, Guests &amp; Submitted Time</th>
-            <th>Total Cost &amp; Balance (<?= htmlspecialchars($activeCurrency) ?>)</th>
-            <th>Status &amp; Note</th>
-            <th>Pay, E-Ticket &amp; Cancel</th>
-        </tr>
-        <?php if (empty($bookings)): ?>
-            <tr style="vertical-align:top;">
-                <td colspan="5" style="text-align:center;">
-                    You have not booked any safaris yet. <a href="index.php" style="color:var(--accent-neon);">Explore Packages</a>.
-                </td>
-            </tr>
-        <?php else: ?>
-            <?php foreach ($bookings as $b): ?>
-            <?php
-                $totalUsd = (float)$b['total_cost'];
-                $paidUsd = (float)$b['paid_usd'];
-                $balanceUsd = max(0, $totalUsd - $paidUsd);
-            ?>
-            <tr style="vertical-align:top;">
-                <td>
-                    <strong>#<?= (int)$b['booking_id'] ?> — <?= htmlspecialchars($b['title']) ?></strong><br>
-                    <small style="color:var(--text-muted);"><?= htmlspecialchars($b['destination']) ?></small>
-                </td>
-                <td style="vertical-align:top; color:#f0fdf4;">
-                    <strong>Travel: <?= formatUgDate($b['travel_date']) ?></strong> (<?= (int)$b['num_guests'] ?> Guests)<br>
-                    <small style="color:#38bdf8;">Booked: <?= formatUgDateTime($b['booked_at'] ?? '') ?></small><?php if (!empty($b['last_paid_at'])): ?><br>
-                    <small style="color:#00f59b; font-weight:700;">Paid At: <?= formatUgDateTime($b['last_paid_at']) ?></small><?php endif; ?>
-                </td>
-                <td>
-                    <strong>Total: <?= formatMoney($totalUsd) ?></strong><br>
-                    <small style="color:#ffb703;">Paid: <?= formatMoney($paidUsd) ?></small><br>
-                    <small style="color:var(--accent-neon); font-weight:bold;">Balance: <?= formatMoney($balanceUsd) ?></small>
-                </td>
-                <td>
-                    <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
-                    <small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small>
-                </td>
-                <td>
-                    <?php if ($b['status'] !== 'Cancelled'): ?>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800;">📱 Pay with Mobile Money</button>
-                            <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="text-align:center; padding:6px 10px;">
-                                <?= $balanceUsd > 0.01 ? '💳 Pay Deposit / Full' : '🧾 View Receipts' ?>
-                            </a>
-                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&booked_dest=<?= urlencode($b['destination'] ?? '') ?>" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
-                            &#128506; Live Route Map
-                            </a>
-                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
-                            &#128506; View Confirmed Route
-                            </a>
-                            <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="text-align:center; padding:6px 10px;">
-                            🎟️ E-Ticket / Voucher
-                            </a>
+    <div class="pt-optc-toolbar"><input type="text" class="pt-optc-search" oninput="ptFilterTable('clientBookingsTbl',this.value)" placeholder="Search My Bookings by ID, Destination, Package, Date, Status..."><span style="font-size:12px;color:#ffb703;font-weight:700;">Double-click or Right-click any booking row for Pay, Map &amp; E-Ticket</span></div>
+<table id="clientBookingsTbl"><tr><th>Booking &amp; Safari Package</th><th>Travel Date, Guests &amp; Submitted Time</th><th>Total Cost &amp; Balance (<?= htmlspecialchars($activeCurrency) ?>)</th><th>Status &amp; Note</th></tr><?php if (empty($bookings)): ?><tr><td colspan="4" style="text-align:center;">You have not booked any safaris yet. <a href="index.php" style="color:var(--accent-neon);">Explore Packages</a>.</td></tr><?php else: foreach ($bookings as $b): $totalUsd = (float)$b["total_cost"]; $paidUsd = (float)$b["paid_usd"]; $balanceUsd = max(0, $totalUsd - $paidUsd); $cbPay = ["booking_id"=>(int)$b["booking_id"],"title"=>$b["title"],"destination"=>$b["destination"] ?? "","travel_date"=>formatUgDate($b["travel_date"]),"booked_at"=>formatUgDateTime($b["booked_at"] ?? ""),"last_paid"=>!empty($b["last_paid_at"]) ? formatUgDateTime($b["last_paid_at"]) : "None yet","num_guests"=>(int)$b["num_guests"],"total_fmt"=>formatMoney($totalUsd),"paid_fmt"=>formatMoney($paidUsd),"bal_fmt"=>formatMoney($balanceUsd),"bal_usd"=>$balanceUsd,"status"=>$b["status"],"reason"=>$b["status_reason"] ?? ""]; $cbJson = htmlspecialchars(json_encode($cbPay, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, "UTF-8"); ?><tr class="pt-optc-row" ondblclick='openClientBookingPopup(<?= $cbJson ?>)' oncontextmenu='openClientBookingCtx(event, <?= $cbJson ?>)'><td><strong>#<?= (int)$b["booking_id"] ?> &mdash; <?= htmlspecialchars($b["title"]) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($b["destination"]) ?></small></td><td><strong>Travel: <?= formatUgDate($b["travel_date"]) ?></strong> (<?= (int)$b["num_guests"] ?> Guests)<br><small style="color:#38bdf8;">Booked: <?= formatUgDateTime($b["booked_at"] ?? "") ?></small><?php if (!empty($b["last_paid_at"])): ?><br><small style="color:#00f59b;font-weight:700;">Paid At: <?= formatUgDateTime($b["last_paid_at"]) ?></small><?php endif; ?></td><td><strong>Total: <?= formatMoney($totalUsd) ?></strong><br><small style="color:#ffb703;">Paid: <?= formatMoney($paidUsd) ?></small> &bull; <small style="color:var(--accent-neon);font-weight:bold;">Bal: <?= formatMoney($balanceUsd) ?></small></td><td><span class="badge badge-<?= htmlspecialchars($b["status"]) ?>"><?= htmlspecialchars($b["status"]) ?></span><br><small style="color:var(--text-muted);"><?= htmlspecialchars($b["status_reason"] ?? "") ?></small></td></tr><?php endforeach; endif; ?></table>
+<script>
+function openClientBookingPopup(b){var h="Destination: "+b.destination+" | Travel Date: "+b.travel_date+" ("+b.num_guests+" Guests) | Booked At: "+b.booked_at+" | Last Payment At: "+b.last_paid+" | Total: "+b.total_fmt+" | Paid: "+b.paid_fmt+" | Balance Due: "+b.bal_fmt+" | Status: "+b.status+" — "+(b.reason||"");var a=[];if(b.status!=="Cancelled"){a.push({label:"Pay with Mobile Money",style:"background:#ffb703;color:#0b1310;font-weight:800;",handler:function(){closePtRecordPopup();if(typeof openMobileMoneyModal==="function")openMobileMoneyModal(b.booking_id);}});a.push({label:b.bal_usd>0.01?"Pay Deposit / Full":"View Receipts",handler:function(){window.location.href="payment_checkout.php?booking_id="+b.booking_id;}});a.push({label:"Live Route Map",cls:"btn btn-edit",handler:function(){window.location.href="safari_map.php?booking_id="+b.booking_id+"&booked_dest="+encodeURIComponent(b.destination);}});a.push({label:"E-Ticket / Voucher",cls:"btn btn-edit",handler:function(){window.location.href="voucher.php?booking_id="+b.booking_id;}});}openPtRecordPopup("Booking #"+b.booking_id+" — "+b.title,b.destination+" | "+b.status,h,a,null);}
+function openClientBookingCtx(ev,b){var l=[{label:"Open Booking Details & Actions",handler:function(r){openClientBookingPopup(r);}}];if(b.status!=="Cancelled"){l.push({label:"Pay with Mobile Money",color:"#ffb703",handler:function(r){if(typeof openMobileMoneyModal==="function")openMobileMoneyModal(r.booking_id);}});l.push({label:"Pay Deposit / Full Checkout",color:"#00f59b",handler:function(r){window.location.href="payment_checkout.php?booking_id="+r.booking_id;}});l.push({label:"Open Live Route Map",handler:function(r){window.location.href="safari_map.php?booking_id="+r.booking_id+"&booked_dest="+encodeURIComponent(r.destination);}});l.push({label:"Print E-Ticket / Voucher",handler:function(r){window.location.href="voucher.php?booking_id="+r.booking_id;}});}ptOpenContextMenu(ev,b,l);}
+</script>
 
-                            <?php if ($b['status'] === 'Pending' || $b['status'] === 'Confirmed'): ?>
-                                <form method="POST" style="display:flex; gap:5px; margin:0;" onsubmit="return confirm('Confirm booking cancellation?');">
-                                    <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
-                                    <input type="text" name="cancel_reason" placeholder="Reason to cancel..." required style="margin:0; padding:5px; font-size:12px;">
-                                    <button type="submit" name="cancel_booking" class="btn btn-danger" style="padding:5px 9px; font-size:12px;">Cancel</button>
-                                </form>
-                            <?php endif; ?>
-                        </div>
-                    <?php else: ?>
-                        <span style="color:var(--text-muted);">Cancelled</span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </table>
 </div>
 <?php include 'footer.php'; ?>
 </body>
