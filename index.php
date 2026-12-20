@@ -264,8 +264,10 @@ $packages = $stmt->fetchAll();
                     $hasOffer = $discount > 0;
                     $originalUsd = (float)$p['price_usd'];
                     $discountedUsd = $originalUsd * (1 - ($discount / 100));
-                    $baseConverted = $originalUsd * $currentRate;
-                    $promoConverted = $discountedUsd * $currentRate;
+                    $originalVatUsd = round($originalUsd * 1.18, 2);
+                    $discountedVatUsd = round($discountedUsd * 1.18, 2);
+                    $baseConverted = $originalVatUsd * $currentRate;
+                    $promoConverted = $discountedVatUsd * $currentRate;
                 ?>
                 <div class="tier-card <?= $hasOffer ? 'on-offer' : ($index === 0 ? 'popular' : '') ?>" data-days="<?= (int)$p['duration_days'] ?>">
                     <?php if ($hasOffer): ?>
@@ -277,9 +279,9 @@ $packages = $stmt->fetchAll();
                     <h3><?= htmlspecialchars($p['title']) ?></h3>
                     <div class="price">
                         <?php if ($hasOffer): ?>
-                            <span class="old-price"><?= formatMoney($originalUsd) ?></span>
+                            <span class="old-price"><?= formatMoney($originalVatUsd) ?></span>
                         <?php endif; ?>
-                        <?= formatMoney($discountedUsd) ?> <span>/ person</span>
+                        <?= formatMoney($discountedVatUsd) ?> <span>/ person (VAT incl.)</span>
                     </div>
 
                     <ul class="tier-features">
@@ -312,7 +314,7 @@ $packages = $stmt->fetchAll();
                             <input type="number" name="num_guests" class="guest-input" min="1" max="<?= (int)$p['max_capacity'] ?>" value="1" required>
                             
                             <p style="background:var(--accent-neon-soft); color:var(--accent-neon); padding:10px; border-radius:6px; font-weight:bold; text-align:center;">
-                                Estimated Total (VAT inclussive): <span class="live-total"><?= formatMoney(round($originalUsd * 1.18, 2)) ?></span>
+                                Estimated Total (VAT inclusive): <span class="live-total"><?= formatMoney($originalVatUsd) ?></span>
                             </p>
                             
                             <button type="submit" name="book_package" style="width:100%;">
@@ -413,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const total = (activeUnitPrice * Math.max(1, guests)) * 1.18;
+            const total = activeUnitPrice * Math.max(1, guests);
             totalDisplay.textContent = symbol + total.toLocaleString('en-US', {
                 minimumFractionDigits: decimals,
                 maximumFractionDigits: decimals
