@@ -1,4 +1,9 @@
- $label, 'entity' => $entity, 'rows' => $rows, 'time' => date('d/m/Y H:i:s')];
+<?php
+if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+if (!function_exists('pushCrudUndoSnapshot')) {
+    function pushCrudUndoSnapshot(string $label, string $entity, array $rows): void {
+        if (!isset($_SESSION['pt_crud_undo_stack']) || !is_array($_SESSION['pt_crud_undo_stack'])) { $_SESSION['pt_crud_undo_stack'] = []; }
+        $_SESSION['pt_crud_undo_stack'][] = ['label' => $label, 'entity' => $entity, 'rows' => $rows, 'time' => date('d/m/Y H:i:s')];
         if (count($_SESSION['pt_crud_undo_stack']) > 15) { array_shift($_SESSION['pt_crud_undo_stack']); }
     }
 }
