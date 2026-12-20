@@ -434,7 +434,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
     flex: 1 1 0 !important;
     min-width: 0 !important;
     margin: 0 !important;
-    padding: 8px 6px !important;
+    padding: 10px 6px !important; min-height: 46px !important;
     font-size: 11px !important;
     font-weight: 700 !important;
     line-height: 1.25 !important;
@@ -459,7 +459,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
             <h2 style="margin:0;">🌍 Uganda Custom Discovery &amp; Safari Booking Center</h2>
-            <p style="margin:4px 0 0; color:var(--text-muted); font-size:13.5px;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.</p>
+            <p style="margin:6px 0 0; color:#e2f1ec; font-size:17.5px; line-height:1.55;">Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.</p>
         </div>
         <span style="font-size:13px; color:var(--accent-neon); background:var(--accent-neon-soft); padding:6px 12px; border-radius:20px;">
             1 USD = <?= number_format($currentRate, 2) ?> <?= htmlspecialchars($activeCurrency) ?>
