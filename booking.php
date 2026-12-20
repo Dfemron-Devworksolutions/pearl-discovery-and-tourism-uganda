@@ -883,8 +883,196 @@ function resetAdminCatalogForm() {
     document.getElementById('admServices').value = '';
 }
 </script>
-<?php if ($choosePayBooking): $cpBkId = (int)$choosePayBooking["booking_id"]; $cpBkNum = "PTU-BK-" . str_pad((string)$cpBkId, 5, "0", STR_PAD_LEFT); $cpPlace = trim((string)($choosePayBooking["title"] ?: $choosePayBooking["destination"] ?: $choosePayBooking["route_summary"] ?: "Uganda Safari Booking")); $cpUsd = (float)$choosePayBooking["total_cost"]; $cpUgx = (int)round($cpUsd * 3750); ?>
-<div id="paymentModeSelectModal" style="display:flex; position:fixed; inset:0; background:rgba(4,12,9,0.88); z-index:24000; align-items:center; justify-content:center; padding:16px;"><div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:560px; padding:22px 24px; box-shadow:0 22px 55px rgba(0,0,0,0.92);"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;"><h3 style="margin:0; color:#00f59b; font-size:18px;">Select Payment Mode / Method</h3><a href="my_bookings.php" style="background:#2a1215; border:1px solid #ef4444; color:#fca5a5; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; text-decoration:none; font-weight:700;">X</a></div><div style="background:#0b1310; border:1px solid #1e332b; border-radius:9px; padding:12px 14px; margin-bottom:14px; font-size:13px;"><div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#9eb3aa;">Booking ID &amp; Number:</span><strong style="color:#00f59b;">#<?= $cpBkId ?> (<?= htmlspecialchars($cpBkNum) ?>)</strong></div><div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#9eb3aa;">Place / Safari Booked:</span><strong style="color:#f0fdf4;"><?= htmlspecialchars($cpPlace) ?></strong></div><div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#9eb3aa;">Merchant Deposit Account:</span><strong style="color:#ffb703;">0772 841 920 (Pearl Discovery &amp; Tourism Uganda)</strong></div><div style="display:flex; justify-content:space-between; padding-top:6px; border-top:1px dashed #1e332b; font-size:15px;"><span style="color:#f0fdf4;">Amount to Pay (VAT inclusive):</span><strong style="color:#00f59b;"><?= formatMoney($cpUsd) ?> (UGX <?= number_format($cpUgx) ?>)</strong></div></div><form method="POST"><input type="hidden" name="submit_payment_mode_popup" value="1"><input type="hidden" name="pm_booking_id" value="<?= $cpBkId ?>"><label style="font-size:13px; color:#ffb703; font-weight:700;">Choose Payment Mode / Method *</label><select name="pm_method" id="pmMethodDropdown" onchange="switchPaymentMethodFields()" style="margin-bottom:12px; border-color:#00f59b; font-weight:600;"><option value="Mobile Money (MTN MoMo / Airtel Money)">Mobile Money (MTN MoMo / Airtel Money Prompt)</option><option value="Electronic Bank Transfer (EFT)">Electronic Bank Transfer (EFT / RTGS)</option><option value="Debit / Credit Card (Visa / Mastercard)">Debit / Credit Card (Visa / Mastercard)</option></select><div id="pmMobileMoneyPanel" style="background:#0b1310; border:1px solid #ffb703; border-radius:8px; padding:12px; margin-bottom:12px; font-size:12.5px; color:#e2f1ec;">All booking details (<strong><?= htmlspecialchars($cpBkNum) ?></strong>, <strong>UGX <?= number_format($cpUgx) ?></strong>, Deposit Account <strong>0772 841 920</strong>, Reason: <strong><?= htmlspecialchars($cpPlace) ?></strong>) are pre-loaded. Click below to enter your Mobile Number and PIN.</div><div id="pmBankCardPanel" style="display:none; background:#0b1310; border:1px solid #38bdf8; border-radius:8px; padding:12px; margin-bottom:12px;"><div id="pmBankDetailsBanner" style="font-size:12px; color:#38bdf8; margin-bottom:8px;">Pearl Discovery and Tourism Uganda — Bank EFT Accounts: Stanbic Bank 9030019482710 | Centenary Bank 3100084921</div><label id="pmSenderAcctLabel" style="font-size:12px;">Your Bank Name &amp; Account Number *</label><input type="text" name="pm_sender_account" id="pmSenderAcctInput" placeholder="e.g., Stanbic Bank - 9030011223344" style="margin-bottom:8px; padding:7px 10px; font-size:12.5px;"><label style="font-size:12px;">Transfer / Receipt Reference Number *</label><input type="text" name="pm_reference" placeholder="Enter Reference..." style="margin:0; padding:7px 10px; font-size:12.5px;"></div><div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;"><a href="my_bookings.php" class="btn btn-edit" style="margin:0;">Pay Later (My Bookings)</a><button type="button" id="pmLaunchMomoBtn" class="btn" onclick='launchPrefilledMomoFromPaymentMode(<?= $cpBkId ?>, <?= $cpUgx ?>, <?= json_encode($cpPlace) ?>)' style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">Proceed to Mobile Money Prompt</button><button type="submit" id="pmSubmitBankBtn" class="btn" style="display:none; margin:0; font-weight:700;">Confirm &amp; Submit Payment</button></div></form></div></div><?php endif; ?>
+<?php if ($choosePayBooking): ?>
+<?php
+    $cpBkId  = (int)$choosePayBooking['booking_id'];
+    $cpBkNum = 'PTU-BK-' . str_pad((string)$cpBkId, 5, '0', STR_PAD_LEFT);
+    $cpPlace = trim((string)($choosePayBooking['title'] ?: $choosePayBooking['destination'] ?: $choosePayBooking['route_summary'] ?: 'Uganda Safari Booking'));
+    $cpUsd   = (float)$choosePayBooking['total_cost'];
+    $cpUgx   = (int)round($cpUsd * 3750);
+?>
+<div id="paymentModeSelectModal" style="display:flex; position:fixed; inset:0; background:rgba(4,12,9,0.90); z-index:24000; align-items:center; justify-content:center; padding:14px; overflow-y:auto;">
+  <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:580px; padding:20px 22px; box-shadow:0 22px 55px rgba(0,0,0,0.92);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0; color:#00f59b; font-size:18px;">&#128179; Select Payment Mode / Method</h3>
+      <a href="my_bookings.php" title="Close" style="background:#2a1215; border:1px solid #ef4444; color:#fca5a5; width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; line-height:1; border-radius:6px; text-decoration:none; font-weight:700;">X</a>
+    </div>
+    <div style="background:#0b1310; border:1px solid #1e332b; border-radius:9px; padding:11px 14px; margin-bottom:12px; font-size:13px;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#9eb3aa;">Booking ID &amp; Number:</span><strong style="color:#00f59b;">#<?= $cpBkId ?> (<?= htmlspecialchars($cpBkNum) ?>)</strong></div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#9eb3aa;">Merchant Deposit Account:</span><strong style="color:#ffb703;">0772 841 920 (Pearl Discovery &amp; Tourism Uganda)</strong></div>
+      <div style="display:flex; justify-content:space-between; padding-top:5px; border-top:1px dashed #1e332b; font-size:14.5px; margin-bottom:5px;"><span style="color:#f0fdf4;">Amount to Pay (VAT inclusive):</span><strong style="color:#00f59b;"><?= formatMoney($cpUsd) ?> (UGX <?= number_format($cpUgx) ?>)</strong></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; padding-top:5px; border-top:1px dashed #1e332b;"><span style="color:#9eb3aa; white-space:nowrap;">Reason of Payment:</span><strong style="color:#38bdf8; text-align:right;"><?= htmlspecialchars($cpPlace) ?></strong></div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:10px;">
+      <button type="button" onclick="pickPaymentMethodIcon('Mobile Money (MTN MoMo / Airtel Money)')" style="background:#0b1310; border:1.5px solid #ffb703; color:#ffb703; border-radius:8px; padding:7px 4px; font-size:11.5px; font-weight:700; cursor:pointer; text-align:center;">&#128241; MoMo / Airtel</button>
+      <button type="button" onclick="pickPaymentMethodIcon('Visa / Mastercard Debit or Credit Card')" style="background:#0b1310; border:1.5px solid #38bdf8; color:#38bdf8; border-radius:8px; padding:7px 4px; font-size:11.5px; font-weight:700; cursor:pointer; text-align:center;">&#128179; Visa / Card</button>
+      <button type="button" onclick="pickPaymentMethodIcon('Electronic Bank Transfer (EFT / RTGS)')" style="background:#0b1310; border:1.5px solid #00f59b; color:#00f59b; border-radius:8px; padding:7px 4px; font-size:11.5px; font-weight:700; cursor:pointer; text-align:center;">&#127974; Bank EFT</button>
+      <button type="button" onclick="pickPaymentMethodIcon('PayPal / International Wire')" style="background:#0b1310; border:1.5px solid #a78bfa; color:#a78bfa; border-radius:8px; padding:7px 4px; font-size:11.5px; font-weight:700; cursor:pointer; text-align:center;">&#127760; PayPal / Wire</button>
+    </div>
+    <form method="POST">
+      <input type="hidden" name="submit_payment_mode_popup" value="1">
+      <input type="hidden" name="pm_booking_id" value="<?= $cpBkId ?>">
+      <label style="font-size:12.5px; color:#ffb703; font-weight:700;">Payment Mode / Method *</label>
+      <select name="pm_method" id="pmMethodDropdown" onchange="switchPaymentMethodFields()" style="margin-bottom:10px; border-color:#00f59b; font-weight:600;">
+        <option value="Mobile Money (MTN MoMo / Airtel Money)">&#128241; Mobile Money (MTN MoMo / Airtel Money Prompt)</option>
+        <option value="Visa / Mastercard Debit or Credit Card">&#128179; Visa / Mastercard (Debit or Credit Card)</option>
+        <option value="Electronic Bank Transfer (EFT / RTGS)">&#127974; Electronic Bank Transfer (Stanbic / Centenary / Equity / Absa)</option>
+        <option value="PayPal / International Wire">&#127760; PayPal / International SWIFT Wire</option>
+      </select>
+      <div id="pmMobileMoneyPanel" style="background:#0b1310; border:1px solid #ffb703; border-radius:8px; padding:11px; margin-bottom:12px; font-size:12.5px; color:#e2f1ec;">
+        All details (<strong><?= htmlspecialchars($cpBkNum) ?></strong>, <strong>UGX <?= number_format($cpUgx) ?></strong>, Merchant <strong>0772 841 920</strong>, Reason: <strong><?= htmlspecialchars($cpPlace) ?></strong>) are pre-loaded. Click <strong>Proceed to Mobile Money Prompt</strong> to enter your Mobile Number &amp; PIN.
+      </div>
+      <div id="pmVisaCardPanel" style="display:none; background:#0b1310; border:1px solid #38bdf8; border-radius:8px; padding:11px; margin-bottom:12px;">
+        <label style="font-size:12px; color:#38bdf8;">Cardholder Full Name *</label>
+        <input type="text" id="pmCardHolderInput" placeholder="Name as printed on Visa / Mastercard" style="margin-bottom:7px; padding:6px 10px; font-size:12.5px;">
+        <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px;">
+          <div><label style="font-size:11.5px;">Card Number *</label><input type="text" id="pmCardNumInput" maxlength="19" placeholder="4532 0000 0000 8890" style="margin:0; padding:6px 10px; font-size:12.5px;"></div>
+          <div><label style="font-size:11.5px;">Expiry *</label><input type="text" id="pmCardExpInput" maxlength="5" placeholder="MM/YY" style="margin:0; padding:6px 10px; font-size:12.5px;"></div>
+          <div><label style="font-size:11.5px;">CVV *</label><input type="password" id="pmCardCvvInput" maxlength="4" placeholder="123" style="margin:0; padding:6px 10px; font-size:12.5px;"></div>
+        </div>
+      </div>
+      <div id="pmBankEftPanel" style="display:none; background:#0b1310; border:1px solid #00f59b; border-radius:8px; padding:11px; margin-bottom:12px;">
+        <div style="font-size:11.5px; color:#00f59b; margin-bottom:6px;">Company EFT Accounts: Stanbic Bank Uganda (9030019482710) | Centenary Bank (3100084921) | Equity Bank (1004201893412)</div>
+        <label style="font-size:12px;">Your Bank &amp; Account Number *</label>
+        <input type="text" id="pmBankAcctInput" placeholder="e.g., Stanbic Bank - 9030011223344" style="margin-bottom:7px; padding:6px 10px; font-size:12.5px;">
+        <label style="font-size:12px;">EFT / Deposit Slip Reference *</label>
+        <input type="text" id="pmBankRefInput" placeholder="Enter EFT Transaction Reference..." style="margin:0; padding:6px 10px; font-size:12.5px;">
+      </div>
+      <div id="pmPaypalPanel" style="display:none; background:#0b1310; border:1px solid #a78bfa; border-radius:8px; padding:11px; margin-bottom:12px;">
+        <div style="font-size:11.5px; color:#a78bfa; margin-bottom:6px;">Official PayPal / SWIFT Merchant: billing@pearldiscoverytourism.ug (SWIFT: SBICUGKX)</div>
+        <label style="font-size:12px;">Sender PayPal Email / Wire Account *</label>
+        <input type="text" id="pmPaypalSenderInput" placeholder="you@email.com or IBAN/SWIFT" style="margin-bottom:7px; padding:6px 10px; font-size:12.5px;">
+        <label style="font-size:12px;">PayPal / SWIFT Transaction ID *</label>
+        <input type="text" id="pmPaypalRefInput" placeholder="Enter Transaction ID..." style="margin:0; padding:6px 10px; font-size:12.5px;">
+      </div>
+      <input type="hidden" name="pm_sender_account" id="pmUnifiedAccountHidden" value="">
+      <input type="hidden" name="pm_reference" id="pmUnifiedRefHidden" value="">
+      <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+        <a href="my_bookings.php" class="btn btn-edit" style="margin:0;">Pay Later (My Bookings)</a>
+        <button type="button" id="pmLaunchMomoBtn" class="btn" onclick='launchPrefilledMomoFromPaymentMode(<?= $cpBkId ?>, <?= $cpUgx ?>, <?= json_encode($cpPlace) ?>)' style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">Proceed to Mobile Money Prompt &rarr;</button>
+        <button type="submit" id="pmSubmitBankBtn" onclick="prepareUnifiedPaymentFields()" class="btn" style="display:none; margin:0; font-weight:700;">Confirm &amp; Submit Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+<?php endif; ?>
+<script>
+function savePendingBookingDraft() {
+  try {
+    if (!activeBkItem) return;
+    const acts = Array.from(document.querySelectorAll('#bkActivitiesChecklist input[type=checkbox]:checked')).map(c => c.value);
+    const servs = Array.from(document.querySelectorAll('#bkServicesChecklist input[type=checkbox]:checked')).map(c => c.value);
+    localStorage.setItem('pt_pending_booking_draft', JSON.stringify({
+      item: activeBkItem,
+      from_location: document.getElementById('bkFromLocation')?.value || '',
+      travel_date: document.querySelector('#customBookingModal input[name=travel_date]')?.value || '',
+      duration_days: document.getElementById('bkDurationDays')?.value || '2',
+      stay_mode: document.getElementById('bkStayMode')?.value || 'Day & Night',
+      num_guests: document.getElementById('bkNumGuests')?.value || '2',
+      vehicle_item_id: document.getElementById('bkVehicleSelect')?.value || '0',
+      special_notes: document.querySelector('#customBookingModal input[name=special_notes]')?.value || '',
+      chosen_activities: acts,
+      chosen_services: servs
+    }));
+  } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    const raw = localStorage.getItem('pt_pending_booking_draft');
+    if (raw && (p.get('resume_booking') === '1' || window.location.pathname.endsWith('booking.php'))) {
+      const d = JSON.parse(raw);
+      if (d && d.item && typeof openCustomBookingModal === 'function') {
+        openCustomBookingModal(d.item);
+        if (d.from_location && document.getElementById('bkFromLocation')) document.getElementById('bkFromLocation').value = d.from_location;
+        const td = document.querySelector('#customBookingModal input[name=travel_date]');
+        if (d.travel_date && td) td.value = d.travel_date;
+        if (d.duration_days && document.getElementById('bkDurationDays')) document.getElementById('bkDurationDays').value = d.duration_days;
+        if (d.stay_mode && document.getElementById('bkStayMode')) document.getElementById('bkStayMode').value = d.stay_mode;
+        if (d.num_guests && document.getElementById('bkNumGuests')) document.getElementById('bkNumGuests').value = d.num_guests;
+        if (d.vehicle_item_id && document.getElementById('bkVehicleSelect')) document.getElementById('bkVehicleSelect').value = d.vehicle_item_id;
+        const sn = document.querySelector('#customBookingModal input[name=special_notes]');
+        if (d.special_notes && sn) sn.value = d.special_notes;
+        if (Array.isArray(d.chosen_activities)) {
+          document.querySelectorAll('#bkActivitiesChecklist input[type=checkbox]').forEach(c => { c.checked = d.chosen_activities.includes(c.value); });
+        }
+        if (Array.isArray(d.chosen_services)) {
+          document.querySelectorAll('#bkServicesChecklist input[type=checkbox]').forEach(c => { c.checked = d.chosen_services.includes(c.value); });
+        }
+        if (typeof recalcCustomGrandTotal === 'function') recalcCustomGrandTotal();
+        localStorage.removeItem('pt_pending_booking_draft');
+      }
+    }
+  } catch (e) {}
+});
+
+function pickPaymentMethodIcon(val) {
+  const s = document.getElementById('pmMethodDropdown');
+  if (s) { s.value = val; switchPaymentMethodFields(); }
+}
+
+function switchPaymentMethodFields() {
+  const s = document.getElementById('pmMethodDropdown');
+  if (!s) return;
+  const v = (s.value || '').toLowerCase();
+  document.getElementById('pmMobileMoneyPanel').style.display = 'none';
+  document.getElementById('pmVisaCardPanel').style.display = 'none';
+  document.getElementById('pmBankEftPanel').style.display = 'none';
+  document.getElementById('pmPaypalPanel').style.display = 'none';
+  const mb = document.getElementById('pmLaunchMomoBtn');
+  const bb = document.getElementById('pmSubmitBankBtn');
+  if (v.includes('mobile money')) {
+    document.getElementById('pmMobileMoneyPanel').style.display = 'block';
+    mb.style.display = 'inline-block'; bb.style.display = 'none';
+  } else if (v.includes('visa') || v.includes('card')) {
+    document.getElementById('pmVisaCardPanel').style.display = 'block';
+    mb.style.display = 'none'; bb.style.display = 'inline-block';
+  } else if (v.includes('paypal') || v.includes('wire')) {
+    document.getElementById('pmPaypalPanel').style.display = 'block';
+    mb.style.display = 'none'; bb.style.display = 'inline-block';
+  } else {
+    document.getElementById('pmBankEftPanel').style.display = 'block';
+    mb.style.display = 'none'; bb.style.display = 'inline-block';
+  }
+}
+
+function prepareUnifiedPaymentFields() {
+  const v = (document.getElementById('pmMethodDropdown')?.value || '').toLowerCase();
+  const aH = document.getElementById('pmUnifiedAccountHidden');
+  const rH = document.getElementById('pmUnifiedRefHidden');
+  if (v.includes('visa') || v.includes('card')) {
+    const h = document.getElementById('pmCardHolderInput')?.value || 'Cardholder';
+    const n = (document.getElementById('pmCardNumInput')?.value || '').slice(-4);
+    aH.value = h + ' (Card ****' + n + ')';
+    rH.value = 'CARD-' + Date.now().toString().slice(-6);
+  } else if (v.includes('paypal') || v.includes('wire')) {
+    aH.value = document.getElementById('pmPaypalSenderInput')?.value || '';
+    rH.value = document.getElementById('pmPaypalRefInput')?.value || ('WIRE-' + Date.now().toString().slice(-6));
+  } else {
+    aH.value = document.getElementById('pmBankAcctInput')?.value || '';
+    rH.value = document.getElementById('pmBankRefInput')?.value || ('EFT-' + Date.now().toString().slice(-6));
+  }
+}
+
+function launchPrefilledMomoFromPaymentMode(id, ugx, reason) {
+  const m = document.getElementById('paymentModeSelectModal');
+  if (m) m.style.display = 'none';
+  const ov = document.getElementById('momoPayModalOverlay');
+  if (typeof window.openMobileMoneyModal === 'function' && ov) {
+    window.openMobileMoneyModal(id, '', ugx);
+    setTimeout(function () {
+      const p = document.getElementById('momoPurposeInput');
+      if (p && reason) p.value = 'Safari Booking: ' + reason;
+      const ph = document.getElementById('momoPhoneInput');
+      if (ph) ph.focus();
+    }, 350);
+  } else {
+    window.location.href = 'my_bookings.php?open_momo=1&booking_id=' + id;
+  }
+}
+</script>
+<?php include_once 'mobile_money_modal.php'; ?>
 <?php include 'footer.php'; ?>
 <style>
 body > .container,
