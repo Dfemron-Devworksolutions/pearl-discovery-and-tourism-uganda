@@ -1425,7 +1425,7 @@ document.addEventListener('click', function(e) {
       var tag = p.tagName;
       if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT" || tag === "OPTION") continue;
       var txt = n.nodeValue;
-      var next = txt.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2})(?::\d{2})?)?\b/g, function (_, y, m, d, hm) {
+      var next = txt.replace(/\b(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}(?::\d{2})?))?\b/g, function (_, y, m, d, hm) {
         return hm ? (d + "/" + m + "/" + y + " " + hm) : (d + "/" + m + "/" + y);
       });
       if (next !== txt) n.nodeValue = next;

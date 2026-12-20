@@ -585,10 +585,11 @@ $allPayments = $pdo->query("
             <th>Company Destination A/C</th>
             <th>Sender &amp; Transaction Ref</th>
             <th>Amount Paid</th>
+            <th>Submitted Date &amp; Time</th>
             <th>Verification Action</th>
         </tr>
         <?php if (empty($allPayments)): ?>
-            <tr><td colspan="7" style="text-align:center;">No electronic payment receipts submitted yet.</td></tr>
+            <tr><td colspan="8" style="text-align:center;">No electronic payment receipts submitted yet.</td></tr>
         <?php else: ?>
             <?php foreach ($allPayments as $pay): ?>
             <tr>
@@ -600,10 +601,12 @@ $allPayments = $pdo->query("
                 <td><strong style="color:var(--accent-neon);"><?= htmlspecialchars($pay['payment_method']) ?></strong></td>
                 <td><small><?= htmlspecialchars($pay['company_destination_account']) ?></small></td>
                 <td>
-                    <span>From: <?= htmlspecialchars($pay['payer_account_or_phone']) ?></span><br>
-                    <strong style="color:#ffb703;">Ref: <?= htmlspecialchars($pay['transaction_reference']) ?></strong>
+                    <span>From: <?= htmlspecialchars($pay['payer_account_or_phone'] ?? 'Client Direct') ?></span><br>
+                    <strong style="color:#ffb703;">Ref: <?= htmlspecialchars($pay['transaction_reference'] ?: ($pay['transaction_ref'] ?? 'N/A')) ?></strong>
+                    <?php if (!empty($pay['proof_file'])): ?><br><a href="<?= htmlspecialchars($pay['proof_file']) ?>" target="_blank" style="color:#38bdf8; font-size:12px; font-weight:700;">&#128206; View Receipt</a><?php endif; ?>
                 </td>
-                <td><strong><?= htmlspecialchars($pay['amount_in_currency']) ?></strong></td>
+                <td><strong><?= htmlspecialchars($pay['amount_in_currency'] ?: ('$' . number_format((float)$pay['amount_paid_usd'], 2))) ?></strong></td>
+                <td><strong style="color:#38bdf8; font-size:12.5px;"><?= formatUgDateTime($pay['paid_at'] ?? '') ?></strong></td>
                 <td>
                     <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0;">
                         <input type="hidden" name="payment_id" value="<?= (int)$pay['payment_id'] ?>">

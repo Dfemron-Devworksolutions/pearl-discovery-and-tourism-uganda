@@ -1,4 +1,14 @@
 <?php
+if (!function_exists('formatUgDateTime')) {
+    function formatUgDateTime($val): string {
+        $raw = trim((string)($val ?? ''));
+        if ($raw === '' || $raw === '0000-00-00' || $raw === '0000-00-00 00:00:00') return 'N/A';
+        $ts = strtotime($raw);
+        if ($ts === false) return $raw;
+        return date('d/m/Y H:i:s', $ts);
+    }
+}
+date_default_timezone_set('Africa/Kampala');
 if (!function_exists('formatUgDate')) {
     function formatUgDate($val, bool $withTime = false): string {
         $raw = trim((string)($val ?? ''));

@@ -23,7 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
 // Fetch Logged-In Tourist's Bookings along with Total Amount Paid per Booking
 $stmt = $pdo->prepare("
     SELECT b.*, t.title, t.destination,
-           COALESCE((SELECT SUM(p.amount_paid_usd) FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status != 'Rejected'), 0) AS paid_usd
+           COALESCE((SELECT SUM(p.amount_paid_usd) FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status != 'Rejected'), 0) AS paid_usd,
+           (SELECT MAX(p.paid_at) FROM payments p WHERE p.booking_id = b.booking_id) AS last_paid_at
     FROM bookings b 
     JOIN tour_packages t ON b.package_id = t.package_id 
     WHERE b.user_id = ? 
@@ -61,15 +62,15 @@ $bookings = $stmt->fetchAll();
     <?php endif; ?>
 
     <table>
-        <tr>
+        <tr style="vertical-align:top;">
             <th>Safari Package</th>
-            <th>Travel Date &amp; Guests</th>
+            <th>Travel Date, Guests &amp; Submitted Time</th>
             <th>Total Cost &amp; Balance (<?= htmlspecialchars($activeCurrency) ?>)</th>
             <th>Status &amp; Note</th>
             <th>Pay, E-Ticket &amp; Cancel</th>
         </tr>
         <?php if (empty($bookings)): ?>
-            <tr>
+            <tr style="vertical-align:top;">
                 <td colspan="5" style="text-align:center;">
                     You have not booked any safaris yet. <a href="index.php" style="color:var(--accent-neon);">Explore Packages</a>.
                 </td>
@@ -81,14 +82,15 @@ $bookings = $stmt->fetchAll();
                 $paidUsd = (float)$b['paid_usd'];
                 $balanceUsd = max(0, $totalUsd - $paidUsd);
             ?>
-            <tr>
+            <tr style="vertical-align:top;">
                 <td>
                     <strong>#<?= (int)$b['booking_id'] ?> — <?= htmlspecialchars($b['title']) ?></strong><br>
                     <small style="color:var(--text-muted);"><?= htmlspecialchars($b['destination']) ?></small>
                 </td>
-                <td>
-                    <?= htmlspecialchars($b['travel_date']) ?><br>
-                    <small style="color:var(--text-muted);"><?= (int)$b['num_guests'] ?> Guests</small>
+                <td style="vertical-align:top; color:#f0fdf4;">
+                    <strong>Travel: <?= formatUgDate($b['travel_date']) ?></strong> (<?= (int)$b['num_guests'] ?> Guests)<br>
+                    <small style="color:#38bdf8;">Booked: <?= formatUgDateTime($b['booked_at'] ?? '') ?></small><?php if (!empty($b['last_paid_at'])): ?><br>
+                    <small style="color:#00f59b; font-weight:700;">Paid At: <?= formatUgDateTime($b['last_paid_at']) ?></small><?php endif; ?>
                 </td>
                 <td>
                     <strong>Total: <?= formatMoney($totalUsd) ?></strong><br>
