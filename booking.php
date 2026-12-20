@@ -573,11 +573,11 @@ $ugDistricts = getUgandaDistrictsAndCities();
                         <div style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:10px; margin-bottom:10px; font-size:13px;">
                             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
                                 <span style="color:var(--text-muted);">☀️ Per Day Rate:</span>
-                                <strong style="color:var(--accent-neon);"><?= formatMoney((float)$it['price_day_usd']) ?></strong>
+                                <strong style="color:var(--accent-neon);"><?= formatMoney(round((float)$it['price_day_usd'] * 1.18, 2)) ?></strong>
                             </div>
                             <div style="display:flex; justify-content:space-between;">
                                 <span style="color:var(--text-muted);">🌙 Per Day &amp; Night Rate:</span>
-                                <strong style="color:#ffb703;"><?= formatMoney((float)$it['price_day_night_usd']) ?></strong>
+                                <strong style="color:#ffb703;"><?= formatMoney(round((float)$it['price_day_night_usd'] * 1.18, 2)) ?></strong>
                             </div>
                         </div>
 
@@ -585,7 +585,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <strong style="font-size:12.5px; color:var(--accent-neon);">🎯 Site Activities:</strong>
                             <ul class="tag-list">
                                 <?php foreach ($acts as $a): ?>
-                                    <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney((float)$a['price']) ?></strong></li>
+                                    <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney(round((float)$a['price'] * 1.18, 2)) ?></strong></li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
@@ -594,7 +594,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                             <strong style="font-size:12.5px; color:#ffb703;">🛎️ Services Offered:</strong>
                             <ul class="tag-list">
                                 <?php foreach ($servs as $s): ?>
-                                    <li><?= htmlspecialchars($s['name']) ?> — <strong><?= formatMoney((float)$s['price']) ?></strong></li>
+                                    <li><?= htmlspecialchars($s['name']) ?> — <strong><?= formatMoney(round((float)$s['price'] * 1.18, 2)) ?></strong></li>
                                 <?php endforeach; ?>
                             </ul>
                         <?php endif; ?>
@@ -662,7 +662,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
                         <option value="0" data-price="0" data-cap="999">-- No Vehicle / Own Transport ($0/day) --</option>
                         <?php foreach ($allVehicles as $v): ?>
                             <option value="<?= (int)$v['item_id'] ?>" data-price="<?= (float)$v['price_day_usd'] ?>" data-cap="<?= (int)$v['max_group_limit'] ?>">
-                                <?= htmlspecialchars($v['name']) ?> (<?= formatMoney((float)$v['price_day_usd']) ?>/day • Max <?= (int)$v['max_group_limit'] ?> pax)
+                                <?= htmlspecialchars($v['name']) ?> (<?= formatMoney(round((float)$v['price_day_usd'] * 1.18, 2)) ?>/day • Max <?= (int)$v['max_group_limit'] ?> pax)
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -752,7 +752,7 @@ function openCustomBookingModal(item) {
     actBox.innerHTML = acts.length ? acts.map(a => `
         <label style="display:flex; align-items:center; gap:7px; margin:5px 0; cursor:pointer; font-weight:400;">
             <input type="checkbox" name="chosen_activities[]" value="${a.name.replace(/"/g, '&quot;')}" data-price="${a.price}" onchange="recalcCustomGrandTotal()" style="width:auto; margin:0;">
-            <span>${a.name} (<strong>${fmtBkMoney(parseFloat(a.price))}</strong>)</span>
+            <span>${a.name} (<strong>${fmtBkMoney((parseFloat(a.price) || 0) * 1.18)}</strong>)</span>
         </label>
     `).join('') : '<span style="color:var(--text-muted);">Standard site entry included</span>';
 
@@ -761,7 +761,7 @@ function openCustomBookingModal(item) {
     servBox.innerHTML = servs.length ? servs.map(s => `
         <label style="display:flex; align-items:center; gap:7px; margin:5px 0; cursor:pointer; font-weight:400;">
             <input type="checkbox" name="chosen_services[]" value="${s.name.replace(/"/g, '&quot;')}" data-price="${s.price}" onchange="recalcCustomGrandTotal()" style="width:auto; margin:0;">
-            <span>${s.name} (<strong>${fmtBkMoney(parseFloat(s.price))}</strong>/day)</span>
+            <span>${s.name} (<strong>${fmtBkMoney((parseFloat(s.price) || 0) * 1.18)}</strong>/day)</span>
         </label>
     `).join('') : '<span style="color:var(--text-muted);">Standard site services included</span>';
 
