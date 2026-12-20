@@ -1,5 +1,11 @@
 <?php
 require_once 'db.php';
+if (!empty($_GET['redirect'])) {
+    $rawR = trim((string)$_GET['redirect']);
+    if (!preg_match('#^(https?:)?//#i', $rawR) && !str_contains($rawR, "\n") && !str_contains($rawR, "\r")) {
+        $_SESSION['login_redirect_url'] = ltrim($rawR, '/');
+    }
+}
 require_once 'currency_helper.php';
 require_once 'otp_helper.php';
 require_once 'user_profile_helper.php';
@@ -35,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['verify_otp'])) {
         $_SESSION['username']      = $u['username'];
         $_SESSION['profile_photo'] = $u['profile_photo'];
         $_SESSION['role']          = $u['role'];
-        header("Location: index.php?registered=1");
+        $postRegDest = $_SESSION['login_redirect_url'] ?? 'index.php?registered=1'; unset($_SESSION['login_redirect_url']); header("Location: " . $postRegDest);
         exit;
     }
 }

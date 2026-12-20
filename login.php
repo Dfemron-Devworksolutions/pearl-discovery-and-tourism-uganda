@@ -103,7 +103,7 @@ exit;
         </form>
 
         <p style="margin-top:16px; text-align:center; font-size:14px;">
-            New to Pearl Discovery and Tourism Uganda? <a href="register.php" style="color:#00f59b; font-weight:bold;">Create an Account</a>
+            New to Pearl Discovery and Tourism Uganda? <a href="register.php<?= !empty($_SESSION['login_redirect_url']) ? '?redirect=' . urlencode($_SESSION['login_redirect_url']) : '' ?>" style="color:#00f59b; font-weight:bold;">Create an Account</a>
         </p>
     </div>
 </div>

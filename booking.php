@@ -95,6 +95,45 @@ if ($isAdmin && isset($_GET['delete_item'])) {
 }
 
 // 3. TOURIST / USER: Submit Custom Booking with Full Route, Duration, Guests, Activities, Services & Vehicle
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment_mode_popup']) && isset($_SESSION['user_id'])) {
+    $pmBookingId = (int)($_POST['pm_booking_id'] ?? 0);
+    $pmMethod    = trim((string)($_POST['pm_method'] ?? 'Bank EFT Transfer'));
+    $pmRef       = trim((string)($_POST['pm_reference'] ?? ('PTU-EFT-' . strtoupper(substr(uniqid(), -6)))));
+    $pmAccount   = trim((string)($_POST['pm_sender_account'] ?? ''));
+
+    $bCheck = $pdo->prepare("SELECT booking_id, total_cost FROM bookings WHERE booking_id = ? AND user_id = ?");
+    $bCheck->execute([$pmBookingId, (int)$_SESSION['user_id']]);
+    $bRow = $bCheck->fetch(PDO::FETCH_ASSOC);
+
+    if ($bRow) {
+        $amtUsd = (float)$bRow['total_cost'];
+        $insPay = $pdo->prepare("
+            INSERT INTO payments (booking_id, user_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, payment_status)
+            VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, 'Full', 'Pending')
+        ");
+        $insPay->execute([$pmBookingId, (int)$_SESSION['user_id'], $amtUsd, $pmMethod . ($pmAccount ? " ($pmAccount)" : ''), $pmRef, $pmRef, $amtUsd]);
+        $pdo->prepare("UPDATE bookings SET status_reason = CONCAT(COALESCE(status_reason, ''), ?) WHERE booking_id = ?")
+            ->execute([" | Payment Submitted via $pmMethod (Ref: $pmRef)", $pmBookingId]);
+        header("Location: my_bookings.php?paid_submitted=1&booking_id=" . $pmBookingId);
+        exit;
+    }
+}
+
+$choosePayBooking = null;
+if (isset($_GET['choose_payment']) && $_GET['choose_payment'] === '1' && isset($_SESSION['user_id'])) {
+    $cpId = (int)($_GET['booking_id'] ?? 0);
+    if ($cpId > 0) {
+        $cpStmt = $pdo->prepare("
+            SELECT b.booking_id, b.travel_date, b.num_guests, b.total_cost, b.route_summary, t.title, t.destination
+            FROM bookings b
+            LEFT JOIN tour_packages t ON b.package_id = t.package_id
+            WHERE b.booking_id = ? AND b.user_id = ?
+        ");
+        $cpStmt->execute([$cpId, (int)$_SESSION['user_id']]);
+        $choosePayBooking = $cpStmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking'])) {
     if (!isset($_SESSION['user_id'])) {
         header("Location: login.php");
@@ -283,7 +322,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
             );
         }
 
-        header("Location: my_bookings.php?open_momo=1&booking_id=" . $newMainBookingId);
+        header("Location: booking.php?choose_payment=1&booking_id=" . $newMainBookingId);
         exit;
     }
 }
@@ -602,7 +641,7 @@ $ugDistricts = getUgandaDistrictsAndCities();
 
                     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
                         <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
-                            📅 Book &amp; Calculate Cost
+                            📅 Calculate cost &amp; Book
                         </button>
                         <?php if ($isAdmin): ?>
                             <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
@@ -708,8 +747,8 @@ $ugDistricts = getUgandaDistrictsAndCities();
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <button type="submit" class="btn" style="margin:0;">✅ Confirm &amp; Submit Booking</button>
                 <?php else: ?>
-                    <a href="login.php?redirect=booking.php" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
-                    <a href="register.php" class="btn" style="margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">📝 Don't have an account? Register</a>
+                    <a href="login.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="margin:0;">🔐 Login to Confirm Booking</a>
+                    <a href="register.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">📝 Don't have an account? Register</a>
                 <?php endif; ?>
             </div>
         </form>
