@@ -228,6 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
     </div>
 
     
+
 <?php else: ?>
         <div class="card" style="background:#13201b; border:1px solid #00f59b; border-radius:12px; padding:20px; text-align:center;">
             <h3 style="color:#00f59b; margin-top:0;">Booking Fully Paid / Submitted</h3>
