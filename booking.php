@@ -494,40 +494,7 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
 </head>
 <body>
 <?php
-// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
-    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
-    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
-    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
-    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
-
-    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
-
-    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
-    $stIt->execute([$srcItemId]);
-    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
-
-    if ($srcItem) {
-        $title      = trim((string)$srcItem['title']);
-        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
-        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
-        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
-        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
-        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
-
-        $insOffer = $pdo->prepare("
-            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ");
-        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
-
-        // Transfer: remove from booking_items location so it now resides in the Offers menu
-        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
-
-        header("Location: index.php?offers=1&offer_published=1");
-        exit;
-    }
-} include 'navbar.php'; ?>
+ include 'navbar.php'; ?>
 
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%;">
