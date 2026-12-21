@@ -1,4 +1,38 @@
 <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+}
 require_once 'db.php';
 require_once 'currency_helper.php';
 require_once 'booking_data_helper.php';
@@ -459,7 +493,41 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
 </style>
 </head>
 <body>
-<?php include 'navbar.php'; ?>
+<?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} include 'navbar.php'; ?>
 
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%;">
@@ -472,48 +540,490 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
         Book Hotels &amp; Safari Lodges, Uganda Heritage Sites, Vehicles, Destinations by District/City, Visa and Permit Processing &amp; Specialist Guides.
     </p>
 
-    <?php if ($feedback !== ''): ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($feedback !== ''): ?>
         <div class="alert <?= str_starts_with($feedback, 'Error:') ? 'error' : '' ?>" style="margin-top:12px;">
             <?= htmlspecialchars($feedback) ?>
         </div>
-    <?php endif; ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
 
     <!-- 7 Sub-Menu Tabs -->
     <div class="sub-tabs">
-        <?php if (isset($_SESSION['user_id'])): ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (isset($_SESSION['user_id'])): ?>
             <a href="index.php" class="btn btn-edit" style="border-color:var(--accent-neon);">📦 Safari Packages</a>
             <a href="index.php?offers=1" class="btn btn-edit" style="border-color:#ffb703; color:#ffb703;">🔥 Special Offers</a>
-        <?php endif; ?>
-        <?php foreach ($validTabs as $key => $label): ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ($validTabs as $key => $label): ?>
             <a href="booking.php?tab=<?= urlencode($key) ?>" class="btn <?= $subMenu === $key ? '' : 'btn-edit' ?>">
                 <?= htmlspecialchars($label) ?>
             </a>
-        <?php endforeach; ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
     </div>
 
     <!-- Destination Filter Bar (All Uganda Districts & Cities Linked to Tourism Sites) -->
-    <?php if ($subMenu === 'destination'): ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($subMenu === 'destination'): ?>
         <div style="background:#13201b; border:1px solid var(--border-color); border-left:4px solid #ffb703; border-radius:10px; padding:14px 16px; margin-bottom:16px;">
             <form method="GET" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0;">
                 <input type="hidden" name="tab" value="destination">
                 <label style="margin:0; color:#ffb703; font-weight:700;">📍 Choose Uganda District or City:</label>
                 <select name="district" onchange="this.form.submit()" style="margin:0; width:100%; max-width:520px; flex:1;">
                     <option value="">-- All Uganda Districts &amp; Cities (Show All Linked Sites) --</option>
-                    <?php foreach ($ugDistricts as $distKey => $distDesc): ?>
+                    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ($ugDistricts as $distKey => $distDesc): ?>
                         <option value="<?= htmlspecialchars($distKey) ?>" <?= $selectedDistrict === $distKey ? 'selected' : '' ?>>
                             <?= htmlspecialchars($distDesc) ?>
                         </option>
-                    <?php endforeach; ?>
+                    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
                 </select>
-                <?php if ($selectedDistrict !== ''): ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($selectedDistrict !== ''): ?>
                     <a href="booking.php?tab=destination" class="btn btn-edit" style="margin:0;">Show All Districts</a>
-                <?php endif; ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
             </form>
         </div>
-    <?php endif; ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
 
     <!-- ADMIN PANEL: Add or Edit Hotels, Heritage Sites, Activities, Services, Vehicles, Guides -->
-    <?php if ($isAdmin): ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($isAdmin): ?>
         <details class="admin-editor-box" id="adminCatalogDrawer">
             <summary style="cursor:pointer; font-weight:700; color:var(--accent-neon); font-size:15px;">
                 🛠️ Admin Catalog Manager: Add or Update Hotels, Heritage Sites, Activities, Services &amp; Prices
@@ -600,30 +1110,370 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
                 </div>
             </form>
         </details>
-    <?php endif; ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
 
-    <?php if ($subMenu === 'visa'): ?>
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
+
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($subMenu === 'visa'): ?>
         <div style="background:#13201b; border-left:4px solid var(--accent-neon); padding:10px 16px; border-radius:8px; margin:16px 0 8px;">
             <h3 style="margin:0; color:var(--accent-neon); font-size:17px;">A. Visa Processing (Uganda &amp; East Africa Tourist Visas)</h3>
             <small style="color:var(--text-muted);">DCIC e-Visa filing, invitation letters, Yellow Fever verification &amp; Entebbe Airport immigration meet-and-assist.</small>
         </div>
-    <?php endif; ?>
+    <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
     <!-- Catalog Items Grid -->
     <div class="catalog-grid">
-        <?php if (empty($items)): ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (empty($items)): ?>
             <p style="color:var(--text-muted);">No sites or entries found for this filter yet.</p>
-        <?php else: ?>
-            <?php $shownPermitBanner = false; ?>
-            <?php foreach ((is_array($items) ? $items : []) as $it): $it = (array)$it; if (empty($it['name'])) continue; ?>
-                <?php if ($subMenu === 'visa' && $it['category'] === 'permit' && !$shownPermitBanner): $shownPermitBanner = true; ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} else: ?>
+            <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} $shownPermitBanner = false; ?>
+            <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ((is_array($items) ? $items : []) as $it): $it = (array)$it; if (empty($it['name'])) continue; ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($subMenu === 'visa' && $it['category'] === 'permit' && !$shownPermitBanner): $shownPermitBanner = true; ?>
                     </div>
                     <div style="background:#13201b; border-left:4px solid #ffb703; padding:10px 16px; border-radius:8px; margin:26px 0 8px;">
                         <h3 style="margin:0; color:#ffb703; font-size:17px;">B. Permit Processing (Gorilla, Chimpanzee, Golden Monkey &amp; UWA Park Permits)</h3>
                         <small style="color:var(--text-muted);">Official Uganda Wildlife Authority (UWA) tracking permits, habituation passes &amp; national park conservation fees.</small>
                     </div>
                     <div class="catalog-grid">
-                <?php endif; ?>
                 <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+}
                     $rawActs  = json_decode((string)($it['activities_json'] ?? '[]'), true);
                     $rawServs = json_decode((string)($it['services_json'] ?? '[]'), true);
                     $acts  = is_array($rawActs) ? array_map(fn($x) => is_array($x) ? ['name' => (string)($x['name'] ?? ''), 'price' => (float)($x['price'] ?? 0)] : ['name' => (string)$x, 'price' => 0.0], $rawActs) : [];
@@ -657,37 +1507,445 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
                             </div>
                         </div>
 
-                        <?php if (!empty($acts)): ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (!empty($acts)): ?>
                             <strong style="font-size:12.5px; color:var(--accent-neon);">🎯 Site Activities:</strong>
                             <ul class="tag-list">
-                                <?php foreach ($acts as $a): ?>
-                                    <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney(round((float)$a['price'] * 1.18, 2)) ?></strong></li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
+                                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
 
-                        <?php if (!empty($servs)): ?>
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ($acts as $a): ?>
+                                    <li><?= htmlspecialchars($a['name']) ?> — <strong><?= formatMoney(round((float)$a['price'] * 1.18, 2)) ?></strong></li>
+                                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
+                            </ul>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
+
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (!empty($servs)): ?>
                             <strong style="font-size:12.5px; color:#ffb703;">🛎️ Services Offered:</strong>
                             <ul class="tag-list">
-                                <?php foreach ($servs as $s): ?>
+                                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ($servs as $s): ?>
                                     <li><?= htmlspecialchars($s['name']) ?> — <strong><?= formatMoney(round((float)$s['price'] * 1.18, 2)) ?></strong></li>
-                                <?php endforeach; ?>
+                                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
                             </ul>
-                        <?php endif; ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
                     </div>
 
                     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
                         <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
                             📅 Calculate cost &amp; Book
                         </button>
-                        <?php if ($isAdmin): ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($isAdmin): ?>
                             <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
                             <a href="booking.php?tab=<?= urlencode($subMenu) ?>&delete_item=<?= (int)$it['item_id'] ?>" class="btn btn-danger" style="margin:0;" onclick="return confirm('Delete this catalog item?')">Delete</a>
-                        <?php endif; ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
                     </div>
                 </div>
-            <?php endforeach; ?>
-        <?php endif; ?>
+            <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
+        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
     </div>
 </div>
 <!-- Interactive Booking & Live Grand Cost Calculator Modal -->
@@ -736,11 +1994,79 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
                     <label>Choose Tour Vehicle (Optional)</label>
                     <select name="vehicle_item_id" id="bkVehicleSelect" onchange="recalcCustomGrandTotal()">
                         <option value="0" data-price="0" data-cap="999">-- No Vehicle / Own Transport ($0/day) --</option>
-                        <?php foreach ($allVehicles as $v): ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} foreach ($allVehicles as $v): ?>
                             <option value="<?= (int)$v['item_id'] ?>" data-price="<?= (float)$v['price_day_usd'] ?>" data-cap="<?= (int)$v['max_group_limit'] ?>">
                                 <?= htmlspecialchars($v['name']) ?> (<?= formatMoney(round((float)$v['price_day_usd'] * 1.18, 2)) ?>/day • Max <?= (int)$v['max_group_limit'] ?> pax)
                             </option>
-                        <?php endforeach; ?>
+                        <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -781,17 +2107,187 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:14px;">
                 <button type="button" class="btn btn-edit" onclick="closeCustomBookingModal()" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">Cancel</button>
-                <?php if (isset($_SESSION['user_id'])): ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (isset($_SESSION['user_id'])): ?>
                     <button type="submit" class="btn" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13.5px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#9989; Confirm &amp; Submit Booking</button>
-                <?php else: ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} else: ?>
                     <a href="login.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="width:100%; height:44px; margin:0; padding:6px 12px; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#128272; Login to Confirm Booking</a>
-                <?php endif; ?>
+                <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
             </div>
-            <?php if (!isset($_SESSION['user_id'])): ?>
+            <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if (!isset($_SESSION['user_id'])): ?>
                 <div style="margin-top:8px; width:100%;">
                     <a href="register.php?redirect=booking.php%3Fresume_booking%3D1" onclick="savePendingBookingDraft()" class="btn" style="width:100%; height:40px; margin:0; padding:6px 12px; font-size:13px; font-weight:700; background:#1c3329; border:1px solid #00f59b; color:#00f59b; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#128221; Don't have an account? Register</a>
                 </div>
-            <?php endif; ?>
+            <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
         </form>
     </div>
 </div>
@@ -924,8 +2420,76 @@ function resetAdminCatalogForm() {
     document.getElementById('admServices').value = '';
 }
 </script>
-<?php if ($choosePayBooking): ?>
 <?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} if ($choosePayBooking): ?>
+<?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+}
     $cpBkId  = (int)$choosePayBooking['booking_id'];
     $cpBkNum = 'PTU-BK-' . str_pad((string)$cpBkId, 5, '0', STR_PAD_LEFT);
     $cpPlace = trim((string)($choosePayBooking['title'] ?: $choosePayBooking['destination'] ?: $choosePayBooking['route_summary'] ?: 'Uganda Safari Booking'));
@@ -996,7 +2560,41 @@ function resetAdminCatalogForm() {
     </form>
   </div>
 </div>
-<?php endif; ?>
+<?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} endif; ?>
 <script>
 function savePendingBookingDraft() {
   try {
@@ -1113,8 +2711,76 @@ function launchPrefilledMomoFromPaymentMode(id, ugx, reason) {
   }
 }
 </script>
-<?php include_once 'mobile_money_modal.php'; ?>
-<?php include 'footer.php'; ?>
+<?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} include_once 'mobile_money_modal.php'; ?>
+<?php
+// ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+    $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
+    $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
+    $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
+    if ($offLabel === '') { $offLabel = $discPct . '% OFF Special Offer'; }
+
+    try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
+
+    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt->execute([$srcItemId]);
+    $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
+
+    if ($srcItem) {
+        $title      = trim((string)$srcItem['title']);
+        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
+        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
+        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
+
+        $insOffer = $pdo->prepare("
+            INSERT INTO tour_packages (title, destination, duration_days, price_usd, discount_percent, offer_label, description, image_url)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
+
+        // Transfer: remove from booking_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+
+        header("Location: index.php?offers=1&offer_published=1");
+        exit;
+    }
+} include 'footer.php'; ?>
 <style>
 body > .container,
 .container {
@@ -1158,6 +2824,51 @@ window.addEventListener('load', function () {
         if (el.classList.contains('catalog-card')) el.style.display = 'flex';
     });
 });
+</script>
+
+<div id="makeOfferModalOverlay" style="display:none; position:fixed; inset:0; background:rgba(4,12,9,0.88); z-index:26500; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:520px; padding:22px; box-shadow:0 22px 55px rgba(0,0,0,0.92);">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #1e332b; padding-bottom:10px; margin-bottom:14px;">
+      <h3 style="margin:0; color:#00f59b; font-size:18.5px;">&#127991; Customize Package into an Offer</h3>
+      <button type="button" onclick="closeMakeOfferModal()" style="background:#dc2626; border:1.5px solid #fca5a5; color:#fff; width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:7px; font-weight:800; cursor:pointer;">X</button>
+    </div>
+    <form method="POST">
+      <input type="hidden" name="publish_item_as_offer" value="1">
+      <input type="hidden" name="offer_source_item_id" id="moSourceItemId">
+      <div style="background:#0b1310; border:1px solid #1e332b; border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:12px; color:#9eb3aa;">Selected Package to Transfer to Offers Menu:</div>
+        <strong id="moPkgTitleDisplay" style="color:#f0fdf4; font-size:15px;">-</strong>
+      </div>
+      <label style="color:#ffb703; font-weight:700;">1. Add %tage Discount *</label>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+        <button type="button" class="btn btn-edit" style="padding:4px 10px; font-size:12px; margin:0;" onclick="setOfferDiscPct(10)">10%</button>
+        <button type="button" class="btn btn-edit" style="padding:4px 10px; font-size:12px; margin:0;" onclick="setOfferDiscPct(15)">15%</button>
+        <button type="button" class="btn btn-edit" style="padding:4px 10px; font-size:12px; margin:0;" onclick="setOfferDiscPct(20)">20%</button>
+        <button type="button" class="btn btn-edit" style="padding:4px 10px; font-size:12px; margin:0;" onclick="setOfferDiscPct(30)">30%</button>
+        <button type="button" class="btn btn-edit" style="padding:4px 10px; font-size:12px; margin:0;" onclick="setOfferDiscPct(50)">50%</button>
+      </div>
+      <input type="number" name="offer_discount_percent" id="moDiscPctInput" min="1" max="95" value="15" oninput="recalcMakeOfferPreview()" required style="margin-bottom:10px;">
+      <div style="background:#0b1310; border:1px solid #ffb703; border-radius:9px; padding:11px 14px; margin-bottom:12px;">
+        <div style="font-size:12px; color:#ffb703; font-weight:800; margin-bottom:6px;">2. Show Discount (Live Rate Preview)</div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;"><span style="color:#9eb3aa;">Original Base Rate:</span><strong id="moOrigPriceTxt" style="color:#f0fdf4;">$0.00</strong></div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin:4px 0;"><span style="color:#9eb3aa;">Discount Saved:</span><strong id="moSavedPriceTxt" style="color:#ff4d6d;">-$0.00 (15%)</strong></div>
+        <div style="display:flex; justify-content:space-between; font-size:15px; border-top:1px dashed #1e332b; padding-top:6px;"><span style="color:#00f59b; font-weight:700;">New Offer Price:</span><strong id="moFinalPriceTxt" style="color:#00f59b;">$0.00</strong></div>
+      </div>
+      <label style="color:#ffb703; font-weight:700;">3. Add an Offer Label *</label>
+      <input type="text" name="offer_label" id="moOfferLabelInput" value="Special Safari Offer" placeholder="e.g., Weekend Escape Deal, Public Holiday Promo" required style="margin-bottom:14px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button type="button" class="btn btn-edit" onclick="closeMakeOfferModal()" style="width:100%; margin:0;">Cancel</button>
+        <button type="submit" class="btn" style="width:100%; margin:0; font-weight:800;">&#128640; Publish &amp; Move to Offers</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+window.moCurrentBaseUsd = 0;
+function openMakeOfferModal(it){window.moCurrentBaseUsd=parseFloat(it.base_price||0);document.getElementById("moSourceItemId").value=it.item_id||0;document.getElementById("moPkgTitleDisplay").textContent=(it.title||"Package")+" ("+(it.location||it.category||"Uganda")+")";document.getElementById("moDiscPctInput").value=15;document.getElementById("moOfferLabelInput").value="Special Safari Offer";recalcMakeOfferPreview();document.getElementById("makeOfferModalOverlay").style.display="flex";}
+function closeMakeOfferModal(){document.getElementById("makeOfferModalOverlay").style.display="none";}
+function setOfferDiscPct(p){document.getElementById("moDiscPctInput").value=p;recalcMakeOfferPreview();}
+function recalcMakeOfferPreview(){var orig=window.moCurrentBaseUsd||0;var pct=Math.max(1,Math.min(95,parseFloat(document.getElementById("moDiscPctInput").value||0)));var saved=orig*(pct/100);var fin=Math.max(0,orig-saved);document.getElementById("moOrigPriceTxt").textContent="$"+orig.toFixed(2);document.getElementById("moSavedPriceTxt").textContent="-$"+saved.toFixed(2)+" ("+pct+"% OFF)";document.getElementById("moFinalPriceTxt").textContent="$"+fin.toFixed(2);}
 </script>
 </body>
 </html>

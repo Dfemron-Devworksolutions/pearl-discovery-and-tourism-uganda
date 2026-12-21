@@ -166,7 +166,8 @@ $packages = $stmt->fetchAll();
         <h2 style="margin:0;"><?= $onlyOffers ? '🔥 Weekend & Ugandan Public Holiday Safari Offers' : 'Explore Uganda Safari Packages' ?></h2>
 
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-left:auto;">
-            <?php if ($onlyOffers): ?>
+            <?php if (isset($_GET['offer_published'])): ?><div class="alert">&#127991; Package successfully upgraded to an Offer and transferred to the Offers Menu!</div><?php endif; ?>
+    <?php if ($onlyOffers): ?>
                 <a href="index.php" class="btn btn-edit" style="margin:0;">View All Packages</a>
             <?php else: ?>
                 <a href="index.php?offers=1" class="btn" style="margin:0;">View Special Offers</a>
@@ -249,7 +250,8 @@ $packages = $stmt->fetchAll();
     <?php endif; ?>
 
     <form method="GET" style="display:flex; gap:10px; margin:18px 0;">
-        <?php if ($onlyOffers): ?><input type="hidden" name="offers" value="1"><?php endif; ?>
+        <?php if (isset($_GET['offer_published'])): ?><div class="alert">&#127991; Package successfully upgraded to an Offer and transferred to the Offers Menu!</div><?php endif; ?>
+    <?php if ($onlyOffers): ?><input type="hidden" name="offers" value="1"><?php endif; ?>
         <input type="text" name="search" placeholder="Search by destination or safari name..." value="<?= htmlspecialchars($search) ?>" style="margin:0;">
         <button type="submit">Search</button>
     </form>
