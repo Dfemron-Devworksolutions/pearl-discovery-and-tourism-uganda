@@ -61,13 +61,13 @@ $bookings = $stmt->fetchAll();
         <div class="alert"><?= htmlspecialchars($feedback) ?></div>
     <?php endif; ?>
 
-    <table>
-        <tr>
-            <th>Safari Package</th>
-            <th>Travel Date, Guests &amp; Submitted Time</th>
-            <th>Total Cost &amp; Balance (<?= htmlspecialchars($activeCurrency) ?>)</th>
-            <th>Status &amp; Note</th>
-            <th>Pay, E-Ticket &amp; Cancel</th>
+    <table style="table-layout:fixed; width:100%;">
+        <tr style="vertical-align:top;">
+            <th style="width:21%;">Safari Package</th>
+            <th style="width:16%;">Travel Date, Guests &amp; Submitted Time</th>
+            <th style="width:14%;">Total Cost &amp; Balance (<?= htmlspecialchars($activeCurrency) ?>)</th>
+            <th style="width:22%;">Status &amp; Note</th>
+            <th style="width:27%;">Pay, E-Ticket &amp; Cancel</th>
         </tr>
         <?php if (empty($bookings)): ?>
             <tr>
@@ -99,29 +99,29 @@ $bookings = $stmt->fetchAll();
                 </td>
                 <td>
                     <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
-                    <small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small>
+                    <div style="color:var(--text-muted); font-size:12px; line-height:1.45; word-wrap:break-word; overflow-wrap:anywhere; margin-top:4px;"><?= htmlspecialchars($b['status_reason'] ?? '') ?></div>
                 </td>
                 <td>
                     <?php if ($b['status'] !== 'Cancelled'): ?>
                         <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800;">&#128241; Pay with Mobile Money</button>
-                            <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="text-align:center; padding:6px 10px; margin:0;">
+                            <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800; font-size:13px; box-sizing:border-box;">&#128241; Pay with Mobile Money</button>
+                            <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; font-size:13px; box-sizing:border-box;">
                                 <?= $balanceUsd > 0.01 ? '&#128179; Pay Deposit / Full' : '&#129534; View Receipts' ?>
                             </a>
-                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&booked_dest=<?= urlencode($b['destination'] ?? '') ?>" class="btn" style="text-align:center; padding:6px 10px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
+                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&booked_dest=<?= urlencode($b['destination'] ?? '') ?>" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b; font-size:13px; box-sizing:border-box;">
                                 &#128506; Live Route Map
                             </a>
-                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="text-align:center; padding:6px 10px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">
+                            <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b; font-size:13px; box-sizing:border-box;">
                                 &#128506; View Confirmed Route
                             </a>
-                            <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="text-align:center; padding:6px 10px; margin:0;">
+                            <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; font-size:13px; box-sizing:border-box;">
                                 &#127903; E-Ticket / Voucher
                             </a>
                             <?php if ($b['status'] === 'Pending' || $b['status'] === 'Confirmed'): ?>
-                                <form method="POST" style="display:flex; gap:5px; margin:0;" onsubmit="return confirm('Confirm booking cancellation?');">
+                                <form method="POST" style="display:flex; flex-direction:column; gap:6px; margin:0; width:100%;" onsubmit="return confirm('Confirm booking cancellation?');">
                                     <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
-                                    <input type="text" name="cancel_reason" placeholder="Reason to cancel..." required style="margin:0; padding:5px; font-size:12px;">
-                                    <button type="submit" name="cancel_booking" class="btn btn-danger" style="padding:5px 9px; font-size:12px; margin:0;">Cancel</button>
+                                    <input type="text" name="cancel_reason" placeholder="Reason to cancel..." required style="width:100%; height:38px; margin:0; padding:6px 10px; font-size:13px; box-sizing:border-box;">
+                                    <button type="submit" name="cancel_booking" class="btn btn-danger" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; font-size:13px; font-weight:700; margin:0; box-sizing:border-box;">&#10060; Cancel Booking</button>
                                 </form>
                             <?php endif; ?>
                         </div>
