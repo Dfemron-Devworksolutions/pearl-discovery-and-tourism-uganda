@@ -13,11 +13,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer
     $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
 
     if ($srcItem) {
-        $title      = trim((string)$srcItem['title']);
-        $dest       = trim((string)($srcItem['location'] ?: ($srcItem['category'] ?: 'Uganda Safari')));
+        $title      = trim((string)($srcItem['name'] ?? ($srcItem['title'] ?? 'Special Offer Package')));
+        $dest       = trim((string)($srcItem['district_city'] ?? ($srcItem['category'] ?? 'Uganda Safari')));
         $days       = max(1, (int)($srcItem['duration_days'] ?? 2));
-        $baseUsd    = max(1, (float)($srcItem['base_price'] ?? 100));
-        $desc       = trim((string)($srcItem['description'] ?? 'Customized promotional package transferred from Booking Catalog.'));
+        $baseUsd    = max(1, (float)($srcItem['price_day_usd'] ?? ($srcItem['price_day_night_usd'] ?? 100)));
+        $desc       = trim((string)($srcItem['intro_background'] ?? ($srcItem['location_details'] ?? 'Customized promotional package transferred from Booking Catalog.')));
         $imgUrl     = trim((string)($srcItem['image_url'] ?? ''));
 
         $insOffer = $pdo->prepare("
@@ -712,9 +712,15 @@ html, body { background: #0b1310 !important; color: #f0fdf4 !important; font-fam
                     </div>
 
                     <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
-                        <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
-                            📅 Calculate cost &amp; Book
-                        </button>
+                        <?php if ($isAdmin): ?>
+                            <button type="button" class="btn" style="flex:1; margin:0; font-weight:800;" onclick='openMakeOfferModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
+                                &#127991; Make an Offer
+                            </button>
+                        <?php else: ?>
+                            <button type="button" class="btn" style="flex:1; margin:0;" onclick='openCustomBookingModal(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>
+                                &#128197; Calculate cost &amp; Book
+                            </button>
+                        <?php endif; ?>
                         <?php if ($isAdmin): ?>
                             <button type="button" class="btn btn-edit" style="margin:0;" onclick='editAdminCatalogItem(<?= json_encode($it, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
                             <a href="booking.php?tab=<?= urlencode($subMenu) ?>&delete_item=<?= (int)$it['item_id'] ?>" class="btn btn-danger" style="margin:0;" onclick="return confirm('Delete this catalog item?')">Delete</a>
@@ -1234,7 +1240,7 @@ window.addEventListener('load', function () {
 </div>
 <script>
 window.moCurrentBaseUsd = 0;
-function openMakeOfferModal(it){window.moCurrentBaseUsd=parseFloat(it.base_price||0);document.getElementById("moSourceItemId").value=it.item_id||0;document.getElementById("moPkgTitleDisplay").textContent=(it.title||"Package")+" ("+(it.location||it.category||"Uganda")+")";document.getElementById("moDiscPctInput").value=15;document.getElementById("moOfferLabelInput").value="Special Safari Offer";recalcMakeOfferPreview();document.getElementById("makeOfferModalOverlay").style.display="flex";}
+function openMakeOfferModal(it){window.moCurrentBaseUsd=parseFloat(it.price_day_usd||it.price_day_night_usd||0);document.getElementById("moSourceItemId").value=it.item_id||0;document.getElementById("moPkgTitleDisplay").textContent=(it.name||it.title||"Package")+" ("+(it.district_city||it.category||"Uganda")+")";document.getElementById("moDiscPctInput").value=15;document.getElementById("moOfferLabelInput").value="Special Safari Offer";recalcMakeOfferPreview();document.getElementById("makeOfferModalOverlay").style.display="flex";}
 function closeMakeOfferModal(){document.getElementById("makeOfferModalOverlay").style.display="none";}
 function setOfferDiscPct(p){document.getElementById("moDiscPctInput").value=p;recalcMakeOfferPreview();}
 function recalcMakeOfferPreview(){var orig=window.moCurrentBaseUsd||0;var pct=Math.max(1,Math.min(95,parseFloat(document.getElementById("moDiscPctInput").value||0)));var saved=orig*(pct/100);var fin=Math.max(0,orig-saved);document.getElementById("moOrigPriceTxt").textContent="$"+orig.toFixed(2);document.getElementById("moSavedPriceTxt").textContent="-$"+saved.toFixed(2)+" ("+pct+"% OFF)";document.getElementById("moFinalPriceTxt").textContent="$"+fin.toFixed(2);}
