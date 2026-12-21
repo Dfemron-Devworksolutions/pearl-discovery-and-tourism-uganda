@@ -173,11 +173,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 <div class="container" style="max-width:860px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h2 style="margin:0;">Electronic Funds Transfer &amp; Mobile Wallet Checkout</h2>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" onclick="openMobileMoneyModal(<?= (int)$bookingId ?>)" class="btn" style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">
-                📱 Pay with Mobile Money
-            </button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" onclick="openMobileMoneyModal(<?= (int)$bookingId ?>)" class="btn" style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">&#128241; Pay with Mobile Money</button>
             <a href="my_bookings.php" class="btn btn-edit" style="margin:0;">&larr; Back to My Bookings</a>
+            <a href="my_bookings.php" title="Close Checkout (X)" style="background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:36px; height:36px; padding:0; margin:0; display:inline-flex; align-items:center; justify-content:center; line-height:1; border-radius:8px; font-size:16px; font-weight:800; text-decoration:none; box-shadow:0 4px 12px rgba(220,38,38,0.45);">X</a>
         </div>
     </div>
 
