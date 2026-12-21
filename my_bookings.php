@@ -24,7 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cancel_booking'])) {
 $stmt = $pdo->prepare("
     SELECT b.*, t.title, t.destination,
            COALESCE((SELECT SUM(p.amount_paid_usd) FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status != 'Rejected'), 0) AS paid_usd,
-           (SELECT MAX(p.paid_at) FROM payments p WHERE p.booking_id = b.booking_id) AS last_paid_at
+           (SELECT MAX(p.paid_at) FROM payments p WHERE p.booking_id = b.booking_id) AS last_paid_at,
+           (SELECT p2.transaction_status FROM payments p2 WHERE p2.booking_id = b.booking_id AND p2.payment_status != 'Rejected' ORDER BY p2.payment_id DESC LIMIT 1) AS latest_tx_status,
+           (SELECT COALESCE(NULLIF(p3.transaction_reference,''), p3.transaction_ref) FROM payments p3 WHERE p3.booking_id = b.booking_id AND p3.payment_status != 'Rejected' ORDER BY p3.payment_id DESC LIMIT 1) AS latest_tx_ref
     FROM bookings b 
     JOIN tour_packages t ON b.package_id = t.package_id 
     WHERE b.user_id = ? 
@@ -98,7 +100,7 @@ $bookings = $stmt->fetchAll();
                     <small style="color:var(--accent-neon); font-weight:bold;">Balance: <?= formatMoney($balanceUsd) ?></small>
                 </td>
                 <td>
-                    <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
+                    <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><?php if (!empty($b['latest_tx_status'])): ?> <span class="badge" style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.4);"><?= htmlspecialchars($b['latest_tx_status']) ?></span><?php endif; ?><?php if (!empty($b['latest_tx_ref'])): ?><div style="color:#ffb703; font-size:11.5px; font-weight:700; margin-top:4px;">Ref: <?= htmlspecialchars($b['latest_tx_ref']) ?></div><?php endif; ?><br>
                     <div style="color:var(--text-muted); font-size:12px; line-height:1.45; word-wrap:break-word; overflow-wrap:anywhere; margin-top:4px;"><?= htmlspecialchars($b['status_reason'] ?? '') ?></div>
                 </td>
                 <td>

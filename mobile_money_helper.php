@@ -127,7 +127,7 @@ if (isset($_GET['momo_api'])) {
             $provider = preg_match('/^0(70|74|75)/', $digits) ? 'Airtel Money Uganda' : 'MTN MoMo Uganda';
 
             $webhookRef  = 'WHK-' . strtoupper(substr(md5(uniqid((string)$bookingId, true)), 0, 10));
-            $providerRef = 'MOMO-' . date('YmdHis') . '-' . rand(100, 999);
+            $providerRef = generatePdtuTransactionRef($pdo, $bookingId);
             $webhookPayload = json_encode([
                 'event'           => 'collection.requesttopay',
                 'webhook_ref'     => $webhookRef,
@@ -189,16 +189,17 @@ if (isset($_GET['momo_api'])) {
                 $amtFormatted = round($amountUgx, 2);
 
                 $payTypeLabel = ($amountUsd > 0) ? 'Mobile Money' : 'Mobile Money';
+                $txStatusLabel = computeBookingTransactionStatus($pdo, $bookingId, $amountUsd);
                 $insPay = $pdo->prepare("
                     INSERT INTO payments
-                    (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_ref, transaction_reference, currency_code, amount_paid_usd, amount_in_currency, payment_type, payment_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'UGX', ?, ?, ?, 'Pending')
+                    (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_ref, transaction_reference, currency_code, amount_paid_usd, amount_in_currency, payment_type, payment_status, transaction_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'UGX', ?, ?, ?, 'Pending', ?)
                 ");
                 $insPay->execute([
                     $bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $providerRef, $amountUsd, $amtFormatted, $payTypeLabel
                 ]);
 
-                $bkNote = "Mobile Money Submitted: UGX " . number_format($amtFormatted, 0) . " ($" . number_format($amountUsd, 2) . ") via $provider ($msisdn) — Ref: $providerRef (Awaiting Admin Confirmation)";
+                $bkNote = "[$txStatusLabel] Mobile Money: UGX " . number_format($amtFormatted, 0) . " ($" . number_format($amountUsd, 2) . ") via $provider ($msisdn) — Ref: $providerRef";
                 $pdo->prepare("UPDATE bookings SET status = 'Pending', status_reason = ? WHERE booking_id = ?")->execute([$bkNote, $bookingId]);
 
                 try {

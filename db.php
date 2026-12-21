@@ -1,4 +1,60 @@
 <?php
+if (!function_exists('ensurePdtuPaymentTrackingSchema')) {
+    function ensurePdtuPaymentTrackingSchema(PDO $pdo): void {
+        try {
+            $pdo->exec("ALTER TABLE payments ADD COLUMN transaction_status VARCHAR(80) NULL AFTER payment_status");
+        } catch (Throwable $e) {}
+    }
+}
+
+if (!function_exists('generatePdtuTransactionRef')) {
+    function generatePdtuTransactionRef(PDO $pdo, int $bookingId): string {
+        ensurePdtuPaymentTrackingSchema($pdo);
+        $nextTx = 1;
+        try {
+            $nextTx = (int)$pdo->query("SELECT COALESCE(MAX(payment_id), 0) + 1 FROM payments")->fetchColumn();
+        } catch (Throwable $e) {}
+        for ($i = 0; $i < 10; $i++) {
+            $rand4 = random_int(1000, 9999);
+            $ref = sprintf('PDTU-%04d-TX%05d-BK%05d', $rand4, $nextTx, max(0, $bookingId));
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM payments WHERE transaction_ref = ? OR transaction_reference = ?");
+            $chk->execute([$ref, $ref]);
+            if ((int)$chk->fetchColumn() === 0) {
+                return $ref;
+            }
+        }
+        return sprintf('PDTU-%04d-TX%05d-BK%05d', random_int(1000, 9999), $nextTx, max(0, $bookingId));
+    }
+}
+
+if (!function_exists('computeBookingTransactionStatus')) {
+    function computeBookingTransactionStatus(PDO $pdo, int $bookingId, float $newAmountUsd): string {
+        ensurePdtuPaymentTrackingSchema($pdo);
+        $bStmt = $pdo->prepare("SELECT total_cost FROM bookings WHERE booking_id = ?");
+        $bStmt->execute([$bookingId]);
+        $totalCost = (float)($bStmt->fetchColumn() ?: 0);
+
+        $pStmt = $pdo->prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(amount_paid_usd), 0) AS paid FROM payments WHERE booking_id = ? AND payment_status != 'Rejected'");
+        $pStmt->execute([$bookingId]);
+        $row = $pStmt->fetch(PDO::FETCH_ASSOC) ?: ['cnt' => 0, 'paid' => 0];
+
+        $priorCount = (int)($row['cnt'] ?? 0);
+        $priorPaid  = (float)($row['paid'] ?? 0);
+        $cumPaid    = round($priorPaid + $newAmountUsd, 2);
+        $installNum = $priorCount + 1;
+
+        $ordinals = [1 => '1st', 2 => '2nd', 3 => '3rd', 4 => '4th', 5 => '5th', 6 => '6th', 7 => '7th', 8 => '8th', 9 => '9th', 10 => '10th'];
+        $ordLabel = $ordinals[$installNum] ?? ($installNum . 'th');
+
+        if ($priorCount === 0 && $totalCost > 0 && $cumPaid >= ($totalCost - 0.01)) {
+            return 'Paid Full amount';
+        }
+        if ($totalCost > 0 && $cumPaid >= ($totalCost - 0.01)) {
+            return "Fully settled ($ordLabel Installment)";
+        }
+        return "$ordLabel Installment";
+    }
+}
 if (!function_exists('formatUgDateTime')) {
     function formatUgDateTime($val): string {
         $raw = trim((string)($val ?? ''));
