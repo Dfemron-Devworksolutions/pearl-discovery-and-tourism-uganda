@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer
 
     try { $pdo->exec("ALTER TABLE tour_packages ADD COLUMN offer_label VARCHAR(120) NULL"); } catch (Throwable $e) {}
 
-    $stIt = $pdo->prepare("SELECT * FROM booking_items WHERE item_id = ? LIMIT 1");
+    $stIt = $pdo->prepare("SELECT * FROM booking_catalog_items WHERE item_id = ? LIMIT 1");
     $stIt->execute([$srcItemId]);
     $srcItem = $stIt->fetch(PDO::FETCH_ASSOC);
 
@@ -35,8 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer
         ");
         $insOffer->execute([$title, $dest, $days, $baseUsd, $discPct, $offLabel, $desc, $imgUrl]);
 
-        // Transfer: remove from booking_items location so it now resides in the Offers menu
-        $pdo->prepare("DELETE FROM booking_items WHERE item_id = ?")->execute([$srcItemId]);
+        // Transfer: remove from booking_catalog_items location so it now resides in the Offers menu
+        $pdo->prepare("DELETE FROM booking_catalog_items WHERE item_id = ?")->execute([$srcItemId]);
 
         header("Location: index.php?offers=1&offer_published=1");
         exit;
