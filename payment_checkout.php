@@ -175,39 +175,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
             $totalPaidUsd  = $newPaidTotal;
             $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
             $success = "Payment of " . formatPrice($payAmountUsd) . " ($txStatusLabel) submitted successfully! Reference: $txRef.";
-        } catch (Throwable $e) {}
-            $pdo->beginTransaction();
-
-            $txStatusLabel = computeBookingTransactionStatus($pdo, $bookingId, $payAmountUsd);
-            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, user_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status, transaction_status) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending Verification', ?)");
-            $insPay->execute([$bookingId, $userId, $payAmountUsd, $paymentMethod, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $proofPath, $txStatusLabel]);
-
-            $newPaidTotal = $totalPaidUsd + $payAmountUsd;
-            $newStatus = ($newPaidTotal >= $totalCostUsd) ? 'Confirmed' : 'Pending';
-            $reasonMsg = "Payment of $" . number_format($payAmountUsd, 2) . " submitted via $paymentMethod (Ref: $txRef)";
-
-            $updBooking = $pdo->prepare("UPDATE bookings SET status = ?, status_reason = ? WHERE booking_id = ?");
-            $updBooking->execute([$newStatus, $reasonMsg, $bookingId]);
-
-            $insLedger = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
-            $insLedger->execute(["Safari Payment for Booking #$bookingId ($paymentMethod - Ref: $txRef)", $payAmountUsd]);
-
-            $pdo->commit();
-
-            if (function_exists('triggerAdminAlert')) {
-                triggerAdminAlert(
-                    $pdo,
-                    'NEW_PAYMENT',
-                    'INFO',
-                    "Payment Submitted for Booking #$bookingId",
-                    "{$booking['tourist_name']} submitted $" . number_format($payAmountUsd, 2) . " via $paymentMethod (Ref: $txRef).",
-                    'Checkout Portal'
-                );
-            }
-
-            $totalPaidUsd  = $newPaidTotal;
-            $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
-            $success = "Payment of " . formatPrice($payAmountUsd) . " ($txStatusLabel) submitted successfully! Reference: $txRef.";
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
