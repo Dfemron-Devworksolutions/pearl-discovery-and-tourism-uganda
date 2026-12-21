@@ -1,6 +1,15 @@
 <?php
+
+require_once 'db.php';
+require_once 'currency_helper.php';
+require_once 'booking_data_helper.php';
+
+try { initBookingCatalogSystem($pdo); } catch (Throwable $initErr) { $feedback = "Error: Catalog init — " . $initErr->getMessage(); }
+
+$isAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
+
 // ADMIN: CONVERT CATALOG PACKAGE INTO AN ACTIVE OFFER & TRANSFER TO OFFERS MENU
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && $isAdmin) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer']) && (($_SESSION['role'] ?? '') === 'admin')) {
     $srcItemId = (int)($_POST['offer_source_item_id'] ?? 0);
     $discPct   = max(1, min(95, (int)($_POST['offer_discount_percent'] ?? 15)));
     $offLabel  = trim((string)($_POST['offer_label'] ?? 'Special Safari Offer'));
@@ -33,13 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['publish_item_as_offer
         exit;
     }
 }
-require_once 'db.php';
-require_once 'currency_helper.php';
-require_once 'booking_data_helper.php';
 
-try { initBookingCatalogSystem($pdo); } catch (Throwable $initErr) { $feedback = "Error: Catalog init — " . $initErr->getMessage(); }
-
-$isAdmin = (isset($_SESSION['user_id']) && ($_SESSION['role'] ?? '') === 'admin');
 $subMenu = $_GET['tab'] ?? 'accommodation';
 $validTabs = [
     'accommodation' => '🏨 Accommodation (Hotels & Safari Lodges)',
