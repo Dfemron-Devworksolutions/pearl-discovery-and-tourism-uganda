@@ -118,10 +118,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 
     if (!$error) {
         try {
+            if (function_exists('ensurePdtuPaymentTrackingSchema')) { ensurePdtuPaymentTrackingSchema($pdo); }
+            try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN payment_status VARCHAR(50) NOT NULL DEFAULT 'Pending Verification'"); } catch (Throwable $e) {}
             $pdo->beginTransaction();
 
             $txStatusLabel = computeBookingTransactionStatus($pdo, $bookingId, $payAmountUsd);
-            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, user_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status, transaction_status) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending', ?)");
+            $insPay = $pdo->prepare("INSERT INTO payments (booking_id, user_id, amount_paid_usd, payment_method, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, proof_file, payment_status, transaction_status) VALUES (?, ?, ?, ?, ?, ?, 'USD', ?, ?, ?, 'Pending Verification', ?)");
             $insPay->execute([$bookingId, $userId, $payAmountUsd, $paymentMethod, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $proofPath, $txStatusLabel]);
 
             $newPaidTotal = $totalPaidUsd + $payAmountUsd;
@@ -150,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
             $totalPaidUsd  = $newPaidTotal;
             $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
             $success = "Payment of " . formatPrice($payAmountUsd) . " ($txStatusLabel) submitted successfully! Reference: $txRef.";
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
