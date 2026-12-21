@@ -190,14 +190,9 @@ if (isset($_GET['momo_api'])) {
 
                 $payTypeLabel = ($amountUsd > 0) ? 'Mobile Money' : 'Mobile Money';
                 $txStatusLabel = computeBookingTransactionStatus($pdo, $bookingId, $amountUsd);
-                $insPay = $pdo->prepare("
-                    INSERT INTO payments
-                    (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_ref, transaction_reference, currency_code, amount_paid_usd, amount_in_currency, payment_type, payment_status, transaction_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'UGX', ?, ?, ?, 'Pending', ?)
-                ");
-                $insPay->execute([
-                    $bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $providerRef, $amountUsd, $amtFormatted, $payTypeLabel
-                ]);
+                $txStatusLabel = function_exists('computeBookingTransactionStatus') ? computeBookingTransactionStatus($pdo, $bookingId, $amountUsd) : '1st Installment';
+                $insPay = $pdo->prepare("INSERT INTO payments (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, transaction_ref, transaction_reference, currency_code, amount_paid_usd, amount_in_currency, payment_type, payment_status, transaction_status) VALUES (?, ?, ?, ?, ?, ?, ?, 'UGX', ?, ?, ?, 'Pending', ?)");
+                $insPay->execute([$bookingId, $userId, $provider, $companyDest, $msisdn, $providerRef, $providerRef, $amountUsd, $amtFormatted, 'Mobile Money', $txStatusLabel]);
 
                 $bkNote = "[$txStatusLabel] Mobile Money: UGX " . number_format($amtFormatted, 0) . " ($" . number_format($amountUsd, 2) . ") via $provider ($msisdn) — Ref: $providerRef";
                 $pdo->prepare("UPDATE bookings SET status = 'Pending', status_reason = ? WHERE booking_id = ?")->execute([$bkNote, $bookingId]);
