@@ -107,8 +107,8 @@ $bookings = $stmt->fetchAll();
                     <?php if ($b['status'] !== 'Cancelled'): ?>
                         <div style="display:flex; flex-direction:column; gap:6px;">
                             <?php if ($balanceUsd > 0.01): ?>
-                                <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800; font-size:13px; box-sizing:border-box;">&#128241; Pay with-&gt; Mobile Money</button>
-                                <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; font-size:13px; box-sizing:border-box;">&#128179; Pay Install/ Full-&gt;Others</a>
+                                <button type="button" onclick="openMobileMoneyModal(<?= (int)$b['booking_id'] ?>)" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#ffb703; color:#0b1310; font-weight:800; font-size:13px; box-sizing:border-box;">&#128241; Pay with &#10132; Mobile Money</button>
+                                <a href="payment_checkout.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; font-size:13px; box-sizing:border-box;">&#128179; Pay Install/ Full &#10132; Others</a>
                             <?php endif; ?>
                             <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&booked_dest=<?= urlencode($b['destination'] ?? '') ?>" class="btn" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b; font-size:13px; box-sizing:border-box;">
                                 &#128506; Live Route Map
@@ -119,7 +119,7 @@ $bookings = $stmt->fetchAll();
                             <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="width:100%; height:38px; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px 10px; margin:0; font-size:13px; box-sizing:border-box;">
                                 &#127903; E-Ticket / Voucher
                             </a>
-                            <?php if ($b['status'] === 'Pending' || $b['status'] === 'Confirmed'): ?>
+                            <?php if (($b['status'] === 'Pending' || $b['status'] === 'Confirmed') && $balanceUsd > 0.01): ?>
                                 <form method="POST" style="display:flex; flex-direction:column; gap:6px; margin:0; width:100%;" onsubmit="return confirm('Confirm booking cancellation?');">
                                     <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
                                     <input type="text" name="cancel_reason" placeholder="Reason to cancel..." required style="width:100%; height:38px; margin:0; padding:6px 10px; font-size:13px; box-sizing:border-box;">
