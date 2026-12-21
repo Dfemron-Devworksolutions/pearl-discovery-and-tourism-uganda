@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['book_package'])) {
 
     if (!$pkg) {
         $feedback = "Error: Selected tour package does not exist.";
-    } elseif ($travel_date <= date('d/m/Y')) {
+    } elseif ($travel_date <= date('Y-m-d')) {
         $feedback = "Error: Travel date must be in the future.";
     } elseif ($num_guests < 1 || $num_guests > $pkg['max_capacity']) {
         $feedback = "Error: Guests must be between 1 and " . $pkg['max_capacity'] . ".";

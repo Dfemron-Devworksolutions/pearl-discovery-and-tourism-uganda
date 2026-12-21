@@ -156,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_custom_booking
 
     if (!$item) {
         $feedback = "Error: Please select a valid hotel, heritage site, or service to book.";
-    } elseif ($travelDate <= date('d/m/Y')) {
+    } elseif ($travelDate <= date('Y-m-d')) {
         $feedback = "Error: Travel date must be in the future.";
     } elseif ($numGuests > (int)$item['max_group_limit']) {
         $feedback = "Error: Group size ($numGuests) exceeds maximum limit of {$item['max_group_limit']} guests for {$item['name']}.";

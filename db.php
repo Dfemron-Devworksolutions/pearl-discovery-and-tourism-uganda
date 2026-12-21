@@ -1,4 +1,19 @@
 <?php
+if (!function_exists('normalizeUgDateToIso')) {
+    function normalizeUgDateToIso(string $raw): string {
+        $s = trim($raw);
+        if (preg_match('/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/', $s, $m)) {
+            $d = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+            $mo = str_pad($m[2], 2, '0', STR_PAD_LEFT);
+            $y = $m[3];
+            return checkdate((int)$mo, (int)$d, (int)$y) ? "$y-$mo-$d" : '';
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $s, $m)) {
+            return checkdate((int)$m[2], (int)$m[3], (int)$m[1]) ? "{$m[1]}-{$m[2]}-{$m[3]}" : '';
+        }
+        return '';
+    }
+}
 if (!function_exists('ensurePdtuPaymentTrackingSchema')) {
     function ensurePdtuPaymentTrackingSchema(PDO $pdo): void {
         try {
