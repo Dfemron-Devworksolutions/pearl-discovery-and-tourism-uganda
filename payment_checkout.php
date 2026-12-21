@@ -117,9 +117,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
     }
 
     if (!$error) {
+        if (function_exists('ensurePdtuPaymentTrackingSchema')) {
+            ensurePdtuPaymentTrackingSchema($pdo);
+        }
         try {
-            if (function_exists('ensurePdtuPaymentTrackingSchema')) { ensurePdtuPaymentTrackingSchema($pdo); }
-            try { $pdo->exec("ALTER TABLE payments MODIFY COLUMN payment_status VARCHAR(50) NOT NULL DEFAULT 'Pending Verification'"); } catch (Throwable $e) {}
+            $pdo->beginTransaction();
+
+            $txStatusLabel = function_exists('computeBookingTransactionStatus')
+                ? computeBookingTransactionStatus($pdo, $bookingId, $payAmountUsd)
+                : '1st Installment';
+
+            $destAcct = 'Pearl Discovery & Tourism Uganda (Merchant 0772 841 920 / HFB 1210000206626)';
+            $payerAcct = trim((string)($_POST['payer_account_or_phone'] ?? ($booking['tourist_name'] ?? 'Client Direct')));
+
+            $insPay = $pdo->prepare("
+                INSERT INTO payments
+                (booking_id, user_id, payment_method, company_destination_account, payer_account_or_phone, amount_paid_usd, transaction_ref, transaction_reference, currency_code, amount_in_currency, payment_type, payment_status, transaction_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, ?, 'Pending Verification', ?)
+            ");
+            $insPay->execute([
+                $bookingId, $userId, $paymentMethod, $destAcct, $payerAcct,
+                $payAmountUsd, $txRef, $txRef, $payAmountUsd, ucfirst($paymentOption), $txStatusLabel
+            ]);
+
+            if (!empty($proofPath)) {
+                $newPayId = (int)$pdo->lastInsertId();
+                try {
+                    $pdo->prepare("UPDATE payments SET proof_file = ? WHERE payment_id = ?")->execute([$proofPath, $newPayId]);
+                } catch (Throwable $eProof) {}
+            }
+
+            $newPaidTotal = $totalPaidUsd + $payAmountUsd;
+            $newStatus = ($newPaidTotal >= $totalCostUsd) ? 'Confirmed' : 'Pending';
+            $reasonMsg = "[$txStatusLabel] Payment of $" . number_format($payAmountUsd, 2) . " submitted via $paymentMethod (Ref: $txRef)";
+
+            $updBooking = $pdo->prepare("UPDATE bookings SET status = ?, status_reason = ? WHERE booking_id = ?");
+            $updBooking->execute([$newStatus, $reasonMsg, $bookingId]);
+
+            try {
+                $insLedger = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
+                $insLedger->execute(["Safari Payment for Booking #$bookingId ($paymentMethod - Ref: $txRef)", $payAmountUsd]);
+            } catch (Throwable $eLed) {}
+
+            $pdo->commit();
+
+            if (function_exists('triggerAdminAlert')) {
+                triggerAdminAlert(
+                    $pdo,
+                    'NEW_PAYMENT',
+                    'INFO',
+                    "Payment Submitted for Booking #$bookingId",
+                    "{$booking['tourist_name']} submitted $" . number_format($payAmountUsd, 2) . " via $paymentMethod ($txStatusLabel - Ref: $txRef).",
+                    'Checkout Portal'
+                );
+            }
+
+            $totalPaidUsd  = $newPaidTotal;
+            $balanceDueUsd = max(0, round($totalCostUsd - $totalPaidUsd, 2));
+            $success = "Payment of " . formatPrice($payAmountUsd) . " ($txStatusLabel) submitted successfully! Reference: $txRef.";
+        } catch (Throwable $e) {}
             $pdo->beginTransaction();
 
             $txStatusLabel = computeBookingTransactionStatus($pdo, $bookingId, $payAmountUsd);
@@ -156,7 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $error = "Unable to record payment right now. Please try again.";
+            $error = "Payment Error: " . $e->getMessage();
         }
     }
 }
@@ -173,13 +229,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
 <?php include 'navbar.php'; ?>
 
 <div class="container" style="max-width:860px;">
-    <div style="position:relative; text-align:center; padding:6px 46px 14px; margin-bottom:14px;">
+    <div style="position:relative; text-align:center; padding:6px 46px 10px; margin-bottom:14px;">
         <a href="my_bookings.php" title="Close Checkout (X)" style="position:absolute; top:2px; right:0; background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:36px; height:36px; padding:0; margin:0; display:inline-flex; align-items:center; justify-content:center; line-height:1; border-radius:8px; font-size:16px; font-weight:800; text-decoration:none; box-shadow:0 4px 12px rgba(220,38,38,0.45);">X</a>
-        <h2 style="margin:0 0 12px; text-align:center;">Electronic Funds Transfer &amp; Mobile Wallet Checkout</h2>
-        <div style="display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap;">
-            <button type="button" onclick="openMobileMoneyModal(<?= (int)$bookingId ?>)" class="btn" style="margin:0; background:#ffb703; color:#0b1310; font-weight:800;">&#128241; Pay with Mobile Money</button>
-            <a href="my_bookings.php" class="btn btn-edit" style="margin:0;">&larr; Back to My Bookings</a>
-        </div>
+        <h2 style="margin:0; text-align:center;">Electronic Funds Transfer &amp; Mobile Wallet Checkout</h2>
     </div>
 
     <?php if ($error): ?>
