@@ -244,7 +244,7 @@ window.submitMobileMoneyTx = async function (outcomeMode) {
         } else {
             fb.style.background = 'rgba(255,77,109,0.15)';
             fb.style.color = '#ff4d6d';
-            fb.innerHTML = `<strong>Transaction ${data.tx_status} (${data.booking_number})</strong><br><strong>Reason:</strong> ${data.message}<br><small>Logged under Webhook Ref: ${data.webhook_ref}</small>`;
+            const stLbl = data.tx_status || "Declined"; const bkLbl = data.booking_number || ("PTU-BK-" + String(bookingId).padStart(5, "0")); const whLbl = data.webhook_ref || "GW-NOTICE"; fb.innerHTML = `<strong>Transaction ${stLbl} (${bkLbl})</strong><br><strong>Reason:</strong> ${data.message || "Unable to authorize"}<br><small>Logged under Webhook Ref: ${whLbl}</small>`;
         }
 
         const logRes = await fetch('mobile_money_helper.php?momo_api=load_context&booking_id=' + bookingId, { cache: 'no-store' });

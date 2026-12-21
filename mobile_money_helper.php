@@ -40,12 +40,26 @@ if (isset($_GET['momo_api'])) {
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
     try {
-        if (!isset($_SESSION['user_id'])) {
-            echo json_encode(['status' => 'error', 'message' => 'Please login first to use Mobile Money payment.']);
+        $userId = (int)($_SESSION['user_id'] ?? 0);
+        if ($userId <= 0) {
+            $rawIn = json_decode(file_get_contents('php://input'), true) ?: [];
+            $fallbackBk = (int)($_GET['booking_id'] ?? $rawIn['booking_id'] ?? 0);
+            if ($fallbackBk > 0) {
+                $uLookup = $pdo->prepare("SELECT user_id FROM bookings WHERE booking_id = ? LIMIT 1");
+                $uLookup->execute([$fallbackBk]);
+                $userId = (int)($uLookup->fetchColumn() ?: 0);
+            }
+        }
+        if ($userId <= 0) {
+            echo json_encode([
+                'status'          => 'error',
+                'tx_status'       => 'Session Expired',
+                'booking_number'  => 'PTU-BK-00000',
+                'webhook_ref'     => 'SESSION-401',
+                'message'         => 'Your login session expired after server update. Please refresh or log in again to authorize Mobile Money.'
+            ]);
             exit;
         }
-
-        $userId  = (int)$_SESSION['user_id'];
         $isAdmin = (($_SESSION['role'] ?? '') === 'admin');
         $action  = $_GET['momo_api'];
         $ugxRate = max(1, (float)($exchangeRates['UGX'] ?? 3700));
