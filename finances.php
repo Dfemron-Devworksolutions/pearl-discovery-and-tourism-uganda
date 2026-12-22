@@ -208,33 +208,16 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         </div>
     </div>
 
-    <!-- General Ledger Entries Table (Hidden on Official Statement Printout) -->
     <div class="no-print" style="margin-top:28px;">
-        <h3>3. Recorded Financial Ledger Entries</h3>
-        <table>
-            <tr>
-                <th>Date</th>
-                <th>Entry Category</th>
-                <th>Account Title</th>
-                <th>Amount (<?= htmlspecialchars($activeCurrency) ?>)</th>
-                <th>Action</th>
-            </tr>
-            <?php if (empty($ledgerList)): ?>
-                <tr><td colspan="5" style="text-align:center;">No manual ledger entries posted yet.</td></tr>
-            <?php else: ?>
-                <?php foreach ($ledgerList as $entry): ?>
-                <tr>
-                    <td><?= htmlspecialchars($entry['entry_date']) ?></td>
-                    <td><strong><?= htmlspecialchars((string)($entry['entry_type'] ?? $entry['category'] ?? 'General')) ?></strong></td>
-                    <td><?= htmlspecialchars((string)($entry['account_title'] ?? $entry['description'] ?? '—')) ?></td>
-                    <td><?= formatMoney((float)$entry['amount_usd']) ?></td>
-                    <td>
-                        <a href="?delete_entry=<?= (int)$entry['entry_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this ledger entry?');">Remove</a>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </table>
+        <h3>3. Recorded Financial Ledger &amp; Expenditure Vouchers</h3>
+        <div class="pt-optc-toolbar"><label style="margin:0;font-size:13px;color:#00f59b;cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" onchange="ptToggleSelectAll('finLedgerTbl',this.checked)" style="width:auto;margin:0;"> All</label><span id="finLedgerTbl_selBadge" style="font-size:12px;color:#ffb703;font-weight:800;white-space:nowrap;">0 Selected</span><input type="text" class="pt-optc-search" oninput="ptFilterTable('finLedgerTbl',this.value)" placeholder="Search Voucher Ref, Expense Description, Payee, Channel, Date..."><form method="POST" style="margin:0;display:inline;"><input type="hidden" name="ledger_undo_action" value="1"><button type="submit" class="btn btn-edit" <?= $ptUndoCount === 0 ? "disabled style=\"opacity:.45;margin:0;padding:6px 11px;font-size:12.5px;\"" : "style=\"margin:0;padding:6px 11px;font-size:12.5px;border-color:#38bdf8;color:#38bdf8;\"" ?>>&#8630; Undo<?= $ptUndoCount > 0 ? " ($ptUndoCount)" : "" ?></button></form><button type="button" class="btn btn-danger" onclick="submitLedgerBulk('delete_selected')" style="margin:0;padding:6px 11px;font-size:12.5px;">&#128465; Delete</button><button type="button" class="btn btn-danger" onclick="submitLedgerBulk('delete_all')" style="margin:0;padding:6px 11px;font-size:12.5px;background:#7f1d1d;">&#9888; Delete All</button></div>
+        <table id="finLedgerTbl"><tr><th style="width:34px;"></th><th>Date (DD/MM/YYYY)</th><th>Voucher Ref</th><th>Category</th><th>Account &amp; Payee</th><th>Source / Channel</th><th>Amount (<?= htmlspecialchars($activeCurrency) ?>)</th></tr>        <?php if (empty($ledgerList)): ?><tr><td colspan="7" style="text-align:center;">No manual ledger entries posted yet.</td></tr><?php else: foreach ($ledgerList as $entry): $lPay = ["entry_id"=>(int)$entry["entry_id"],"date"=>formatUgDate($entry["entry_date"] ?? ""),"voucher"=>$entry["voucher_ref"] ?? ("LED-" . $entry["entry_id"]),"type"=>$entry["entry_type"] ?? "General","title"=>$entry["account_title"] ?? ($entry["description"] ?? "—"),"payee"=>$entry["payee_name"] ?? "Internal","channel"=>$entry["disbursement_channel"] ?? "Ledger","by"=>$entry["recorded_by"] ?? "Admin","amount"=>formatMoney((float)$entry["amount_usd"])]; $lJson = htmlspecialchars(json_encode($lPay, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, "UTF-8"); ?>        <tr class="pt-optc-row" ondblclick='openLedgerVoucherPopup(<?= $lJson ?>)' oncontextmenu='openLedgerVoucherCtx(event, <?= $lJson ?>)'><td onclick="event.stopPropagation()"><input type="checkbox" class="pt-row-chk" value="<?= (int)$entry["entry_id"] ?>" onchange="ptUpdateSelectionCount('finLedgerTbl')" style="width:auto;margin:0;"></td><td><?= formatUgDate($entry["entry_date"] ?? "") ?></td><td><strong style="color:#ffb703;"><?= htmlspecialchars($entry["voucher_ref"] ?? ("LED-" . (int)$entry["entry_id"])) ?></strong></td><td><strong><?= htmlspecialchars((string)($entry["entry_type"] ?? "General")) ?></strong></td><td><?= htmlspecialchars((string)($entry["account_title"] ?? $entry["description"] ?? "—")) ?><?php if (!empty($entry["payee_name"])): ?><br><small style="color:#9eb3aa;">Payee: <?= htmlspecialchars($entry["payee_name"]) ?></small><?php endif; ?></td><td><?= htmlspecialchars($entry["disbursement_channel"] ?? "System Ledger") ?></td><td><strong><?= formatMoney((float)$entry["amount_usd"]) ?></strong></td></tr>        <?php endforeach; endif; ?></table>
+        <form method="POST" id="ledgerHiddenBulkForm" style="display:none;"><input type="hidden" name="ledger_bulk_action" value="1"><input type="hidden" name="ledger_op" id="ledgerOpInp"><input type="hidden" name="ledger_ids" id="ledgerIdsInp"></form>
+        <script>
+        function submitLedgerBulk(op){if(op==="delete_all"){if(!confirm("Delete ALL ledger entries? (Recoverable via Undo)"))return;document.getElementById("ledgerOpInp").value="delete_all";document.getElementById("ledgerIdsInp").value="";document.getElementById("ledgerHiddenBulkForm").submit();return;}var ids=ptGetSelectedIds("finLedgerTbl");if(!ids.length){alert("Select at least one ledger row first.");return;}if(!confirm("Delete "+ids.length+" selected ledger entry(ies)? (Recoverable via Undo)"))return;document.getElementById("ledgerOpInp").value="delete_selected";document.getElementById("ledgerIdsInp").value=ids.join(",");document.getElementById("ledgerHiddenBulkForm").submit();}
+        function openLedgerVoucherPopup(r){var h="Voucher Ref: "+r.voucher+" | Date: "+r.date+" | Category: "+r.type+" | Description: "+r.title+" | Payee: "+r.payee+" | Source: "+r.channel+" | Amount: "+r.amount+" | Approved By: "+r.by;openPtRecordPopup("Expenditure Voucher — "+r.voucher,r.type+" | "+r.date,h,[{label:"Delete Entry",cls:"btn btn-danger",adminOnly:true,handler:function(){if(!confirm("Delete "+r.voucher+"?"))return;document.getElementById("ledgerOpInp").value="delete_selected";document.getElementById("ledgerIdsInp").value=String(r.entry_id);document.getElementById("ledgerHiddenBulkForm").submit();}}],null);}
+        function openLedgerVoucherCtx(ev,r){ptOpenContextMenu(ev,r,[{label:"Open Expenditure Voucher Details",handler:function(x){openLedgerVoucherPopup(x);}},{label:"Delete Entry (Undoable)",color:"#ff4d6d",adminOnly:true,handler:function(x){if(!confirm("Delete "+x.voucher+"?"))return;document.getElementById("ledgerOpInp").value="delete_selected";document.getElementById("ledgerIdsInp").value=String(x.entry_id);document.getElementById("ledgerHiddenBulkForm").submit();}}]);}
+        </script>
     </div>
 </div>
 <?php include 'footer.php'; ?>
