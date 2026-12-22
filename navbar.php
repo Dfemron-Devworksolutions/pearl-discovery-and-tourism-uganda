@@ -1501,111 +1501,30 @@ document.addEventListener('click', function(e) {
 })();
 </script>
 
-<script id="pt-global-tab-perusal">
-(function () {
-  var SCROLL_KEY = "pt_preserve_scroll_" + window.location.pathname;
 
-  // 1. Restore exact scroll position right after same-page tab navigation
+
+<script id="pt-global-tab-perusal">
+if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; }
+(function () {
+  var SKEY = "pt_scroll_" + window.location.pathname;
   try {
-    var savedY = sessionStorage.getItem(SCROLL_KEY);
-    if (savedY !== null) {
-      sessionStorage.removeItem(SCROLL_KEY);
-      var targetY = parseInt(savedY, 10);
-      if (!isNaN(targetY) && targetY > 0) {
-        window.scrollTo(0, targetY);
-        requestAnimationFrame(function () { window.scrollTo(0, targetY); });
-        setTimeout(function () { window.scrollTo(0, targetY); }, 60);
-      }
+    var sy = sessionStorage.getItem(SKEY);
+    if (sy !== null) {
+      sessionStorage.removeItem(SKEY);
+      var y = parseInt(sy, 10);
+      if (!isNaN(y) && y > 0) { window.scrollTo(0, y); setTimeout(function(){ window.scrollTo(0, y); }, 40); setTimeout(function(){ window.scrollTo(0, y); }, 150); }
     }
   } catch (e) {}
-
-  function initInstantPerusalTabs() {
-    // 2. Intercept "Filter Detailed Bookings" status tabs for instant 0ms in-place perusal without reloading or scrolling
-    document.querySelectorAll('a[href*="filter="], a[href*="status_filter="], a[href*="booking_filter="]').forEach(function (lnk) {
-      if (lnk.dataset.ptInstantBound === "1") return;
-      var bar = lnk.parentElement;
-      if (!bar) return;
-
-      // Find the closest table following this filter bar
-      var probe = bar.parentElement || bar;
-      var targetTbl = null;
-      while (probe && probe !== document.body) {
-        var next = probe.nextElementSibling;
-        while (next) {
-          if (next.tagName === "TABLE") { targetTbl = next; break; }
-          var innerTbl = next.querySelector ? next.querySelector("table") : null;
-          if (innerTbl) { targetTbl = innerTbl; break; }
-          next = next.nextElementSibling;
-        }
-        if (targetTbl) break;
-        probe = probe.parentElement;
+  document.addEventListener("click", function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest("a") : null;
+    if (!a || !a.href) return;
+    if (a.dataset.ptInstant === "1") return;
+    try {
+      var u = new URL(a.href, window.location.origin);
+      if (u.pathname === window.location.pathname && u.search !== window.location.search) {
+        sessionStorage.setItem(SKEY, String(window.scrollY));
       }
-
-      if (!targetTbl) return;
-      lnk.dataset.ptInstantBound = "1";
-
-      lnk.addEventListener("click", function (ev) {
-        var urlObj;
-        try { urlObj = new URL(lnk.href, window.location.origin); } catch (e) { return; }
-        if (urlObj.pathname !== window.location.pathname) return;
-
-        var rawVal = (urlObj.searchParams.get("filter") || urlObj.searchParams.get("status_filter") || urlObj.searchParams.get("booking_filter") || "all").toLowerCase();
-        var rows = targetTbl.querySelectorAll("tr");
-        if (rows.length <= 1) return; // Let server reload if table has no rows loaded yet
-
-        ev.preventDefault();
-
-        // Update active button styling across sibling filter tabs
-        bar.querySelectorAll("a").forEach(function (sib) {
-          sib.classList.remove("btn-active");
-          sib.style.background = "#ffb703";
-          sib.style.color = "#0b1310";
-        });
-        lnk.style.background = "#00f59b";
-        lnk.style.color = "#06110d";
-
-        // Filter table rows instantaneously in-place
-        var visibleCount = 0;
-        for (var i = 1; i < rows.length; i++) {
-          var tr = rows[i];
-          if (tr.dataset.ptEmptyRow === "1") { tr.remove(); continue; }
-          var rowTxt = (tr.textContent || "").toLowerCase();
-          var show = (rawVal === "" || rawVal === "all" || rowTxt.indexOf(rawVal) !== -1);
-          tr.style.display = show ? "" : "none";
-          if (show) visibleCount++;
-        }
-
-        if (visibleCount === 0) {
-          var colCount = rows[0].children.length || 8;
-          var emptyTr = document.createElement("tr");
-          emptyTr.dataset.ptEmptyRow = "1";
-          emptyTr.innerHTML = '<td colspan="' + colCount + '" style="text-align:center; color:#9eb3aa; padding:14px;">No records under <strong>' + lnk.textContent.trim() + '</strong>.</td>';
-          targetTbl.appendChild(emptyTr);
-        }
-
-        try { window.history.replaceState(null, "", urlObj.pathname + urlObj.search); } catch (e) {}
-      });
-    });
-
-    // 3. For all other same-page tabs (?tab=..., ?folder=..., ?offers=...), save scrollY so page opens right at the tab bar
-    document.querySelectorAll('a[href^="?"], a[href*=".php?"]').forEach(function (a) {
-      if (a.dataset.ptScrollBound === "1" || a.dataset.ptInstantBound === "1") return;
-      a.dataset.ptScrollBound = "1";
-      a.addEventListener("click", function () {
-        try {
-          var u = new URL(a.href, window.location.origin);
-          if (u.pathname === window.location.pathname && u.search !== window.location.search) {
-            sessionStorage.setItem(SCROLL_KEY, String(window.scrollY));
-          }
-        } catch (e) {}
-      });
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initInstantPerusalTabs);
-  } else {
-    initInstantPerusalTabs();
-  }
+    } catch (e) {}
+  }, true);
 })();
 </script>

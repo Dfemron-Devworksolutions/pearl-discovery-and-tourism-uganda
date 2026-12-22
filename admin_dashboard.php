@@ -532,6 +532,38 @@ $allPayments = $pdo->query("
 
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <h2>4. Manage Customer Bookings &amp; Issue E-Tickets</h2>
+    <div id="ptAdminSmartPeriodBar" style="background:#0b1310; border:1.5px solid #ffb703; border-radius:10px; padding:12px 14px; margin:14px 0 12px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+        <strong style="color:#ffb703; font-size:13px; white-space:nowrap;">&#128197; Smart Period &amp; Status Sorter:</strong>
+        <select id="ptPeriodPresetSel" onchange="ptApplyAdminPeriodFilter()" style="width:auto; min-width:170px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;">
+            <option value="all">All Time (Every Record)</option>
+            <option value="today">Today (Submitted Today)</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="this_week">This Week (Mon - Sun)</option>
+            <option value="last_week">Last Week</option>
+            <option value="this_month">This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="year">Specific Year (Choose Year)</option>
+            <option value="calendar">Specific Calendar Date</option>
+        </select>
+        <select id="ptPeriodYearSel" onchange="ptApplyAdminPeriodFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;">
+            <?php $curYr = (int)date("Y"); for ($yr = $curYr + 1; $yr >= 2023; $yr--): ?>
+                <option value="<?= $yr ?>" <?= $yr === $curYr ? "selected" : "" ?>>Year <?= $yr ?></option>
+            <?php endfor; ?>
+        </select>
+        <div id="ptPeriodCalWrap" style="display:none; width:175px;">
+            <input type="date" id="ptPeriodCalInput" onchange="ptApplyAdminPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;">
+        </div>
+        <select id="ptDateFieldMode" onchange="ptApplyAdminPeriodFilter()" style="width:auto; margin:0; padding:7px 10px; font-size:12.5px; color:#38bdf8;">
+            <option value="submitted">By Action / Submitted Date</option>
+            <option value="travel">By Safari Travel Date</option>
+        </select>
+        <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:700; margin-left:auto;">Showing: All Statuses &bull; All Time</span>
+    </div>
+
+<script>
+
+</script>
+
     <table>
         <tr>
             <th>Booking ID</th>
