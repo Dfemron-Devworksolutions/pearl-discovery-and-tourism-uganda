@@ -68,7 +68,7 @@ $kpi = $pdo->query("
 ")->fetch();
 
 // 4. FILTERED BOOKINGS LIST
-if ($statusFilter === 'ALL') {
+if ($statusFilter === 'ALL' || !isset($_GET['export'])) {
     $stmt = $pdo->query("
         SELECT b.booking_id, u.full_name, u.email, t.title, t.destination,
                b.travel_date, b.num_guests, b.total_cost, b.status, b.status_reason
@@ -306,44 +306,28 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
         </div>
     </div>
 
-    <!-- FILTER BAR (Hidden on Paper Printout) -->
-    <div class="filter-bar no-print">
-        <strong>Filter Detailed Bookings:</strong>
+        <!-- FILTER BAR (Hidden on Paper Printout) -->
+    <div id="repSmartFilterBar" class="filter-bar no-print" style="background:#13201b; border:1.5px solid #ffb703; border-radius:10px; padding:10px 14px; margin:16px 0 12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <strong style="color:#ffb703; font-size:13px;">Filter Detailed Bookings:</strong>
         <?php foreach ($allowedStatuses as $st): ?>
-            <a href="?status=<?= $st ?>" class="btn <?= $statusFilter === $st ? '' : 'btn-edit' ?>">
-                <?= $st === 'ALL' ? 'All Bookings' : $st ?>
-            </a>
+            <button type="button" data-rep-status="<?= strtolower($st) ?>" onclick="repSelectStatusTab('<?= strtolower($st) ?>', this)" class="btn <?= $statusFilter === $st ? 'pt-chrome-tab-active' : 'btn-edit' ?>" style="margin:0; padding:7px 13px; font-size:13px; font-weight:700;"><?= $st === 'ALL' ? 'All Bookings' : $st ?></button>
         <?php endforeach; ?>
+        <select id="repPeriodSel" onchange="repApplySmartFilter()" style="width:auto; min-width:175px; margin:0 0 0 8px; padding:7px 10px; font-size:13px; border-color:#00f59b;"><option value="all">All Time (Every Record)</option><option value="last_hour">Last 1 Hour</option><option value="today">Today (24 Hours)</option><option value="yesterday">Yesterday</option><option value="this_week">This Week (Mon - Sun)</option><option value="last_week">Last Week</option><option value="this_month">This Month</option><option value="last_month">Last Month</option><option value="year">Specific Year (2026 / 2025...)</option><option value="calendar">Pick Calendar Date</option></select>
+        <select id="repYearSel" onchange="repApplySmartFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;"><?php $rY=(int)date("Y"); for($y=$rY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$rY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?></select>
+        <div id="repCalWrap" style="display:none; width:170px;"><input type="date" id="repCalInp" onchange="repApplySmartFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
+        <span id="repRecordCounter" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:18px;">Active: All Bookings &bull; All Time (<?= count($rows) ?> Records)</span>
     </div>
 
-    <table>
-        <tr>
-            <th>ID</th>
-            <th>Tourist</th>
-            <th>Package &amp; Destination</th>
-            <th>Travel Date</th>
-            <th>Guests</th>
-            <th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th>
-            <th>Status</th>
-            <th>Reason / Note</th>
-        </tr>
-        <?php if (empty($rows)): ?>
-            <tr><td colspan="8" style="text-align:center;">No bookings found under this filter.</td></tr>
-        <?php else: ?>
-            <?php foreach ($rows as $r): ?>
-            <tr>
-                <td>#<?= (int)$r['booking_id'] ?></td>
-                <td><?= htmlspecialchars($r['full_name']) ?><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['email']) ?></small></td>
-                <td><strong><?= htmlspecialchars($r['title']) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['destination']) ?></small></td>
-                <td><?= htmlspecialchars($r['travel_date']) ?></td>
-                <td><?= (int)$r['num_guests'] ?></td>
-                <td><?= formatMoney((float)$r['total_cost']) ?></td>
-                <td><span class="badge badge-<?= htmlspecialchars($r['status']) ?>"><?= htmlspecialchars($r['status']) ?></span></td>
-                <td><?= htmlspecialchars($r['status_reason'] ?? '') ?></td>
-            </tr>
-            <?php endforeach; ?>
-        <?php endif; ?>
+    <table id="reportsBookingsTbl">
+        <tr><th>ID</th><th>Tourist</th><th>Package &amp; Destination</th><th>Travel Date &amp; Submitted</th><th>Guests</th><th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th><th>Status</th><th>Reason / Note</th></tr>
+        <?php if (empty($rows)): ?><tr><td colspan="8" style="text-align:center;">No bookings found under this filter.</td></tr><?php else: foreach ($rows as $r): $rawBooked = (string)($r['booked_at'] ?? $r['travel_date'] ?? ''); $isoDay = substr($rawBooked, 0, 10); $utcEpoch = ($rawBooked !== '') ? (strtotime($rawBooked . ' UTC') ?: 0) : 0; ?>
+            <tr class="rep-bk-row" data-status="<?= htmlspecialchars(strtolower($r['status'] ?? '')) ?>" data-iso-date="<?= htmlspecialchars($isoDay) ?>" data-utc-epoch="<?= (int)$utcEpoch ?>"><td>#<?= (int)$r['booking_id'] ?></td><td><?= htmlspecialchars($r['full_name']) ?><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['email']) ?></small></td><td><strong><?= htmlspecialchars($r['title']) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['destination']) ?></small></td><td><?= formatUgDate($r['travel_date']) ?><?php if (!empty($r['booked_at'])): ?><br><small style="color:#38bdf8;">Booked: <?= formatUgDateTime($r['booked_at']) ?></small><?php endif; ?></td><td><?= (int)$r['num_guests'] ?></td><td><?= formatMoney((float)$r['total_cost']) ?></td><td><span class="badge badge-<?= htmlspecialchars($r['status']) ?>"><?= htmlspecialchars($r['status']) ?></span></td><td><?= htmlspecialchars($r['status_reason'] ?? '') ?></td></tr>
+        <?php endforeach; endif; ?>
     </table>
+    <script>
+    window.REP_ACTIVE_CAT = "<?= strtolower($statusFilter) ?>";
+
+    </script>
 </div>
 
 <script>
