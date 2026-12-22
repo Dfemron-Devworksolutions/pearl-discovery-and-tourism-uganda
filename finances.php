@@ -232,7 +232,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
                 <div><label style="font-size:12px; color:#ffb703;">Amount Released (USD $) *</label><input type="number" step="0.01" name="amount_usd" placeholder="e.g., 300.00" min="0.01" required style="margin:0;"></div>
                 <div><label style="font-size:12px; color:#ffb703;">Voucher Ref (Auto if blank)</label><input type="text" name="voucher_ref" autocomplete="off" placeholder="Auto: PDTU-EXP-XXXX" style="margin:0;"></div>
                 <div><label style="font-size:12px; color:#ffb703;">Transaction Date (DD/MM/YYYY) *</label><input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" required style="margin:0;"></div>
-                <div style="display:flex; align-items:flex-end;"><button type="submit" name="add_ledger_entry" class="btn" style="width:100%; height:42px; margin:0; font-weight:800;">&#10003; Post Expenditure / Entry</button></div>
+                <div style="display:flex; align-items:flex-end;"><button type="submit" name="add_ledger_entry" class="btn" style="width:100%; height:42px; margin:0; padding:0 12px; font-size:13px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; line-height:1; box-sizing:border-box;">&#10003; Post Expenditure / Entry</button></div>
             </div>
         </form>
     </div>
