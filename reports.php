@@ -31,11 +31,26 @@ $trafficStats = $pdo->query("
         SUM(CASE WHEN event_type = 'LOGIN' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS logins_week,
         SUM(CASE WHEN event_type = 'LOGIN' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) AS logins_month,
         SUM(CASE WHEN event_type = 'LOGIN' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS logins_year,
-        SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= NOW() - INTERVAL 1 HOUR THEN 1 ELSE 0 END) AS reg_hour,
-        SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= CURDATE() THEN 1 ELSE 0 END) AS reg_day,
-        SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS reg_week,
-        SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END) AS reg_month,
-        SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END) AS reg_year
+        GREATEST(
+            SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= NOW() - INTERVAL 1 HOUR THEN 1 ELSE 0 END),
+            (SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL 1 HOUR)
+        ) AS reg_hour,
+        GREATEST(
+            SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= CURDATE() THEN 1 ELSE 0 END),
+            (SELECT COUNT(*) FROM users WHERE created_at >= CURDATE())
+        ) AS reg_day,
+        GREATEST(
+            SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) THEN 1 ELSE 0 END),
+            (SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY))
+        ) AS reg_week,
+        GREATEST(
+            SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) THEN 1 ELSE 0 END),
+            (SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY))
+        ) AS reg_month,
+        GREATEST(
+            SUM(CASE WHEN event_type = 'REGISTER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL 365 DAY) THEN 1 ELSE 0 END),
+            (SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 365 DAY))
+        ) AS reg_year
     FROM system_logs
 ")->fetch();
 

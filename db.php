@@ -178,3 +178,29 @@ if (isset($pdo) && $pdo instanceof PDO) {
     }
     syncCurrentUserSessionRights($pdo);
 }
+
+if (!function_exists('logSystemActivityEvent')) {
+    function logSystemActivityEvent(PDO $pdo, string $eventType, ?int $userId = null, string $details = ''): void {
+        try {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS system_logs (
+                    log_id INT AUTO_INCREMENT PRIMARY KEY,
+                    event_type VARCHAR(40) NOT NULL,
+                    user_id INT NULL,
+                    ip_address VARCHAR(64) NULL,
+                    details VARCHAR(255) NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            ");
+            $ip = substr((string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? ''), 0, 60);
+            $stmt = $pdo->prepare("INSERT INTO system_logs (event_type, user_id, ip_address, details) VALUES (?, ?, ?, ?)");
+            $stmt->execute([$eventType, $userId, $ip, substr($details, 0, 250)]);
+        } catch (Throwable $e) {}
+    }
+}
+if (isset($pdo) && $pdo instanceof PDO && php_sapi_name() !== 'cli') {
+    $curScript = basename((string)($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+    if (!in_array($curScript, ['mobile_money_helper.php', 'payment_webhook.php'], true)) {
+        logSystemActivityEvent($pdo, 'PAGE_VISIT', isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null, $curScript);
+    }
+}

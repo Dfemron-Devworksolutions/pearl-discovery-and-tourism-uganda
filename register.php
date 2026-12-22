@@ -125,6 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
             ]);
 
             $newUserId = (int)$pdo->lastInsertId();
+            if (function_exists('logSystemActivityEvent')) { logSystemActivityEvent($pdo, 'REGISTER', (int)$newUserId, 'New Account Registration'); }
 
             if (isset($_FILES['profile_photo']) && $_FILES['profile_photo']['error'] === UPLOAD_ERR_OK) {
                 $uploadErr = null;
