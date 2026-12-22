@@ -688,7 +688,7 @@ function downloadSortedMiniReportPdf() {
     "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj"
   ];
   var pdf = "%PDF-1.4\n";
-  var offsets =;
+  var offsets = [];
   objs.forEach(function (o) { offsets.push(pdf.length); pdf += o + "\n"; });
   var xrefPos = pdf.length;
   pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
