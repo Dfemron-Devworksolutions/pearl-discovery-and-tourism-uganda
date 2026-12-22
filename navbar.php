@@ -1432,7 +1432,41 @@ document.addEventListener('click', function(e) {
     }
   }
 
+    function harmonizeUserAndHqTimers() {
+    var userTz = "Africa/Kampala";
+    try { userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Kampala"; } catch (e) {}
+    var isEatZone = /^(Africa\/(Kampala|Nairobi|Dar_es_Salaam|Addis_Ababa|Mogadishu|Juba)|EAT)$/i.test(userTz);
+
+    document.querySelectorAll(".pt-harmonized-ts[data-utc]").forEach(function (el) {
+      if (el.dataset.tzDone === "1") return;
+      el.dataset.tzDone = "1";
+      var dt = new Date(el.getAttribute("data-utc"));
+      if (isNaN(dt.getTime())) return;
+
+      function fmtInZone(tz) {
+        var parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+        }).formatToParts(dt);
+        var m = {};
+        parts.forEach(function (p) { m[p.type] = p.value; });
+        return m.day + "/" + m.month + "/" + m.year + " " + m.hour + ":" + m.minute + ":" + m.second;
+      }
+
+      var hqStr = fmtInZone("Africa/Kampala") + " EAT (HQ)";
+      if (isEatZone) {
+        el.textContent = hqStr;
+        el.title = "Harmonized Company HQ & User Local Time: Africa/Kampala (UTC+3)";
+      } else {
+        var localStr = fmtInZone(userTz);
+        var shortTz = userTz.split("/").pop().replace(/_/g, " ");
+        el.textContent = localStr + " (" + shortTz + ") | " + hqStr;
+        el.title = "User Local Time (" + userTz + ") harmonized with Company HQ (Africa/Kampala EAT)";
+      }
+    });
+  }
   function scanWholePage() {
+    harmonizeUserAndHqTimers();
     document.querySelectorAll('input[type="date"]').forEach(upgradeDateInput);
     formatAllTextDates(document.body);
   }

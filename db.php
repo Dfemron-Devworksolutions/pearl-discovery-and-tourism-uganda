@@ -74,12 +74,19 @@ if (!function_exists('formatUgDateTime')) {
     function formatUgDateTime($val): string {
         $raw = trim((string)($val ?? ''));
         if ($raw === '' || $raw === '0000-00-00' || $raw === '0000-00-00 00:00:00') return 'N/A';
-        $ts = strtotime($raw);
-        if ($ts === false) return $raw;
-        return date('d/m/Y H:i:s', $ts);
+        try {
+            $hqTz  = new DateTimeZone('Africa/Kampala');
+            // MySQL CURRENT_TIMESTAMP on cloud DBs is stored in UTC (+00:00); convert to Company HQ (Africa/Kampala EAT)
+            $utcDt = new DateTimeImmutable($raw, new DateTimeZone('UTC'));
+            $hqDt  = $utcDt->setTimezone($hqTz);
+            $isoZ  = $utcDt->format('Y-m-d\TH:i:s\Z');
+            return '<span class="pt-harmonized-ts" data-utc="' . htmlspecialchars($isoZ, ENT_QUOTES, 'UTF-8') . '">' . $hqDt->format('d/m/Y H:i:s') . ' EAT</span>';
+        } catch (Throwable $e) {
+            $ts = strtotime($raw);
+            return $ts !== false ? date('d/m/Y H:i:s', $ts) . ' EAT' : $raw;
+        }
     }
-}
-date_default_timezone_set('Africa/Kampala');
+}date_default_timezone_set('Africa/Kampala');
 if (!function_exists('formatUgDate')) {
     function formatUgDate($val, bool $withTime = false): string {
         $raw = trim((string)($val ?? ''));
@@ -112,6 +119,8 @@ $options = [
 
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);
+
+    try { $pdo->exec("SET time_zone = '+03:00'"); } catch (Throwable $eTz) {}
 } catch (PDOException $e) {
     die("Database connection failed: " . $e->getMessage());
 }
