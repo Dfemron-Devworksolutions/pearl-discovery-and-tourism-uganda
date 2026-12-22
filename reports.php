@@ -275,7 +275,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
 <style id="pt-report-watermark-style">
 .pt-report-watermark { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-32deg); font-size: 46px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: rgba(0, 245, 155, 0.06); pointer-events: none; user-select: none; z-index: 1; white-space: nowrap; text-align: center; line-height: 1.25; }
-@media print { .pt-report-watermark { display: block !important; position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) rotate(-32deg) !important; color: rgba(20, 83, 45, 0.13) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; z-index: 9999 !important; } }
+@media print { .pt-report-watermark { display: block !important; position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) rotate(-32deg) !important; color: rgba(20, 83, 45, 0.08) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; z-index: 9999 !important; } }
 </style>
 <div class="pt-report-watermark" aria-hidden="true">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style="font-size:24px; letter-spacing:5px;">OFFICIAL MANAGEMENT REPORT</span></div>
 </head>
@@ -756,7 +756,7 @@ function renderSortedMiniReportOrder() {
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.status + '</td></tr>';
       }).join("");
 
-  var docHtml = "<div style=\"position:relative; font-family:Arial,sans-serif; color:#111827; overflow:hidden;\"><div style=\"position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.13); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;\">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style=\"font-size:20px; letter-spacing:4px;\">OFFICIAL MANAGEMENT REPORT</span></div>"
+  var docHtml = "<div style=\"position:relative; font-family:Arial,sans-serif; color:#111827; overflow:hidden;\"><div style=\"position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.08); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;\">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style=\"font-size:20px; letter-spacing:4px;\">OFFICIAL MANAGEMENT REPORT</span></div>"
     + '<div style="border-bottom:3px solid #1b4332; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">'
     + '<div><h2 style="margin:0; color:#1b4332; font-size:18px;">PEARL DISCOVERY AND TOURISM UGANDA</h2>'
     + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div>'
@@ -846,9 +846,6 @@ function downloadSortedMiniReportPdf() {
     curOps.push("BT /F2 13 Tf 1 1 1 rg 38 551 Td (PEARL DISCOVERY AND TOURISM UGANDA - MANAGEMENT MINI-REPORT) Tj ET");
     curOps.push("BT /F1 9 Tf 0.99 0.90 0.54 rg 38 534 Td (" + esc(data.subtitle) + "   |   Total Records: " + rows.length + ") Tj ET");
     y = 514;
-    // Diagonal Printable Watermark (Soft Sage Tint)
-    curOps.push("q 0.85 0.52 -0.52 0.85 170 155 cm BT /F2 26 Tf 0.82 0.90 0.85 rg 0 0 Td (PEARL DISCOVERY & TOURISM UGANDA) Tj ET Q");
-    curOps.push("q 0.85 0.52 -0.52 0.85 265 165 cm BT /F2 16 Tf 0.82 0.90 0.85 rg 0 0 Td (OFFICIAL MANAGEMENT REPORT) Tj ET Q");
     // Table Header Row (Dark Emerald #14532d)
     var hdrH = 22;
     curOps.push("0.078 0.325 0.176 rg " + tableLeft + " " + (y - hdrH) + " " + tableW + " " + hdrH + " re f");
@@ -882,7 +879,9 @@ function downloadSortedMiniReportPdf() {
       var rowH = Math.max(20, maxLines * 11 + 8);
 
       if (y - rowH < 36) {
-        pagesOps.push(curOps.join("\n"));
+        curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 175 160 cm BT /F2 27 Tf 0.078 0.325 0.176 rg 0 0 Td (PEARL DISCOVERY & TOURISM UGANDA) Tj ET Q");
+    curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 270 165 cm BT /F2 16 Tf 0.078 0.325 0.176 rg 0 0 Td (OFFICIAL MANAGEMENT REPORT) Tj ET Q");
+    pagesOps.push(curOps.join("\n"));
         startPage(false);
       }
 
@@ -912,13 +911,17 @@ function downloadSortedMiniReportPdf() {
   // Summary Footer Row
   var footH = 22;
   if (y - footH < 28) {
+    curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 175 160 cm BT /F2 27 Tf 0.078 0.325 0.176 rg 0 0 Td (PEARL DISCOVERY & TOURISM UGANDA) Tj ET Q");
+    curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 270 165 cm BT /F2 16 Tf 0.078 0.325 0.176 rg 0 0 Td (OFFICIAL MANAGEMENT REPORT) Tj ET Q");
     pagesOps.push(curOps.join("\n"));
     startPage(false);
   }
   curOps.push("0.859 0.957 0.914 rg " + tableLeft + " " + (y - footH) + " " + tableW + " " + footH + " re f");
   curOps.push("0.078 0.325 0.176 RG 1 w " + tableLeft + " " + (y - footH) + " " + tableW + " " + footH + " re S");
   curOps.push("BT /F2 8.5 Tf 0.078 0.325 0.176 rg 36 " + (y - 15) + " Td (TOTAL FILTERED RECORDS: " + rows.length + "   |   Official System Export - Pearl Discovery and Tourism Uganda) Tj ET");
-  pagesOps.push(curOps.join("\n"));
+  curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 175 160 cm BT /F2 27 Tf 0.078 0.325 0.176 rg 0 0 Td (PEARL DISCOVERY & TOURISM UGANDA) Tj ET Q");
+    curOps.push("q /GS1 gs 0.866 0.500 -0.500 0.866 270 165 cm BT /F2 16 Tf 0.078 0.325 0.176 rg 0 0 Td (OFFICIAL MANAGEMENT REPORT) Tj ET Q");
+    pagesOps.push(curOps.join("\n"));
 
   // Assemble multi-page PDF 1.4 objects
   var objs = [];
@@ -931,7 +934,7 @@ function downloadSortedMiniReportPdf() {
     var pId = nextId++;
     var cId = nextId++;
     pageIds.push(pId);
-    objs[pId] = pId + " 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents " + cId + " 0 R /Resources << /Font << /F1 " + fontRegId + " 0 R /F2 " + fontBoldId + " 0 R >> >> >> endobj";
+    objs[pId] = pId + " 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents " + cId + " 0 R /Resources << /Font << /F1 " + fontRegId + " 0 R /F2 " + fontBoldId + " 0 R >> /ExtGState << /GS1 << /Type /ExtGState /ca 0.10 /CA 0.10 >> >> >> >> endobj";
     objs[cId] = cId + " 0 obj << /Length " + opStr.length + " >> stream\n" + opStr + "\nendstream endobj";
   });
 
