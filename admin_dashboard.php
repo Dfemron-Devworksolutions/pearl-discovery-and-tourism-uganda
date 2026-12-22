@@ -330,6 +330,12 @@ $allPayments = $pdo->query("
 
 <div class="container">
         <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
+    <?php if ($message): ?>
+        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
+            <?= htmlspecialchars($message) ?>
+        </div>
+    <?php endif; ?>
+
     <h2>1. Manage Customer Bookings &amp; Issue E-Tickets</h2>
     
 
@@ -543,11 +549,7 @@ $allPayments = $pdo->query("
     <div class="card" style="margin-bottom:20px; border:1.5px solid #ffb703;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><h3 style="margin:0; color:#ffb703;">&#128226; Running NOTE Banner Manager (Below Menu Bar)</h3><span style="font-size:12px; font-weight:700; padding:4px 11px; border-radius:20px; background:rgba(0,245,155,0.12); color:var(--accent-neon);">Status: <?= (int)$activeNoteBanner["is_active"] === 1 ? "LIVE & RUNNING" : "PAUSED / HIDDEN" ?></span></div><form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin:0;"><input type="hidden" name="save_system_note_banner" value="1"><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;"><div><label style="font-size:12px;">Badge Tag *</label><input type="text" name="note_badge_label" value="<?= htmlspecialchars($activeNoteBanner["badge_label"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Text Before Link</label><input type="text" name="note_message_before" value="<?= htmlspecialchars($activeNoteBanner["message_before"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Clickable Link Text</label><input type="text" name="note_link_text" value="<?= htmlspecialchars($activeNoteBanner["link_text"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Link Target Page / URL</label><input type="text" name="note_link_url" value="<?= htmlspecialchars($activeNoteBanner["link_url"]) ?>" style="margin:0; padding:7px 10px;"></div></div><div style="margin-top:10px;"><label style="font-size:12px;">Main Running Message Text *</label><input type="text" name="note_message_after" value="<?= htmlspecialchars($activeNoteBanner["message_after"]) ?>" required style="margin:0; padding:8px 10px;"></div><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;"><div><label style="font-size:12px; margin-bottom:2px;">Target Audience</label><select name="note_audience" style="margin:0; padding:6px 10px; width:auto;"><option value="guests_only" <?= ($activeNoteBanner["audience"] ?? "") === "guests_only" ? "selected" : "" ?>>Logged-Out Guests Only</option><option value="all" <?= ($activeNoteBanner["audience"] ?? "") === "all" ? "selected" : "" ?>>All Visitors &amp; Logged-In Users</option></select></div><div><label style="font-size:12px; margin-bottom:2px;">Loop Speed (Seconds)</label><input type="number" name="note_speed_seconds" min="10" max="90" value="<?= (int)$activeNoteBanner["speed_seconds"] ?>" style="margin:0; padding:6px 10px; width:85px;"></div><label style="font-size:12.5px; color:var(--accent-neon); display:flex; align-items:center; gap:6px; cursor:pointer; margin:16px 0 0;"><input type="checkbox" name="note_is_active" value="1" <?= (int)$activeNoteBanner["is_active"] === 1 ? "checked" : "" ?> style="width:auto; margin:0;">Banner Active</label></div><button type="submit" class="btn" style="margin:14px 0 0;">&#128190; Publish Running NOTE Banner</button></div></form></div>
 
 <h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
-    <?php if ($message): ?>
-        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
-            <?= htmlspecialchars($message) ?>
-        </div>
-    <?php endif; ?>
+    
 
     
     <!-- SECTION 3: MANAGE UGANDAN PUBLIC HOLIDAYS -->
