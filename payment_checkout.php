@@ -163,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
             $updBooking->execute([$newStatus, $reasonMsg, $bookingId]);
 
             try {
-                $insLedger = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
+                $insLedger = $pdo->prepare("INSERT INTO financial_ledger (entry_date, entry_type, account_type, account_title, description, amount_usd) VALUES (CURDATE(), 'Booking Revenue', 'Revenue', 'Safari Booking Revenue', ?, ?)");
                 $insLedger->execute(["Safari Payment for Booking #$bookingId ($paymentMethod - Ref: $txRef)", $payAmountUsd]);
             } catch (Throwable $eLed) {}
 

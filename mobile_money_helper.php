@@ -212,7 +212,7 @@ if (isset($_GET['momo_api'])) {
                 $pdo->prepare("UPDATE bookings SET status = 'Pending', status_reason = ? WHERE booking_id = ?")->execute([$bkNote, $bookingId]);
 
                 try {
-                    $insLed = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
+                    $insLed = $pdo->prepare("INSERT INTO financial_ledger (entry_date, entry_type, account_type, account_title, description, amount_usd) VALUES (CURDATE(), 'Booking Revenue', 'Revenue', 'Safari Booking Revenue', ?, ?)");
                     $insLed->execute(["Mobile Money Payment for Booking #$bookingId ($provider - $msisdn - Ref: $providerRef)", $amountUsd]);
                 } catch (Throwable $e) {}
 

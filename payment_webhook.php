@@ -52,7 +52,7 @@ if (in_array($txStatus, ['SUCCESSFUL', 'SUCCESS', 'TS'], true)) {
         $updStmt = $pdo->prepare("UPDATE bookings SET status = 'Confirmed', status_reason = ? WHERE booking_id = ?");
         $updStmt->execute(["Auto-confirmed via $provider PIN Approval (Ref: $externalRef)", $bookingId]);
 
-        $ledStmt = $pdo->prepare("INSERT INTO financial_ledger (entry_date, account_type, description, amount_usd) VALUES (CURDATE(), 'Revenue', ?, ?)");
+        $ledStmt = $pdo->prepare("INSERT INTO financial_ledger (entry_date, entry_type, account_type, account_title, description, amount_usd) VALUES (CURDATE(), 'Booking Revenue', 'Revenue', 'Safari Booking Revenue', ?, ?)");
         $ledStmt->execute(["$provider Collection for Booking #$bookingId ($payerMsisdn)", $amountUsd]);
 
         $pdo->commit();
