@@ -324,6 +324,89 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
             <tr class="rep-bk-row" data-status="<?= htmlspecialchars(strtolower($r['status'] ?? '')) ?>" data-iso-date="<?= htmlspecialchars($isoDay) ?>" data-utc-epoch="<?= (int)$utcEpoch ?>"><td>#<?= (int)$r['booking_id'] ?></td><td><?= htmlspecialchars($r['full_name']) ?><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['email']) ?></small></td><td><strong><?= htmlspecialchars($r['title']) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['destination']) ?></small></td><td><?= formatUgDate($r['travel_date']) ?><?php if (!empty($r['booked_at'])): ?><br><small style="color:#38bdf8;">Booked: <?= formatUgDateTime($r['booked_at']) ?></small><?php endif; ?></td><td><?= (int)$r['num_guests'] ?></td><td><?= formatMoney((float)$r['total_cost']) ?></td><td><span class="badge badge-<?= htmlspecialchars($r['status']) ?>"><?= htmlspecialchars($r['status']) ?></span></td><td><?= htmlspecialchars($r['status_reason'] ?? '') ?></td></tr>
         <?php endforeach; endif; ?>
     </table>
+<script>
+window.REP_ACTIVE_CAT = (new URLSearchParams(window.location.search).get("status") || "all").toLowerCase();
+function repSelectStatusTab(cat, btn) {
+  window.REP_ACTIVE_CAT = cat;
+  document.querySelectorAll("#repSmartFilterBar button[data-rep-status]").forEach(function (b) {
+    b.className = "btn btn-edit";
+    b.style.background = "";
+    b.style.color = "";
+  });
+  if (btn) {
+    btn.className = "btn pt-chrome-tab-active";
+    btn.style.background = "#00f59b";
+    btn.style.color = "#06110d";
+  }
+  repApplySmartFilter();
+}
+function repApplySmartFilter() {
+  var preset = document.getElementById("repPeriodSel")?.value || "all";
+  var yrSel  = document.getElementById("repYearSel");
+  var calW   = document.getElementById("repCalWrap");
+  var calInp = document.getElementById("repCalInp");
+  if (yrSel) yrSel.style.display = (preset === "year") ? "inline-block" : "none";
+  if (calW)  calW.style.display  = (preset === "calendar") ? "inline-block" : "none";
+
+  var cat = window.REP_ACTIVE_CAT || "all";
+  var pts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  var m = {}; pts.forEach(function (x) { m[x.type] = x.value; });
+  var todayIso = m.year + "-" + m.month + "-" + m.day;
+  var p = todayIso.split("-");
+  var todayDt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+  var dow = (todayDt.getDay() + 6) % 7;
+  var monThis = new Date(todayDt); monThis.setDate(todayDt.getDate() - dow);
+  var sunThis = new Date(monThis); sunThis.setDate(monThis.getDate() + 6);
+  var monLast = new Date(monThis); monLast.setDate(monThis.getDate() - 7);
+  var sunLast = new Date(monThis); sunLast.setDate(monThis.getDate() - 1);
+  var yestDt  = new Date(todayDt); yestDt.setDate(todayDt.getDate() - 1);
+  var selYear = yrSel ? yrSel.value : String(todayDt.getFullYear());
+  var selCal  = calInp ? calInp.value : "";
+  var nowSec  = Math.floor(Date.now() / 1000);
+  var shown   = 0;
+
+  document.querySelectorAll("#reportsBookingsTbl tr.rep-bk-row").forEach(function (tr) {
+    var rSt = (tr.getAttribute("data-status") || "").toLowerCase();
+    var iso = tr.getAttribute("data-iso-date") || "";
+    var ep  = parseInt(tr.getAttribute("data-utc-epoch") || "0", 10);
+    var okCat = (cat === "all" || rSt === cat);
+    var okDt = true;
+    if (preset !== "all") {
+      if (preset === "last_hour") { okDt = (ep > 0 && (nowSec - ep) <= 3600); }
+      else if (!iso || iso.length < 10) { okDt = false; }
+      else {
+        var dp = iso.split("-"), d = new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10));
+        if (preset === "today") okDt = (iso === todayIso);
+        else if (preset === "yesterday") okDt = (d.getTime() === yestDt.getTime());
+        else if (preset === "this_week") okDt = (d >= monThis && d <= sunThis);
+        else if (preset === "last_week") okDt = (d >= monLast && d <= sunLast);
+        else if (preset === "this_month") okDt = (d.getFullYear() === todayDt.getFullYear() && d.getMonth() === todayDt.getMonth());
+        else if (preset === "last_month") { var lm = new Date(todayDt.getFullYear(), todayDt.getMonth() - 1, 1); okDt = (d.getFullYear() === lm.getFullYear() && d.getMonth() === lm.getMonth()); }
+        else if (preset === "year") okDt = (String(d.getFullYear()) === String(selYear));
+        else if (preset === "calendar") okDt = (!selCal || iso === selCal);
+      }
+    }
+    tr.style.display = (okCat && okDt) ? "" : "none";
+    if (okCat && okDt) shown++;
+  });
+
+  var cntEl = document.getElementById("repRecordCounter");
+  if (cntEl) {
+    var pSel = document.getElementById("repPeriodSel");
+    var pTxt = (pSel && pSel.selectedOptions && pSel.selectedOptions[0]) ? pSel.selectedOptions[0].textContent : "All Time";
+    if (preset === "year") pTxt = "Year " + selYear;
+    if (preset === "calendar" && selCal) pTxt = "Date " + selCal.split("-").reverse().join("/");
+    var cTxt = (cat === "all") ? "All Bookings" : (cat.charAt(0).toUpperCase() + cat.slice(1));
+    cntEl.textContent = "Active: " + cTxt + " • " + pTxt + " (" + shown + " Records)";
+  }
+}
+document.addEventListener("DOMContentLoaded", function () {
+  var activeBtn = document.querySelector('#repSmartFilterBar button[data-rep-status="' + window.REP_ACTIVE_CAT + '"]');
+  if (activeBtn) { activeBtn.style.background = "#00f59b"; activeBtn.style.color = "#06110d"; }
+  repApplySmartFilter();
+});
+</script>
+
     <script>
     window.REP_ACTIVE_CAT = "<?= strtolower($statusFilter) ?>";
 
