@@ -1127,6 +1127,10 @@ function sendMiniReportInternalMail() {
     var checked = Array.from(document.querySelectorAll(".rep-many-chk:checked")).map(function (c) { return c.value; });
     if (!checked.length) { alert("Tick at least one department or staff member in the 1-to-Many list."); return; }
     checked.forEach(function (v) { fd.append("recipient_targets[]", v); });
+  } else if (mode === "all_active") {
+    var allVals = Array.from(document.querySelectorAll(".rep-many-chk")).map(function (c) { return c.value; });
+    allVals.forEach(function (v) { fd.append("recipient_targets[]", v); });
+    if (allVals.length > 0) fd.append("recipient_user_id", allVals[0]);
   }
 
   fetch("reports.php", { method: "POST", body: fd })
