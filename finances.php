@@ -135,17 +135,26 @@ $safariRevenueUsd = max($verifiedPaymentsUsd, $confirmedBookingsUsd);
 // Monthly Staff Payroll Expense (from Active Staff Inventory)
 $monthlyPayrollUsd = (float)$pdo->query("SELECT COALESCE(SUM(monthly_salary_usd), 0) FROM company_staff WHERE employment_status = 'Active'")->fetchColumn();
 
-// Recorded Operational Expenses from Financial Ledger (supports both entry_type and account_type schemas)
+// Recorded Operational Expenses from Financial Ledger — include every ledger entry that is NOT Revenue, Liability, or Owner Capital
 $allLedgerRows = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DESC, entry_id DESC")->fetchAll(PDO::FETCH_ASSOC);
 $expenseRows = [];
 $otherExpensesUsd = 0.0;
 foreach ($allLedgerRows as $lr) {
     $eType = trim((string)($lr['entry_type'] ?? ''));
     $aType = trim((string)($lr['account_type'] ?? ''));
-    if (stripos($eType, 'Expense') !== false || strcasecmp($aType, 'Expense') === 0) {
-        $expenseRows[] = $lr;
-        $otherExpensesUsd += (float)($lr['amount_usd'] ?? 0);
+    $desc  = trim((string)($lr['description'] ?? ''));
+    // Skip automatic booking/payment revenue logs and explicit Liability / Capital entries
+    if (stripos($eType, 'Liability') !== false || stripos($eType, 'Capital') !== false) {
+        continue;
     }
+    if (strcasecmp($aType, 'Revenue') === 0 && stripos($eType, 'Expense') === false && stripos($desc, 'Booking #') !== false) {
+        continue;
+    }
+    if (strcasecmp($eType, 'Revenue') === 0) {
+        continue;
+    }
+    $expenseRows[] = $lr;
+    $otherExpensesUsd += (float)($lr['amount_usd'] ?? 0);
 }
 $totalExpensesUsd = $monthlyPayrollUsd + $otherExpensesUsd;
 $netProfitUsd     = $safariRevenueUsd - $totalExpensesUsd;
