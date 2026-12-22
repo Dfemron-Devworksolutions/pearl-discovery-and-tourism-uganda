@@ -756,7 +756,7 @@ function renderSortedMiniReportOrder() {
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.status + '</td></tr>';
       }).join("");
 
-  var docHtml = '<div style="position:relative; font-family:Arial,sans-serif; color:#111827; overflow:hidden;">' + '<div style="position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.13); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style="font-size:20px; letter-spacing:4px;">OFFICIAL MANAGEMENT REPORT</span></div>'
+  var docHtml = "<div style=\"position:relative; font-family:Arial,sans-serif; color:#111827; overflow:hidden;\"><div style=\"position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.13); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;\">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style=\"font-size:20px; letter-spacing:4px;\">OFFICIAL MANAGEMENT REPORT</span></div>"
     + '<div style="border-bottom:3px solid #1b4332; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">'
     + '<div><h2 style="margin:0; color:#1b4332; font-size:18px;">PEARL DISCOVERY AND TOURISM UGANDA</h2>'
     + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div>'
