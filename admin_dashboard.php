@@ -130,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_booking_status
     }
     $stmt = $pdo->prepare("UPDATE bookings SET status = ?, status_reason = ? WHERE booking_id = ?");
     $stmt->execute([$status, $reason, $booking_id]);
-    $message = "Admin has Updated Booking #" . $booking_id . " as " . $status;
+    $message = "The Systems Admin has now updated Booking #" . $booking_id . " as " . $status;
 }
 
 // 5. UPLOAD Gallery Photo Across All 4 Albums (Public Safari Gallery + 3 Admin Vault Albums)
