@@ -242,32 +242,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 </div>
 
 
-    <div id="ptSmartPeriodFilterBox" class="no-print" style="background:#13201b; border:1.5px solid #ffb703; border-radius:10px; padding:12px 14px; margin:12px 0 14px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-  <strong style="color:#ffb703; font-size:13px; white-space:nowrap;">&#128197; Smart Period &amp; Status Sorter:</strong>
-  <select id="ptPeriodPresetSel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:175px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;">
-    <option value="all">All Time (Every Record)</option>
-    <option value="today">Today</option>
-    <option value="yesterday">Yesterday</option>
-    <option value="this_week">This Week (Mon - Sun)</option>
-    <option value="last_week">Last Week</option>
-    <option value="this_month">This Month</option>
-    <option value="last_month">Last Month</option>
-    <option value="year">Specific Year (2026 / 2025...)</option>
-    <option value="calendar">Pick Calendar Date</option>
-  </select>
-  <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:185px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
-    <option value="all">Sort Category: All Ledger Entries</option>
-    <option value="pending">Pending</option>
-    <option value="confirmed">Confirmed</option>
-    <option value="completed">Completed</option>
-    <option value="cancelled">Cancelled</option>
-  </select>
-  <select id="ptPeriodYearSel" onchange="ptApplySmartPeriodFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;">
-    <?php $cY=(int)date("Y"); for($y=$cY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$cY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?>
-  </select>
-  <div id="ptPeriodCalWrap" style="display:none; width:175px;"><input type="date" id="ptPeriodCalInput" onchange="ptApplySmartPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
-  <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: All Bookings &bull; All Time</span>
-</div>
+    
 
     <!-- SIDE-BY-SIDE STATEMENT OF COMPREHENSIVE INCOME & BALANCE SHEET -->
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:22px; margin-top:22px;">
@@ -338,8 +313,36 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 
     <div class="no-print" style="margin-top:28px;">
         <h3>3. Recorded Financial Ledger &amp; Expenditure Vouchers</h3>
+        <div id="ptSmartPeriodFilterBox" class="no-print" style="background:#13201b; border:1.5px solid #ffb703; border-radius:10px; padding:12px 14px; margin:10px 0 12px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+          <strong style="color:#ffb703; font-size:13px; white-space:nowrap;">&#128197; Sort Ledger by Period &amp; Category:</strong>
+          <select id="ptPeriodPresetSel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:175px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;">
+            <option value="all">All Time (Every Record)</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="this_week">This Week (Mon - Sun)</option>
+            <option value="last_week">Last Week</option>
+            <option value="this_month">This Month</option>
+            <option value="last_month">Last Month</option>
+            <option value="year">Specific Year (2026 / 2025...)</option>
+            <option value="calendar">Pick Calendar Date</option>
+          </select>
+          <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:205px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
+            <option value="all">Sort Category: All Ledger Entries</option>
+            <option value="operational expense">Operational Expense</option>
+            <option value="booking revenue">Booking Revenue</option>
+            <option value="current liability">Current Liability</option>
+            <option value="long-term liability">Long-Term Liability</option>
+            <option value="owner capital">Owner Capital</option>
+          </select>
+          <select id="ptPeriodYearSel" onchange="ptApplySmartPeriodFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;">
+            <?php $cY=(int)date("Y"); for($y=$cY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$cY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?>
+          </select>
+          <div id="ptPeriodCalWrap" style="display:none; width:175px;"><input type="date" id="ptPeriodCalInput" onchange="ptApplySmartPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
+          <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: Sort Category: All Ledger Entries &bull; All Time (<?= count($ledgerList ?? []) ?> Records)</span>
+        </div>
+
         <div class="pt-optc-toolbar"><label style="margin:0;font-size:13px;color:#00f59b;cursor:pointer;display:flex;align-items:center;gap:5px;"><input type="checkbox" onchange="ptToggleSelectAll('finLedgerTbl',this.checked)" style="width:auto;margin:0;"> All</label><span id="finLedgerTbl_selBadge" style="font-size:12px;color:#ffb703;font-weight:800;white-space:nowrap;">0 Selected</span><input type="text" class="pt-optc-search" oninput="ptFilterTable('finLedgerTbl',this.value)" placeholder="Search Voucher Ref, Expense Description, Payee, Channel, Date..."><form method="POST" style="margin:0;display:inline;"><input type="hidden" name="ledger_undo_action" value="1"><button type="submit" class="btn btn-edit" <?= $ptUndoCount === 0 ? "disabled style=\"opacity:.45;margin:0;padding:6px 11px;font-size:12.5px;\"" : "style=\"margin:0;padding:6px 11px;font-size:12.5px;border-color:#38bdf8;color:#38bdf8;\"" ?>>&#8630; Undo<?= $ptUndoCount > 0 ? " ($ptUndoCount)" : "" ?></button></form><button type="button" class="btn btn-danger" onclick="submitLedgerBulk('delete_selected')" style="margin:0;padding:6px 11px;font-size:12.5px;">&#128465; Delete</button><button type="button" class="btn btn-danger" onclick="submitLedgerBulk('delete_all')" style="margin:0;padding:6px 11px;font-size:12.5px;background:#7f1d1d;">&#9888; Delete All</button></div>
-        <table id="finLedgerTbl"><tr><th style="width:34px;"></th><th>Date (DD/MM/YYYY)</th><th>Voucher Ref</th><th>Category</th><th>Account &amp; Payee</th><th>Source / Channel</th><th>Amount (<?= htmlspecialchars($activeCurrency) ?>)</th></tr>        <?php if (empty($ledgerList)): ?><tr><td colspan="7" style="text-align:center;">No manual ledger entries posted yet.</td></tr><?php else: foreach ($ledgerList as $entry): $lPay = ["entry_id"=>(int)$entry["entry_id"],"date"=>formatUgDate($entry["entry_date"] ?? ""),"voucher"=>$entry["voucher_ref"] ?? ("LED-" . $entry["entry_id"]),"type"=>(!empty($entry["entry_type"]) && $entry["entry_type"] !== "General" ? $entry["entry_type"] : (strcasecmp((string)($entry["account_type"] ?? ""), "Revenue") === 0 ? "Booking Revenue" : "General")),"title"=>(!empty($entry["account_title"]) ? $entry["account_title"] : (!empty($entry["description"]) ? $entry["description"] : "—")),"payee"=>$entry["payee_name"] ?? "Internal","channel"=>$entry["disbursement_channel"] ?? "Ledger","by"=>$entry["recorded_by"] ?? "Admin","amount"=>formatMoney((float)$entry["amount_usd"])]; $lJson = htmlspecialchars(json_encode($lPay, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, "UTF-8"); ?>        <tr class="pt-optc-row" ondblclick='openLedgerVoucherPopup(<?= $lJson ?>)' oncontextmenu='openLedgerVoucherCtx(event, <?= $lJson ?>)'><td onclick="event.stopPropagation()"><input type="checkbox" class="pt-row-chk" value="<?= (int)$entry["entry_id"] ?>" onchange="ptUpdateSelectionCount('finLedgerTbl')" style="width:auto;margin:0;"></td><td><?= formatUgDate($entry["entry_date"] ?? "") ?></td><td><strong style="color:#ffb703;"><?= htmlspecialchars($entry["voucher_ref"] ?? ("LED-" . (int)$entry["entry_id"])) ?></strong></td><td><strong><?= htmlspecialchars((string)((!empty($entry["entry_type"]) && $entry["entry_type"] !== "General" ? $entry["entry_type"] : (strcasecmp((string)($entry["account_type"] ?? ""), "Revenue") === 0 ? "Booking Revenue" : "General")))) ?></strong></td><td><?= htmlspecialchars((string)($entry["account_title"] ?? $entry["description"] ?? "—")) ?><?php if (!empty($entry["payee_name"])): ?><br><small style="color:#9eb3aa;">Payee: <?= htmlspecialchars($entry["payee_name"]) ?></small><?php endif; ?></td><td><?= htmlspecialchars($entry["disbursement_channel"] ?? "System Ledger") ?></td><td><strong><?= formatMoney((float)$entry["amount_usd"]) ?></strong></td></tr>        <?php endforeach; endif; ?></table>
+        <table id="finLedgerTbl"><tr><th style="width:34px;"></th><th>Date (DD/MM/YYYY)</th><th>Voucher Ref</th><th>Category</th><th>Account &amp; Payee</th><th>Source / Channel</th><th>Amount (<?= htmlspecialchars($activeCurrency) ?>)</th></tr>        <?php if (empty($ledgerList)): ?><tr><td colspan="7" style="text-align:center;">No manual ledger entries posted yet.</td></tr><?php else: foreach ($ledgerList as $entry): $lPay = ["entry_id"=>(int)$entry["entry_id"],"date"=>formatUgDate($entry["entry_date"] ?? ""),"voucher"=>$entry["voucher_ref"] ?? ("LED-" . $entry["entry_id"]),"type"=>(!empty($entry["entry_type"]) && $entry["entry_type"] !== "General" ? $entry["entry_type"] : (strcasecmp((string)($entry["account_type"] ?? ""), "Revenue") === 0 ? "Booking Revenue" : "General")),"title"=>(!empty($entry["account_title"]) ? $entry["account_title"] : (!empty($entry["description"]) ? $entry["description"] : "—")),"payee"=>$entry["payee_name"] ?? "Internal","channel"=>$entry["disbursement_channel"] ?? "Ledger","by"=>$entry["recorded_by"] ?? "Admin","amount"=>formatMoney((float)$entry["amount_usd"])]; $lJson = htmlspecialchars(json_encode($lPay, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, "UTF-8"); ?>        <tr class="pt-optc-row" data-iso-date="<?= htmlspecialchars(substr((string)($entry["entry_date"] ?? ""), 0, 10)) ?>" data-status="<?= htmlspecialchars(strtolower((string)($lPay["type"] ?? ""))) ?>" ondblclick='openLedgerVoucherPopup(<?= $lJson ?>)' oncontextmenu='openLedgerVoucherCtx(event, <?= $lJson ?>)'><td onclick="event.stopPropagation()"><input type="checkbox" class="pt-row-chk" value="<?= (int)$entry["entry_id"] ?>" onchange="ptUpdateSelectionCount('finLedgerTbl')" style="width:auto;margin:0;"></td><td><?= formatUgDate($entry["entry_date"] ?? "") ?></td><td><strong style="color:#ffb703;"><?= htmlspecialchars($entry["voucher_ref"] ?? ("LED-" . (int)$entry["entry_id"])) ?></strong></td><td><strong><?= htmlspecialchars((string)((!empty($entry["entry_type"]) && $entry["entry_type"] !== "General" ? $entry["entry_type"] : (strcasecmp((string)($entry["account_type"] ?? ""), "Revenue") === 0 ? "Booking Revenue" : "General")))) ?></strong></td><td><?= htmlspecialchars((string)($entry["account_title"] ?? $entry["description"] ?? "—")) ?><?php if (!empty($entry["payee_name"])): ?><br><small style="color:#9eb3aa;">Payee: <?= htmlspecialchars($entry["payee_name"]) ?></small><?php endif; ?></td><td><?= htmlspecialchars($entry["disbursement_channel"] ?? "System Ledger") ?></td><td><strong><?= formatMoney((float)$entry["amount_usd"]) ?></strong></td></tr>        <?php endforeach; endif; ?></table>
         <form method="POST" id="ledgerHiddenBulkForm" style="display:none;"><input type="hidden" name="ledger_bulk_action" value="1"><input type="hidden" name="ledger_op" id="ledgerOpInp"><input type="hidden" name="ledger_ids" id="ledgerIdsInp"></form>
         <script>
         function submitLedgerBulk(op){if(op==="delete_all"){if(!confirm("Delete ALL ledger entries? (Recoverable via Undo)"))return;document.getElementById("ledgerOpInp").value="delete_all";document.getElementById("ledgerIdsInp").value="";document.getElementById("ledgerHiddenBulkForm").submit();return;}var ids=ptGetSelectedIds("finLedgerTbl");if(!ids.length){alert("Select at least one ledger row first.");return;}if(!confirm("Delete "+ids.length+" selected ledger entry(ies)? (Recoverable via Undo)"))return;document.getElementById("ledgerOpInp").value="delete_selected";document.getElementById("ledgerIdsInp").value=ids.join(",");document.getElementById("ledgerHiddenBulkForm").submit();}
