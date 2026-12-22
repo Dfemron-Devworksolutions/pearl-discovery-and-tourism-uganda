@@ -681,45 +681,163 @@ function closeSortedMiniReportModal() {
 }
 
 function printSortedMiniReport() {
-  var w = window.open("", "_blank", "width=920,height=720");
+  var w = window.open("", "_blank", "width=1050,height=740");
   if (!w) return;
-  w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title></head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
+  var printCss = "<style>@page{size:A4 landscape;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:Arial,sans-serif;margin:0;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th{background:#14532d!important;color:#ffffff!important;border:1px solid #0f172a!important;padding:7px!important;text-align:left;}td{border:1px solid #94a3b8!important;padding:6px 7px!important;}tr:nth-child(even) td{background:#ecfdf5!important;}tr:nth-child(odd) td{background:#ffffff!important;}</style>";
+  w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title>" + printCss + "</head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
   w.document.close();
 }
 
 function downloadSortedMiniReportPdf() {
-  var lines = window.PT_MINI_REPORT_DATA.plainText.split("\n").slice(0, 48);
-  function escPdf(s) { return String(s).replace(/[^\x20-\x7E]/g, "-").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)"); }
-  var streamLines = ["BT", "/F1 9.5 Tf", "36 795 Td", "13.5 TL"];
-  lines.forEach(function (ln, idx) {
-    streamLines.push("(" + escPdf(ln.slice(0, 96)) + ") Tj");
-    if (idx < lines.length - 1) streamLines.push("T*");
-  });
-  streamLines.push("ET");
-  var streamContent = streamLines.join("\n");
-
-  var objs = [
-    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
-    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
-    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
-    "4 0 obj << /Length " + streamContent.length + " >> stream\n" + streamContent + "\nendstream endobj",
-    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj"
-  ];
-  var pdf = "%PDF-1.4\n";
-  var offsets = [];
-  objs.forEach(function (o) { offsets.push(pdf.length); pdf += o + "\n"; });
-  var xrefPos = pdf.length;
-  pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
-  for (var i = 1; i <= objs.length; i++) {
-    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  // Ruled Landscape A4 (842 x 595 pt) Excel-style Colored Table PDF 1.4 Vector Builder
+  var data = window.PT_MINI_REPORT_DATA;
+  var rows = data.rows || [];
+  function esc(s) {
+    return String(s || "").replace(/[^\x20-\x7E]/g, " ").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
   }
-  pdf += "trailer << /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+  function wrapText(str, maxChars) {
+    var words = String(str || "").split(/\s+/), lines = [], cur = "";
+    words.forEach(function (w) {
+      if (!w) return;
+      if ((cur + " " + w).trim().length <= maxChars) { cur = (cur + " " + w).trim(); }
+      else { if (cur) lines.push(cur); cur = w.length > maxChars ? w.slice(0, maxChars) : w; }
+    });
+    if (cur) lines.push(cur);
+    return lines.length ? lines : ["-"];
+  }
+
+  // Columns: [Header, X_Start, Width, MaxChars]
+  var cols = [
+    ["#", 28, 26, 4],
+    ["Booking ID", 54, 62, 10],
+    ["Tourist Name & Email", 116, 175, 31],
+    ["Package & Destination", 291, 225, 40],
+    ["Travel / Booked Date", 516, 118, 20],
+    ["Guests", 634, 44, 6],
+    ["Amount", 678, 72, 12],
+    ["Status", 750, 64, 11]
+  ];
+  var tableLeft = 28, tableRight = 814, tableW = tableRight - tableLeft;
+
+  // Paginate rows cleanly across Landscape A4 pages
+  var pagesOps = [], curOps = [], y = 555;
+  function startPage(isFirst) {
+    curOps = [];
+    // Top Emerald Title Banner
+    curOps.push("0.078 0.325 0.176 rg 28 525 786 44 re f");
+    curOps.push("0.961 0.620 0.043 rg 28 522 786 3 re f");
+    curOps.push("BT /F2 13 Tf 1 1 1 rg 38 551 Td (PEARL DISCOVERY AND TOURISM UGANDA - MANAGEMENT MINI-REPORT) Tj ET");
+    curOps.push("BT /F1 9 Tf 0.99 0.90 0.54 rg 38 534 Td (" + esc(data.subtitle) + "   |   Total Records: " + rows.length + ") Tj ET");
+    y = 514;
+    // Table Header Row (Dark Emerald #14532d)
+    var hdrH = 22;
+    curOps.push("0.078 0.325 0.176 rg " + tableLeft + " " + (y - hdrH) + " " + tableW + " " + hdrH + " re f");
+    curOps.push("0.06 0.09 0.16 RG 0.8 w " + tableLeft + " " + (y - hdrH) + " " + tableW + " " + hdrH + " re S");
+    cols.forEach(function (c) {
+      curOps.push(c[1] + " " + y + " m " + c[1] + " " + (y - hdrH) + " l S");
+      curOps.push("BT /F2 8.5 Tf 1 1 1 rg " + (c[1] + 4) + " " + (y - 15) + " Td (" + esc(c[0]) + ") Tj ET");
+    });
+    y -= hdrH;
+  }
+
+  startPage(true);
+
+  if (rows.length === 0) {
+    curOps.push("1 1 1 rg " + tableLeft + " " + (y - 24) + " " + tableW + " 24 re f");
+    curOps.push("0.58 0.64 0.72 RG 0.6 w " + tableLeft + " " + (y - 24) + " " + tableW + " 24 re S");
+    curOps.push("BT /F1 9 Tf 0.1 0.1 0.1 rg 38 " + (y - 16) + " Td (No booking records matched the selected filter criteria.) Tj ET");
+    y -= 24;
+  } else {
+    rows.forEach(function (r, idx) {
+      var c0 = [String(idx + 1)];
+      var c1 = [r.id];
+      var c2 = wrapText(r.tourist, cols[2][3]);
+      var c3 = wrapText(r.pkg, cols[3][3]);
+      var c4 = wrapText(r.travel, cols[4][3]);
+      var c5 = [r.guests];
+      var c6 = [r.total];
+      var c7 = [r.status];
+      var cellLines = [c0, c1, c2, c3, c4, c5, c6, c7];
+      var maxLines = Math.max.apply(null, cellLines.map(function (a) { return a.length; }));
+      var rowH = Math.max(20, maxLines * 11 + 8);
+
+      if (y - rowH < 36) {
+        pagesOps.push(curOps.join("\n"));
+        startPage(false);
+      }
+
+      // Alternating Excel-style row fill: odd = #ffffff, even = #ecfdf5 (soft mint)
+      if (idx % 2 === 1) {
+        curOps.push("0.925 0.992 0.961 rg " + tableLeft + " " + (y - rowH) + " " + tableW + " " + rowH + " re f");
+      } else {
+        curOps.push("1 1 1 rg " + tableLeft + " " + (y - rowH) + " " + tableW + " " + rowH + " re f");
+      }
+
+      // Ruled outer & vertical cell borders (#94a3b8)
+      curOps.push("0.58 0.64 0.72 RG 0.6 w " + tableLeft + " " + (y - rowH) + " " + tableW + " " + rowH + " re S");
+      cols.forEach(function (c, ci) {
+        curOps.push(c[1] + " " + y + " m " + c[1] + " " + (y - rowH) + " l S");
+        var linesArr = cellLines[ci];
+        var fontTag = (ci === 1 || ci === 6) ? "/F2" : "/F1";
+        linesArr.forEach(function (ln, li) {
+          var ty = y - 13 - (li * 11);
+          curOps.push("BT " + fontTag + " 8 Tf 0.06 0.09 0.16 rg " + (c[1] + 4) + " " + ty + " Td (" + esc(ln) + ") Tj ET");
+        });
+      });
+
+      y -= rowH;
+    });
+  }
+
+  // Summary Footer Row
+  var footH = 22;
+  if (y - footH < 28) {
+    pagesOps.push(curOps.join("\n"));
+    startPage(false);
+  }
+  curOps.push("0.859 0.957 0.914 rg " + tableLeft + " " + (y - footH) + " " + tableW + " " + footH + " re f");
+  curOps.push("0.078 0.325 0.176 RG 1 w " + tableLeft + " " + (y - footH) + " " + tableW + " " + footH + " re S");
+  curOps.push("BT /F2 8.5 Tf 0.078 0.325 0.176 rg 36 " + (y - 15) + " Td (TOTAL FILTERED RECORDS: " + rows.length + "   |   Official System Export - Pearl Discovery and Tourism Uganda) Tj ET");
+  pagesOps.push(curOps.join("\n"));
+
+  // Assemble multi-page PDF 1.4 objects
+  var objs = [];
+  var pageIds = [];
+  var nextId = 3;
+  var fontRegId = nextId++;
+  var fontBoldId = nextId++;
+
+  pagesOps.forEach(function (opStr) {
+    var pId = nextId++;
+    var cId = nextId++;
+    pageIds.push(pId);
+    objs[pId] = pId + " 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents " + cId + " 0 R /Resources << /Font << /F1 " + fontRegId + " 0 R /F2 " + fontBoldId + " 0 R >> >> >> endobj";
+    objs[cId] = cId + " 0 obj << /Length " + opStr.length + " >> stream\n" + opStr + "\nendstream endobj";
+  });
+
+  objs[1] = "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj";
+  objs[2] = "2 0 obj << /Type /Pages /Kids [" + pageIds.map(function (id) { return id + " 0 R"; }).join(" ") + "] /Count " + pageIds.length + " >> endobj";
+  objs[fontRegId]  = fontRegId + " 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj";
+  objs[fontBoldId] = fontBoldId + " 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj";
+
+  var pdf = "%PDF-1.4\n";
+  var offsets =;
+  for (var id = 1; id < nextId; id++) {
+    offsets[id] = pdf.length;
+    pdf += objs[id] + "\n";
+  }
+  var xrefPos = pdf.length;
+  pdf += "xref\n0 " + nextId + "\n0000000000 65535 f \n";
+  for (var k = 1; k < nextId; k++) {
+    pdf += String(offsets[k]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdf += "trailer << /Size " + nextId + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
 
   var blob = new Blob([pdf], { type: "application/pdf" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
-  a.download = "PDTU_Mini_Report_" + new Date().toISOString().slice(0, 10) + ".pdf";
+  a.download = "PDTU_Ruled_Mini_Report_" + new Date().toISOString().slice(0, 10) + ".pdf";
   document.body.appendChild(a);
   a.click();
   a.remove();
