@@ -115,8 +115,8 @@ $safariRevenueUsd = max($verifiedPaymentsUsd, $confirmedBookingsUsd);
 $monthlyPayrollUsd = (float)$pdo->query("SELECT COALESCE(SUM(monthly_salary_usd), 0) FROM company_staff WHERE employment_status = 'Active'")->fetchColumn();
 
 // Recorded Operational Expenses from Financial Ledger
-$otherExpensesUsd = (float)$pdo->query("SELECT COALESCE(SUM(amount_usd), 0) FROM financial_ledger WHERE entry_type = 'Operational Expense'")->fetchColumn();
-$expenseRows = $pdo->query("SELECT * FROM financial_ledger WHERE entry_type = 'Operational Expense' ORDER BY entry_date DESC")->fetchAll();
+$otherExpensesUsd = (float)$pdo->query("SELECT COALESCE(SUM(amount_usd), 0) FROM financial_ledger WHERE (entry_type IN ('Operational Expense', 'Expense') OR account_type = 'Expense')")->fetchColumn();
+$expenseRows = $pdo->query("SELECT * FROM financial_ledger WHERE (entry_type IN ('Operational Expense', 'Expense') OR account_type = 'Expense') ORDER BY entry_date DESC")->fetchAll();
 
 $totalExpensesUsd = $monthlyPayrollUsd + $otherExpensesUsd;
 $netProfitUsd     = $safariRevenueUsd - $totalExpensesUsd;
