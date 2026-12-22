@@ -655,25 +655,37 @@ $albumLabels = [
       <button type="button" onclick="closeSortedMiniReportModal()" style="background:#dc2626; border:1.5px solid #fca5a5; color:#fff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-weight:800; cursor:pointer;">X</button>
     </div>
     <div id="repMiniScrollPreview" style="padding:18px; overflow-y:auto; max-height:360px; background:#ffffff; color:#111827; font-size:13px; line-height:1.5;"></div>
-    <div style="padding:12px 18px; background:#0b1310; border-top:1px solid #1e332b; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-      <strong style="color:#ffb703; font-size:12.5px;">&#9993; Send via In-System Mail To:</strong>
-      <select id="repMailRecipientSel" style="flex:1; min-width:240px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#00f59b; background:#13201b; color:#f0fdf4;">
-        <optgroup label="Company Departments (Official Mailboxes)">
-          <option value="DEPT:Finance & Accounts Department">Finance &amp; Accounts Department (finance@pearldiscovery.ug)</option>
-          <option value="DEPT:Operations & Safari Dispatch">Operations &amp; Safari Dispatch (operations@pearldiscovery.ug)</option>
-          <option value="DEPT:Reservations & Ticketing Desk">Reservations &amp; Ticketing Desk (reservations@pearldiscovery.ug)</option>
-          <option value="DEPT:Executive Management & Director">Executive Management &amp; Director (management@pearldiscovery.ug)</option>
-          <option value="DEPT:Fleet & Logistics Department">Fleet &amp; Logistics Department (fleet@pearldiscovery.ug)</option>
-        </optgroup>
-        <?php if (!empty($internalMailRecipients)): ?>
-        <optgroup label="Registered System Staff &amp; Users">
-          <?php foreach ($internalMailRecipients as $uRec): ?>
-            <option value="<?= (int)$uRec['user_id'] ?>"><?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?> &mdash; <?= htmlspecialchars($uRec['email']) ?>)</option>
+    <div style="padding:12px 18px; background:#0b1310; border-top:1px solid #1e332b;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <strong style="color:#ffb703; font-size:12.5px; white-space:nowrap;">&#9993; In-System Mail Dispatch:</strong>
+        <select id="repMailDispatchMode" onchange="toggleMiniMailMode()" style="width:auto; min-width:210px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#ffb703; background:#13201b; color:#ffb703; font-weight:700;">
+          <option value="single">1-to-1 (Single Department / Staff)</option>
+          <option value="many">1-to-Many (Select Multiple)</option>
+          <option value="all_active">1-to-All Active (All Depts &amp; Staff)</option>
+        </select>
+        <select id="repMailRecipientSel" style="flex:1; min-width:220px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#00f59b; background:#13201b; color:#f0fdf4;">
+          <optgroup label="Company Departments">
+            <option value="DEPT:Finance & Accounts Department">Finance &amp; Accounts Department</option>
+            <option value="DEPT:Operations & Safari Dispatch">Operations &amp; Safari Dispatch</option>
+            <option value="DEPT:Reservations & Ticketing Desk">Reservations &amp; Ticketing Desk</option>
+            <option value="DEPT:Executive Management & Director">Executive Management &amp; Director</option>
+            <option value="DEPT:Fleet & Logistics Department">Fleet &amp; Logistics Department</option>
+          </optgroup>
+          <?php if (!empty($internalMailRecipients)): ?><optgroup label="Registered Staff &amp; Users"><?php foreach ($internalMailRecipients as $uRec): ?><option value="<?= (int)$uRec['user_id'] ?>"><?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?>)</option><?php endforeach; ?></optgroup><?php endif; ?>
+        </select>
+        <span id="repMailAllActiveBadge" style="display:none; flex:1; font-size:12.5px; color:#00f59b; font-weight:700; padding:6px 10px; background:#13201b; border:1px dashed #00f59b; border-radius:6px;">&#128226; Broadcasts to all 5 Company Departments &amp; all Active Staff/Admin accounts</span>
+        <button type="button" onclick="sendMiniReportInternalMail()" class="btn" style="margin:0; padding:7px 14px; font-size:12.5px; font-weight:800; background:#38bdf8; color:#06110d; white-space:nowrap;">&#128232; Dispatch Mail</button>
+      </div>
+      <div id="repMailManyCheckboxes" style="display:none; margin-top:10px; padding:10px; background:#13201b; border:1px solid #1e332b; border-radius:8px; max-height:115px; overflow-y:auto;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:12px;">
+          <?php foreach (["Finance & Accounts Department","Operations & Safari Dispatch","Reservations & Ticketing Desk","Executive Management & Director","Fleet & Logistics Department"] as $dName): ?>
+            <label style="margin:0; display:inline-flex; align-items:center; gap:5px; color:#ffb703; cursor:pointer;"><input type="checkbox" class="rep-many-chk" value="DEPT:<?= htmlspecialchars($dName) ?>" style="width:auto; margin:0;"> <?= htmlspecialchars($dName) ?></label>
           <?php endforeach; ?>
-        </optgroup>
-        <?php endif; ?>
-      </select>
-      <button type="button" onclick="sendMiniReportInternalMail()" class="btn" style="margin:0; padding:7px 14px; font-size:12.5px; font-weight:800; background:#38bdf8; color:#06110d;">&#128232; Dispatch to In-System Mail</button>
+          <?php foreach ($internalMailRecipients as $uRec): ?>
+            <label style="margin:0; display:inline-flex; align-items:center; gap:5px; color:#f0fdf4; cursor:pointer;"><input type="checkbox" class="rep-many-chk" value="<?= (int)$uRec['user_id'] ?>" style="width:auto; margin:0;"> <?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?>)</label>
+          <?php endforeach; ?>
+        </div>
+      </div>
     </div>
     <div id="repMiniDispatchStatus" style="display:none; padding:8px 18px; background:#0f291e; color:#00f59b; font-size:12.5px; font-weight:700;"></div>
     <div style="padding:12px 18px; background:#0f1a15; border-top:1px solid #1e332b; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
@@ -976,15 +988,34 @@ function downloadSortedMiniReportPdf() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
 }
 
+function toggleMiniMailMode() {
+  var mode = document.getElementById("repMailDispatchMode")?.value || "single";
+  var singleSel = document.getElementById("repMailRecipientSel");
+  var manyBox   = document.getElementById("repMailManyCheckboxes");
+  var allBadge  = document.getElementById("repMailAllActiveBadge");
+  if (singleSel) singleSel.style.display = (mode === "single") ? "inline-block" : "none";
+  if (manyBox)   manyBox.style.display   = (mode === "many") ? "block" : "none";
+  if (allBadge)  allBadge.style.display  = (mode === "all_active") ? "inline-block" : "none";
+}
+
 function sendMiniReportInternalMail() {
+  var mode   = document.getElementById("repMailDispatchMode")?.value || "single";
   var recSel = document.getElementById("repMailRecipientSel");
   var stBox  = document.getElementById("repMiniDispatchStatus");
-  if (!recSel || !recSel.value) { alert("Please select a recipient."); return; }
   var fd = new FormData();
   fd.append("send_mini_report_internal_mail", "1");
-  fd.append("recipient_user_id", recSel.value);
+  fd.append("dispatch_mode", mode);
   fd.append("report_subject", window.PT_MINI_REPORT_DATA.title);
   fd.append("report_body", window.PT_MINI_REPORT_DATA.plainText);
+
+  if (mode === "single") {
+    if (!recSel || !recSel.value) { alert("Please select a recipient."); return; }
+    fd.append("recipient_user_id", recSel.value);
+  } else if (mode === "many") {
+    var checked = Array.from(document.querySelectorAll(".rep-many-chk:checked")).map(function (c) { return c.value; });
+    if (!checked.length) { alert("Tick at least one department or staff member in the 1-to-Many list."); return; }
+    checked.forEach(function (v) { fd.append("recipient_targets[]", v); });
+  }
 
   fetch("reports.php", { method: "POST", body: fd })
     .then(function (r) { return r.json(); })
