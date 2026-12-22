@@ -320,7 +320,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
     <table id="reportsBookingsTbl">
         <tr><th>ID</th><th>Tourist</th><th>Package &amp; Destination</th><th>Travel Date &amp; Submitted</th><th>Guests</th><th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th><th>Status</th><th>Reason / Note</th></tr>
-        <?php if (empty($rows)): ?><tr><td colspan="8" style="text-align:center;">No bookings found under this filter.</td></tr><?php else: foreach ($rows as $r): $rawBooked = (string)($r['booked_at'] ?? $r['travel_date'] ?? ''); $isoDay = substr($rawBooked, 0, 10); $utcEpoch = ($rawBooked !== '') ? (strtotime($rawBooked . ' UTC') ?: 0) : 0; ?>
+        <?php if (empty($rows)): ?><tr><td colspan="8" style="text-align:center;">No bookings found under this filter.</td></tr><?php else: foreach ($rows as $r): $rawBooked = trim((string)($r['booked_at'] ?? '')); $isoDay = substr($rawBooked !== '' ? $rawBooked : (string)($r['travel_date'] ?? ''), 0, 10); $utcEpoch = (strlen($rawBooked) >= 19) ? (strtotime($rawBooked . ' UTC') ?: 0) : 0; ?>
             <tr class="rep-bk-row" data-status="<?= htmlspecialchars(strtolower($r['status'] ?? '')) ?>" data-iso-date="<?= htmlspecialchars($isoDay) ?>" data-utc-epoch="<?= (int)$utcEpoch ?>"><td>#<?= (int)$r['booking_id'] ?></td><td><?= htmlspecialchars($r['full_name']) ?><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['email']) ?></small></td><td><strong><?= htmlspecialchars($r['title']) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($r['destination']) ?></small></td><td><?= formatUgDate($r['travel_date']) ?><?php if (!empty($r['booked_at'])): ?><br><small style="color:#38bdf8;">Booked: <?= formatUgDateTime($r['booked_at']) ?></small><?php endif; ?></td><td><?= (int)$r['num_guests'] ?></td><td><?= formatMoney((float)$r['total_cost']) ?></td><td><span class="badge badge-<?= htmlspecialchars($r['status']) ?>"><?= htmlspecialchars($r['status']) ?></span></td><td><?= htmlspecialchars($r['status_reason'] ?? '') ?></td></tr>
         <?php endforeach; endif; ?>
     </table>
@@ -362,7 +362,7 @@ function repApplySmartFilter() {
   var yestDt  = new Date(todayDt); yestDt.setDate(todayDt.getDate() - 1);
   var selYear = yrSel ? yrSel.value : String(todayDt.getFullYear());
   var selCal  = calInp ? calInp.value : "";
-  var nowSec  = Math.floor(Date.now() / 1000);
+  if (typeof window.REP_SRV_OFFSET_SEC === "undefined") { window.REP_SRV_OFFSET_SEC = <?= time() ?> - Math.floor(Date.now() / 1000); } var nowSec = Math.floor(Date.now() / 1000) + window.REP_SRV_OFFSET_SEC;
   var shown   = 0;
 
   document.querySelectorAll("#reportsBookingsTbl tr.rep-bk-row").forEach(function (tr) {
@@ -372,7 +372,7 @@ function repApplySmartFilter() {
     var okCat = (cat === "all" || rSt === cat);
     var okDt = true;
     if (preset !== "all") {
-      if (preset === "last_hour") { okDt = (ep > 0 && (nowSec - ep) <= 3600); }
+      if (preset === "last_hour") { var diffSec = nowSec - ep; okDt = (ep > 0 && diffSec >= -60 && diffSec <= 3600); }
       else if (!iso || iso.length < 10) { okDt = false; }
       else {
         var dp = iso.split("-"), d = new Date(parseInt(dp[0], 10), parseInt(dp[1], 10) - 1, parseInt(dp[2], 10));
