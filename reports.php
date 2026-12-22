@@ -2,6 +2,28 @@
 require 'db.php';
 require_once 'currency_helper.php';
 
+// ADMIN: SAVE PDF SNAPSHOT FOR WHATSAPP PORTAL LINK SHARING
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_whatsapp_pdf_snapshot'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $pdfB64 = (string)($_POST['pdf_base64'] ?? '');
+    if ($pdfB64 === '') {
+        echo json_encode(['status' => 'error', 'url' => '']);
+        exit;
+    }
+    if (!is_dir(__DIR__ . '/uploads')) { @mkdir(__DIR__ . '/uploads', 0755, true); }
+    $fname = 'PDTU_Report_' . date('Ymd_His') . '_' . random_int(100, 999) . '.pdf';
+    $bin = base64_decode($pdfB64, true);
+    if ($bin !== false && @file_put_contents(__DIR__ . '/uploads/' . $fname, $bin) !== false) {
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $base   = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
+        $fullUrl = $scheme . '://' . $host . $base . '/uploads/' . $fname;
+        echo json_encode(['status' => 'ok', 'url' => $fullUrl, 'filename' => $fname]);
+    } else {
+        echo json_encode(['status' => 'error', 'url' => '']);
+    }
+    exit;
+}
 // ADMIN: SEND SORTED MINI-REPORT VIA IN-SYSTEM MAIL SERVICE (1-TO-1, 1-TO-MANY & 1-TO-ALL ACTIVE)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_internal_mail'])) {
     header('Content-Type: application/json; charset=utf-8');
@@ -850,7 +872,7 @@ function printSortedMiniReport() {
   w.document.close();
 }
 
-function downloadSortedMiniReportPdf() {
+function buildSortedMiniReportPdfBlob() {
   // Ruled Landscape A4 (842 x 595 pt) Excel-style Colored Table PDF 1.4 Vector Builder
   var data = window.PT_MINI_REPORT_DATA;
   var rows = data.rows || [];
@@ -1006,7 +1028,11 @@ function downloadSortedMiniReportPdf() {
   }
   pdf += "trailer << /Size " + nextId + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
 
-  var blob = new Blob([pdf], { type: "application/pdf" });
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+function downloadSortedMiniReportPdf() {
+  var blob = buildSortedMiniReportPdfBlob();
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
@@ -1015,6 +1041,63 @@ function downloadSortedMiniReportPdf() {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+async function shareSortedMiniReportWhatsApp() {
+  var stBox = document.getElementById("repMiniDispatchStatus");
+  if (stBox) {
+    stBox.style.display = "block";
+    stBox.style.color = "#38bdf8";
+    stBox.textContent = "⏳ Preparing PDF report and connecting to WhatsApp Portal...";
+  }
+  var pdfBlob = buildSortedMiniReportPdfBlob();
+  var fileName = "PDTU_Mini_Report_" + new Date().toISOString().slice(0, 10) + ".pdf";
+
+  // 1. If device supports native PDF file sharing (Android/iOS/Windows Share Sheet), share the actual PDF file directly
+  try {
+    var pdfFile = new File([pdfBlob], fileName, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+      await navigator.share({
+        title: window.PT_MINI_REPORT_DATA.title,
+        text: window.PT_MINI_REPORT_DATA.subtitle,
+        files: [pdfFile]
+      });
+      if (stBox) { stBox.style.color = "#00f59b"; stBox.textContent = "✅ PDF file shared via device share sheet!"; }
+      return;
+    }
+  } catch (eNative) {}
+
+  // 2. Upload PDF snapshot to server so WhatsApp Portal opens with a direct clickable PDF download link + formatted report
+  var pdfUrl = "";
+  try {
+    var b64 = await new Promise(function (resolve) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result || "").split(",")[1] || ""); };
+      r.readAsDataURL(pdfBlob);
+    });
+    var fd = new FormData();
+    fd.append("save_whatsapp_pdf_snapshot", "1");
+    fd.append("pdf_base64", b64);
+    var resp = await fetch("reports.php", { method: "POST", body: fd });
+    var j = await resp.json();
+    if (j && j.status === "ok" && j.url) pdfUrl = j.url;
+  } catch (eUp) {}
+
+  // Also download the PDF locally so Admin has the file ready to drag-and-drop into WhatsApp if desired
+  downloadSortedMiniReportPdf();
+
+  var msgText = "*" + window.PT_MINI_REPORT_DATA.title + "*\n"
+              + (pdfUrl ? ("📄 *Download Official PDF Report:* " + pdfUrl + "\n\n") : "")
+              + window.PT_MINI_REPORT_DATA.plainText;
+
+  var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+  var waPortalUrl = (isMobile ? "https://whatsapp.com" : "https://whatsapp.com") + encodeURIComponent(msgText);
+  window.open(waPortalUrl, "_blank", "noopener");
+
+  if (stBox) {
+    stBox.style.color = "#00f59b";
+    stBox.textContent = "✅ WhatsApp Portal opened with your official PDF link & report summary (PDF also saved locally)!";
+  }
 }
 
 function toggleMiniMailMode() {
@@ -1060,10 +1143,7 @@ function sendMiniReportInternalMail() {
     });
 }
 
-function shareSortedMiniReportWhatsApp() {
-  var txt = encodeURIComponent(window.PT_MINI_REPORT_DATA.plainText);
-  window.open("https://whatsapp.com" + txt, "_blank");
-}
+
 
 function shareSortedMiniReportEmail() {
   var sub = encodeURIComponent(window.PT_MINI_REPORT_DATA.title);
