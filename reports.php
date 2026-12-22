@@ -821,7 +821,7 @@ function downloadSortedMiniReportPdf() {
   objs[fontBoldId] = fontBoldId + " 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj";
 
   var pdf = "%PDF-1.4\n";
-  var offsets =;
+  var offsets = [];
   for (var id = 1; id < nextId; id++) {
     offsets[id] = pdf.length;
     pdf += objs[id] + "\n";
