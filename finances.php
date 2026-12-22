@@ -28,21 +28,79 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 
 $message = '';
 
-// Record Financial Ledger Entry (Operational Expenses, Liabilities, Owner Capital)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_ledger_entry'])) {
-    $entryType = $_POST['entry_type'];
-    $title     = trim($_POST['account_title']);
-    $amountUsd = max(0, (float)$_POST['amount_usd']);
-    $entryDate = $_POST['entry_date'];
-
-    $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_title, amount_usd, entry_date) VALUES (?, ?, ?, ?)");
-    $stmt->execute([$entryType, $title, $amountUsd, $entryDate]);
-    $message = "Financial ledger entry recorded successfully.";
+foreach ([
+    "ALTER TABLE financial_ledger ADD COLUMN voucher_ref VARCHAR(60) NULL",
+    "ALTER TABLE financial_ledger ADD COLUMN payee_name VARCHAR(120) NULL",
+    "ALTER TABLE financial_ledger ADD COLUMN disbursement_channel VARCHAR(80) NULL",
+    "ALTER TABLE financial_ledger ADD COLUMN recorded_by VARCHAR(100) NULL"
+] as $ddl) {
+    try { $pdo->exec($ddl); } catch (Throwable $e) {}
 }
 
-if (isset($_GET['delete_entry'])) {
-    $pdo->prepare("DELETE FROM financial_ledger WHERE entry_id = ?")->execute([(int)$_GET['delete_entry']]);
-    $message = "Ledger entry removed.";
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_ledger_entry'])) {
+    $entryType   = trim((string)($_POST['entry_type'] ?? 'Operational Expense'));
+    $title       = trim((string)($_POST['account_title'] ?? ''));
+    $payeeName   = trim((string)($_POST['payee_name'] ?? ''));
+    $channel     = trim((string)($_POST['disbursement_channel'] ?? 'Petty Cash'));
+    $amountUsd   = max(0, (float)($_POST['amount_usd'] ?? 0));
+    $rawDate     = (string)($_POST['entry_date'] ?? date('Y-m-d'));
+    $entryDate   = function_exists('normalizeUgDateToIso') ? normalizeUgDateToIso($rawDate) : $rawDate;
+    if ($entryDate === '') { $entryDate = date('Y-m-d'); }
+
+    $voucherRef  = trim((string)($_POST['voucher_ref'] ?? ''));
+    if ($voucherRef === '') {
+        $nextLedId = (int)$pdo->query("SELECT COALESCE(MAX(entry_id), 0) + 1 FROM financial_ledger")->fetchColumn();
+        $voucherRef = sprintf('PDTU-EXP-%04d-L%05d', random_int(1000, 9999), $nextLedId);
+    }
+    $recBy = trim((string)($_SESSION['full_name'] ?? 'System Admin'));
+
+    $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_title, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->execute([$entryType, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
+    $message = "Financial ledger entry ($entryType — $voucherRef) recorded for $" . number_format($amountUsd, 2) . " and posted to Income Statement & Balance Sheet.";
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ledger_bulk_action'])) {
+    if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+    $op     = (string)($_POST['ledger_op'] ?? '');
+    $idList = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)($_POST['ledger_ids'] ?? ''))), fn($x) => $x > 0)));
+    if ($op === 'delete_all') {
+        $snap = $pdo->query("SELECT * FROM financial_ledger")->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($snap)) {
+            if (!isset($_SESSION['pt_crud_undo_stack'])) $_SESSION['pt_crud_undo_stack'] = [];
+            $_SESSION['pt_crud_undo_stack'][] = ['label' => "Delete All Ledger Entries (" . count($snap) . ")", 'entity' => 'ledger_restore', 'rows' => $snap, 'time' => date('d/m/Y H:i:s')];
+            $pdo->exec("DELETE FROM financial_ledger");
+            $message = "All " . count($snap) . " ledger entries deleted. Click Undo to restore.";
+        } else {
+            $message = "No ledger entries available to delete.";
+        }
+    } elseif ($op === 'delete_selected' && !empty($idList)) {
+        $in = implode(',', $idList);
+        $snap = $pdo->query("SELECT * FROM financial_ledger WHERE entry_id IN ($in)")->fetchAll(PDO::FETCH_ASSOC);
+        if (!empty($snap)) {
+            if (!isset($_SESSION['pt_crud_undo_stack'])) $_SESSION['pt_crud_undo_stack'] = [];
+            $_SESSION['pt_crud_undo_stack'][] = ['label' => "Delete Ledger Entries ($in)", 'entity' => 'ledger_restore', 'rows' => $snap, 'time' => date('d/m/Y H:i:s')];
+            $pdo->exec("DELETE FROM financial_ledger WHERE entry_id IN ($in)");
+            $message = count($snap) . " selected ledger entry(ies) deleted. Click Undo to restore.";
+        }
+    }
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ledger_undo_action'])) {
+    if (session_status() === PHP_SESSION_NONE) { @session_start(); }
+    if (!empty($_SESSION['pt_crud_undo_stack'])) {
+        $last = array_pop($_SESSION['pt_crud_undo_stack']);
+        if (($last['entity'] ?? '') === 'ledger_restore') {
+            foreach (($last['rows'] ?? []) as $r) {
+                $cols = array_keys($r);
+                $ph   = implode(',', array_fill(0, count($cols), '?'));
+                $upd  = implode(',', array_map(fn($c) => "`$c`=VALUES(`$c`)", $cols));
+                $pdo->prepare("INSERT INTO financial_ledger (`" . implode('`,`', $cols) . "`) VALUES ($ph) ON DUPLICATE KEY UPDATE $upd")->execute(array_values($r));
+            }
+            $message = "Undo Successful: Restored " . count($last['rows']) . " financial ledger record(s).";
+        }
+    } else {
+        $message = "Nothing to undo.";
+    }
 }
 
 // =========================================================================
