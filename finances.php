@@ -238,7 +238,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         </form>
     </div>
 
-    <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:auto;">Active View: ALL &bull; All Time</span>
+    <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: ALL &bull; All Time</span>
 </div>
 <script>
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
@@ -314,7 +314,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <?php $cY=(int)date("Y"); for($y=$cY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$cY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?>
   </select>
   <div id="ptPeriodCalWrap" style="display:none; width:175px;"><input type="date" id="ptPeriodCalInput" onchange="ptApplySmartPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
-  <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:auto;">Active View: All Bookings &bull; All Time</span>
+  <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: All Bookings &bull; All Time</span>
 </div>
 
     <!-- SIDE-BY-SIDE STATEMENT OF COMPREHENSIVE INCOME & BALANCE SHEET -->
