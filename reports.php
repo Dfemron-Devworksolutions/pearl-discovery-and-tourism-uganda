@@ -271,11 +271,13 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
             th { background: #e9ecef !important; font-weight: bold !important; }
             .badge { border: 1px solid #333 !important; background: #f8f9fa !important; color: #000000 !important; }
         }
-    </style>
+    @media print { @page { margin-bottom: 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; color: #14532d; } } .pt-rep-print-endnote { display: flex !important; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 8px; border-top: 2px solid #f59e0b; font-size: 11px; color: #1e293b; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+</style>
 
 <style id="pt-report-watermark-style">
 .pt-report-watermark { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-32deg); font-size: 46px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: rgba(0, 245, 155, 0.06); pointer-events: none; user-select: none; z-index: 1; white-space: nowrap; text-align: center; line-height: 1.25; }
 @media print { .pt-report-watermark { display: block !important; position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) rotate(-32deg) !important; color: rgba(20, 83, 45, 0.08) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; z-index: 9999 !important; } }
+@media print { @page { margin-bottom: 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; color: #14532d; } } .pt-rep-print-endnote { display: flex !important; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 8px; border-top: 2px solid #f59e0b; font-size: 11px; color: #1e293b; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
 </style>
 <div class="pt-report-watermark" aria-hidden="true">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style="font-size:24px; letter-spacing:5px;">OFFICIAL MANAGEMENT REPORT</span></div>
 </head>
@@ -621,6 +623,7 @@ $albumLabels = [
         </tr>
         <?php endforeach; ?>
     </table>
+    <div class="pt-rep-print-endnote" style="margin-top:20px; padding:10px 14px; border-top:2px solid #f59e0b; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px;"><span>Prepared by and strictly for <span style="background:linear-gradient(90deg,#14532d,#047857); color:#fde68a; padding:3px 10px; border-radius:5px; font-weight:800; border:1px solid #f59e0b;">Pearl Discovery Tourism Uganda</span></span><strong style="color:#00f59b;">Official Analytics &amp; Management Ledger</strong></div>
 </div>
 </div>
 <?php include 'footer.php'; ?>
@@ -631,6 +634,7 @@ $albumLabels = [
 #repMiniScrollPreview thead tr th { background: #14532d !important; color: #ffffff !important; font-weight: 700 !important; padding: 8px !important; border: 1px solid #14532d !important; }
 #repMiniScrollPreview tbody tr td { background: #ffffff !important; color: #0f172a !important; padding: 7px 8px !important; border: 1px solid #cbd5e1 !important; }
 #repMiniScrollPreview tbody tr:nth-child(even) td { background: #f1f5f9 !important; color: #0f172a !important; }
+@media print { @page { margin-bottom: 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; color: #14532d; } } .pt-rep-print-endnote { display: flex !important; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 8px; border-top: 2px solid #f59e0b; font-size: 11px; color: #1e293b; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
 </style>
 <div id="repMiniReportOverlay" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(4,12,9,0.90); z-index:29000; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 65px rgba(0,0,0,0.95);">
@@ -769,7 +773,7 @@ function renderSortedMiniReportOrder() {
     + '<th style="border:1px solid #1b4332; padding:6px;">Package &amp; Destination</th><th style="border:1px solid #1b4332; padding:6px;">Travel / Booked</th>'
     + '<th style="border:1px solid #1b4332; padding:6px;">Guests</th><th style="border:1px solid #1b4332; padding:6px;">Amount</th>'
     + '<th style="border:1px solid #1b4332; padding:6px;">Status</th></tr></thead><tbody>' + tRowsHtml + '</tbody></table>'
-    + '<div style="margin-top:12px; font-size:11px; color:#64748b; border-top:1px solid #cbd5e1; padding-top:6px;">Prepared via Pearl Discovery &amp; Tourism Uganda Management Reporting Suite.</div></div>';
+    + '<div style="margin-top:12px; font-size:11px; color:#64748b; border-top:1px solid #cbd5e1; padding-top:6px;">Prepared by and strictly for <span style="background:linear-gradient(90deg,#14532d,#047857); color:#fde68a; padding:2px 9px; border-radius:4px; font-weight:800; letter-spacing:0.3px;">Pearl Discovery Tourism Uganda</span> &nbsp;|&nbsp; <strong style="color:#14532d;">Page 1 of 1</strong></div></div>';
 
   var plainLines = [
     "PEARL DISCOVERY AND TOURISM UGANDA - MANAGEMENT MINI-REPORT",
@@ -800,7 +804,8 @@ function closeSortedMiniReportModal() {
 function printSortedMiniReport() {
   var w = window.open("", "_blank", "width=1050,height=740");
   if (!w) return;
-  var printCss = "<style>@page{size:A4 landscape;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:Arial,sans-serif;margin:0;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th{background:#14532d!important;color:#ffffff!important;border:1px solid #0f172a!important;padding:7px!important;text-align:left;}td{border:1px solid #94a3b8!important;padding:6px 7px!important;}tr:nth-child(even) td{background:#ecfdf5!important;}tr:nth-child(odd) td{background:#ffffff!important;}</style>";
+  var printCss = "<style>@page{size:A4 landscape;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:Arial,sans-serif;margin:0;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th{background:#14532d!important;color:#ffffff!important;border:1px solid #0f172a!important;padding:7px!important;text-align:left;}td{border:1px solid #94a3b8!important;padding:6px 7px!important;}tr:nth-child(even) td{background:#ecfdf5!important;}tr:nth-child(odd) td{background:#ffffff!important;}@media print { @page { margin-bottom: 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: Arial, sans-serif; font-size: 10px; font-weight: bold; color: #14532d; } } .pt-rep-print-endnote { display: flex !important; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 8px; border-top: 2px solid #f59e0b; font-size: 11px; color: #1e293b; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+</style>";
   w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title>" + printCss + "</head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
   w.document.close();
 }
@@ -930,12 +935,17 @@ function downloadSortedMiniReportPdf() {
   var fontRegId = nextId++;
   var fontBoldId = nextId++;
 
-  pagesOps.forEach(function (opStr) {
+  var totalPgs = pagesOps.length;
+  pagesOps.forEach(function (opStr, pgIdx) {
+    var footerRule = "0.961 0.620 0.043 rg 28 24 786 1.5 re f";
+    var endnoteOp  = "BT /F1 8.5 Tf 0.28 0.33 0.41 rg 28 13 Td (Prepared by and strictly for ) Tj /F2 8.5 Tf 0.078 0.325 0.176 rg (Pearl Discovery Tourism Uganda) Tj ET";
+    var pageNumOp  = "BT /F2 8.5 Tf 0.078 0.325 0.176 rg 745 13 Td (Page " + (pgIdx + 1) + " of " + totalPgs + ") Tj ET";
+    var fullOpStr  = opStr + "\n" + footerRule + "\n" + endnoteOp + "\n" + pageNumOp;
     var pId = nextId++;
     var cId = nextId++;
     pageIds.push(pId);
     objs[pId] = pId + " 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Contents " + cId + " 0 R /Resources << /Font << /F1 " + fontRegId + " 0 R /F2 " + fontBoldId + " 0 R >> /ExtGState << /GS1 << /Type /ExtGState /ca 0.10 /CA 0.10 >> >> >> >> endobj";
-    objs[cId] = cId + " 0 obj << /Length " + opStr.length + " >> stream\n" + opStr + "\nendstream endobj";
+    objs[cId] = cId + " 0 obj << /Length " + fullOpStr.length + " >> stream\n" + fullOpStr + "\nendstream endobj";
   });
 
   objs[1] = "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj";
