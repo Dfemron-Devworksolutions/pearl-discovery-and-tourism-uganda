@@ -39,31 +39,45 @@ foreach ([
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_ledger_entry'])) {
-    $entryType   = trim((string)($_POST['entry_type'] ?? 'Operational Expense'));
-    $title       = trim((string)($_POST['account_title'] ?? ''));
-    $payeeName   = trim((string)($_POST['payee_name'] ?? ''));
-    $channel     = trim((string)($_POST['disbursement_channel'] ?? 'Petty Cash'));
-    $amountUsd   = max(0, (float)($_POST['amount_usd'] ?? 0));
-    $rawDate     = (string)($_POST['entry_date'] ?? date('Y-m-d'));
-    $entryDate   = function_exists('normalizeUgDateToIso') ? normalizeUgDateToIso($rawDate) : $rawDate;
-    if ($entryDate === '') { $entryDate = date('Y-m-d'); }
-
-    $voucherRef  = trim((string)($_POST['voucher_ref'] ?? ''));
-    if ($voucherRef === '') {
-        $nextLedId = (int)$pdo->query("SELECT COALESCE(MAX(entry_id), 0) + 1 FROM financial_ledger")->fetchColumn();
-        $voucherRef = sprintf('PDTU-EXP-%04d-L%05d', random_int(1000, 9999), $nextLedId);
-    }
-    $recBy = trim((string)($_SESSION['full_name'] ?? 'System Admin'));
-
-    $mappedAcctType = (stripos($entryType, 'Expense') !== false) ? 'Expense' : ((stripos($entryType, 'Liability') !== false) ? 'Liability' : 'Asset');
     try {
-        $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_type, account_title, description, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$entryType, $mappedAcctType, $title, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
-    } catch (Throwable $eIns) {
-        $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_title, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$entryType, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
+        $entryType   = trim((string)($_POST['entry_type'] ?? 'Operational Expense'));
+        $title       = trim((string)($_POST['account_title'] ?? ''));
+        $payeeName   = trim((string)($_POST['payee_name'] ?? ''));
+        $channel     = trim((string)($_POST['disbursement_channel'] ?? 'Petty Cash'));
+        $amountUsd   = max(0, (float)($_POST['amount_usd'] ?? 0));
+        $rawDate     = trim((string)($_POST['entry_date'] ?? date('Y-m-d')));
+        $entryDate   = function_exists('normalizeUgDateToIso') ? normalizeUgDateToIso($rawDate) : $rawDate;
+        if ($entryDate === '') { $entryDate = date('Y-m-d'); }
+
+        $voucherRef  = trim((string)($_POST['voucher_ref'] ?? ''));
+        if ($voucherRef === '') {
+            $nextLedId = (int)$pdo->query("SELECT COALESCE(MAX(entry_id), 0) + 1 FROM financial_ledger")->fetchColumn();
+            $voucherRef = sprintf('PDTU-EXP-%04d-L%05d', random_int(1000, 9999), $nextLedId);
+        }
+        $recBy = trim((string)($_SESSION['full_name'] ?? 'System Admin'));
+
+        $cols = $pdo->query("SHOW COLUMNS FROM financial_ledger")->fetchAll(PDO::FETCH_COLUMN);
+        $dataMap = [];
+        if (in_array('entry_type', $cols, true))           $dataMap['entry_type'] = $entryType;
+        if (in_array('account_type', $cols, true))         $dataMap['account_type'] = (stripos($entryType, 'Expense') !== false) ? 'Expense' : ((stripos($entryType, 'Liability') !== false) ? 'Liability' : 'Asset');
+        if (in_array('account_title', $cols, true))        $dataMap['account_title'] = $title;
+        if (in_array('description', $cols, true))          $dataMap['description'] = $title . ($payeeName !== '' ? " (Payee: $payeeName)" : '');
+        if (in_array('payee_name', $cols, true))           $dataMap['payee_name'] = $payeeName;
+        if (in_array('disbursement_channel', $cols, true)) $dataMap['disbursement_channel'] = $channel;
+        if (in_array('voucher_ref', $cols, true))          $dataMap['voucher_ref'] = $voucherRef;
+        if (in_array('recorded_by', $cols, true))          $dataMap['recorded_by'] = $recBy;
+        if (in_array('amount_usd', $cols, true))           $dataMap['amount_usd'] = $amountUsd;
+        if (in_array('entry_date', $cols, true))           $dataMap['entry_date'] = $entryDate;
+
+        $colNames = array_keys($dataMap);
+        $placeholders = implode(',', array_fill(0, count($colNames), '?'));
+        $sql = "INSERT INTO financial_ledger (`" . implode('`,`', $colNames) . "`) VALUES ($placeholders)";
+        $pdo->prepare($sql)->execute(array_values($dataMap));
+
+        $message = "Recorded $entryType ($voucherRef): $title — $" . number_format($amountUsd, 2) . " reflected in Income Statement & Balance Sheet.";
+    } catch (Throwable $ex) {
+        $message = "Ledger Insert Error: " . $ex->getMessage();
     }
-    $message = "Financial ledger entry ($entryType — $voucherRef) recorded for $" . number_format($amountUsd, 2) . " and posted to Income Statement & Balance Sheet.";
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ledger_bulk_action'])) {
