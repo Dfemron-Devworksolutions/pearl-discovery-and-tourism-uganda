@@ -2,6 +2,71 @@
 require 'db.php';
 require_once 'currency_helper.php';
 
+// ADMIN: SEND SORTED MINI-REPORT VIA IN-SYSTEM MAIL SERVICE (system_mails)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_internal_mail'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    $targetRaw = trim((string)($_POST['recipient_user_id'] ?? ''));
+    $subject   = trim((string)($_POST['report_subject'] ?? 'Management Mini-Report'));
+    $bodyTxt   = trim((string)($_POST['report_body'] ?? ''));
+
+    if ($targetRaw === '' || $bodyTxt === '') {
+        echo json_encode(['status' => 'error', 'message' => 'Please select a department or recipient first.']);
+        exit;
+    }
+
+    try {
+        $senderId = (int)($_SESSION['user_id'] ?? 0);
+        if ($senderId <= 0) {
+            $senderId = (int)($pdo->query("SELECT user_id FROM users WHERE role = 'admin' ORDER BY user_id ASC LIMIT 1")->fetchColumn() ?: 1);
+        }
+        $sStmt = $pdo->prepare("SELECT full_name, role, department_name FROM users WHERE user_id = ? LIMIT 1");
+        $sStmt->execute([$senderId]);
+        $sRow = $sStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        $senderName = trim((string)($sRow['full_name'] ?? ($_SESSION['full_name'] ?? 'System Administrator')));
+        $senderRole = trim((string)($sRow['role'] ?? 'admin'));
+        $senderDept = trim((string)($sRow['department_name'] ?? 'Administration'));
+
+        if (strpos($targetRaw, 'DEPT:') === 0) {
+            $recType  = 'department';
+            $recValue = substr($targetRaw, 5);
+            $destLabel = $recValue;
+        } else {
+            $recType  = 'individual';
+            $uStmt = $pdo->prepare("SELECT email, full_name FROM users WHERE user_id = ? LIMIT 1");
+            $uStmt->execute([(int)$targetRaw]);
+            $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
+            $recValue  = $uRow ? trim((string)$uRow['email']) : $targetRaw;
+            $destLabel = $uRow ? trim((string)$uRow['full_name']) . " ($recValue)" : $recValue;
+        }
+
+        // Save printable mini-report snapshot in uploads/ so recipient can also open/download attachment in Mail Center
+        $attPath = null;
+        $attName = null;
+        if (!is_dir(__DIR__ . '/uploads')) { @mkdir(__DIR__ . '/uploads', 0755, true); }
+        $safeFile = 'PDTU_Mini_Report_' . date('Ymd_His') . '_' . random_int(100, 999) . '.txt';
+        if (@file_put_contents(__DIR__ . '/uploads/' . $safeFile, $bodyTxt) !== false) {
+            $attPath = 'uploads/' . $safeFile;
+            $attName = $safeFile;
+        }
+
+        $ins = $pdo->prepare("
+            INSERT INTO system_mails
+            (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body, attachment_path, attachment_name)
+            VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $ins->execute([
+            $senderId, $senderName, $senderRole, $senderDept !== '' ? $senderDept : 'Management',
+            $recType, $recValue, $subject, $bodyTxt, $attPath, $attName
+        ]);
+
+        echo json_encode(['status' => 'ok', 'message' => "Mini-Report dispatched cleanly to $destLabel in System Mail!"]);
+    } catch (Throwable $e) {
+        echo json_encode(['status' => 'error', 'message' => 'Mail Dispatch Error: ' . $e->getMessage()]);
+    }
+    exit;
+}
+
+
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
