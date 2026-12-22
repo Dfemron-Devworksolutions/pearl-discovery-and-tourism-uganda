@@ -801,12 +801,7 @@ function printSortedMiniReport() {
   var w = window.open("", "_blank", "width=1050,height=740");
   if (!w) return;
   var printCss = "<style>@page{size:A4 landscape;margin:10mm;}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:Arial,sans-serif;margin:0;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:11.5px;}th{background:#14532d!important;color:#ffffff!important;border:1px solid #0f172a!important;padding:7px!important;text-align:left;}td{border:1px solid #94a3b8!important;padding:6px 7px!important;}tr:nth-child(even) td{background:#ecfdf5!important;}tr:nth-child(odd) td{background:#ffffff!important;}</style>";
-  w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title>" + printCss + "<style id="pt-report-watermark-style">
-.pt-report-watermark { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-32deg); font-size: 46px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase; color: rgba(0, 245, 155, 0.06); pointer-events: none; user-select: none; z-index: 1; white-space: nowrap; text-align: center; line-height: 1.25; }
-@media print { .pt-report-watermark { display: block !important; position: fixed !important; top: 50% !important; left: 50% !important; transform: translate(-50%, -50%) rotate(-32deg) !important; color: rgba(20, 83, 45, 0.13) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; z-index: 9999 !important; } }
-</style>
-<div class="pt-report-watermark" aria-hidden="true">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style="font-size:24px; letter-spacing:5px;">OFFICIAL MANAGEMENT REPORT</span></div>
-</head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
+  w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title>" + printCss + "</head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
   w.document.close();
 }
 
