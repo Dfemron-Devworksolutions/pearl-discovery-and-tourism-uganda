@@ -1586,6 +1586,8 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 
+
+
 <script id="pt-smart-sorter-engine">
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
 function ptGetKampalaTodayIso(){var pts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var m={};pts.forEach(function(p){m[p.type]=p.value;});return m.year+"-"+m.month+"-"+m.day;}
@@ -1611,30 +1613,34 @@ function ptApplySmartPeriodFilter(){
     if(preset==="last_month"){var lm=new Date(todayDt.getFullYear(),todayDt.getMonth()-1,1);return d.getFullYear()===lm.getFullYear()&&d.getMonth()===lm.getMonth();}
     if(preset==="year")return String(d.getFullYear())===String(selYear);if(preset==="calendar")return !selCal||isoStr===selCal;return true;
   }
-  function matchStatus(rowLow,rSt){
+  function matchCat(rowLow,rSt){
     if(stTab==="all")return true;
     if(stTab==="completed")return (rSt==="completed"||rSt==="concluded"||rowLow.indexOf("completed")!==-1||rowLow.indexOf("concluded")!==-1);
     return (rSt===stTab||rowLow.indexOf(stTab)!==-1);
   }
-  var shownCount=0,countedPrimary=false;
-  document.querySelectorAll("table").forEach(function(tbl){
-    var rows=tbl.querySelectorAll("tr");if(rows.length<=1)return;var hdrTxt=(rows[0].textContent||"").toLowerCase();
-    var isTarget=(hdrTxt.indexOf("tourist")!==-1||hdrTxt.indexOf("pay id")!==-1||hdrTxt.indexOf("voucher")!==-1||hdrTxt.indexOf("travel date")!==-1);
-    if(!isTarget)return;
-    var isPrimary=(!countedPrimary&&(hdrTxt.indexOf("tourist")!==-1||hdrTxt.indexOf("voucher")!==-1));
-    if(isPrimary)countedPrimary=true;
+  var primaryTbl=document.getElementById("adminBookingsTbl")||document.getElementById("finLedgerTbl");
+  var shownCount=0;
+  var tables=primaryTbl?[primaryTbl]:Array.from(document.querySelectorAll("table"));
+  tables.forEach(function(tbl){
+    var rows=tbl.querySelectorAll("tr");
     for(var i=1;i<rows.length;i++){
       var tr=rows[i];if(tr.dataset.ptEmptyRow==="1"){tr.remove();continue;}
       var rowTxt=tr.textContent||"",rowLow=rowTxt.toLowerCase(),rSt=(tr.getAttribute("data-status")||"").toLowerCase();
-      var iso=tr.getAttribute("data-iso-date")||ptParseAnyDateToIso(rowTxt);
       if(rowLow.indexOf("no ")===0&&rowLow.indexOf("yet")!==-1)continue;
-      var isBookingTbl=(hdrTxt.indexOf("tourist")!==-1&&hdrTxt.indexOf("pay id")===-1);
-      var okSt=(!isBookingTbl||matchStatus(rowLow,rSt)),okDt=matchDate(iso);
-      tr.style.display=(okSt&&okDt)?"":"none";if(isPrimary&&okSt&&okDt)shownCount++;
+      var iso=tr.getAttribute("data-iso-date")||ptParseAnyDateToIso(rowTxt);
+      var okCat=matchCat(rowLow,rSt),okDt=matchDate(iso);
+      tr.style.display=(okCat&&okDt)?"":"none";
+      if(okCat&&okDt)shownCount++;
     }
   });
   var sumEl=document.getElementById("ptActiveFilterSummary");
-  if(sumEl){var pLabel=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:"All Time";if(preset==="year")pLabel="Year "+selYear;if(preset==="calendar"&&selCal)pLabel="Date "+selCal.split("-").reverse().join("/");var cLabel=catSel&&catSel.selectedOptions[0]?catSel.selectedOptions[0].textContent:stTab.toUpperCase();sumEl.textContent="Active View: "+cLabel+" • "+pLabel+" ("+shownCount+" Records)";}
+  if(sumEl){
+    var pLabel=sel.selectedOptions&&sel.selectedOptions[0]?sel.selectedOptions[0].textContent:"All Time";
+    if(preset==="year")pLabel="Year "+selYear;
+    if(preset==="calendar"&&selCal)pLabel="Date "+selCal.split("-").reverse().join("/");
+    var cLabel=catSel&&catSel.selectedOptions&&catSel.selectedOptions[0]?catSel.selectedOptions[0].textContent:stTab.toUpperCase();
+    sumEl.textContent="Active View: "+cLabel+" • "+pLabel+" ("+shownCount+" Records)";
+  }
 }
 window.ptApplyAdminPeriodFilter=ptApplySmartPeriodFilter;
 document.addEventListener("DOMContentLoaded",function(){
