@@ -73,13 +73,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_inte
         $senderRole = trim((string)($sRow['role'] ?? 'admin'));
         $senderDept = trim((string)($sRow['department_name'] ?? 'Administration'));
 
+        $htmlDoc = trim((string)($_POST['report_html'] ?? ''));
+        $storedBody = ($htmlDoc !== '') ? $htmlDoc : $bodyTxt;
+
         $attPath = null;
         $attName = null;
         if (!is_dir(__DIR__ . '/uploads')) { @mkdir(__DIR__ . '/uploads', 0755, true); }
-        $safeFile = 'PDTU_Mini_Report_' . date('Ymd_His') . '_' . random_int(100, 999) . '.txt';
-        if (@file_put_contents(__DIR__ . '/uploads/' . $safeFile, $bodyTxt) !== false) {
-            $attPath = 'uploads/' . $safeFile;
-            $attName = $safeFile;
+        $pdfB64 = (string)($_POST['pdf_base64'] ?? '');
+        $pdfBin = ($pdfB64 !== '') ? base64_decode($pdfB64, true) : false;
+        if ($pdfBin !== false && strlen($pdfBin) > 100) {
+            $safeFile = 'PDTU_Ruled_Mini_Report_' . date('Ymd_His') . '_' . random_int(100, 999) . '.pdf';
+            if (@file_put_contents(__DIR__ . '/uploads/' . $safeFile, $pdfBin) !== false) {
+                $attPath = 'uploads/' . $safeFile;
+                $attName = $safeFile;
+            }
+        } else {
+            $safeFile = 'PDTU_Mini_Report_' . date('Ymd_His') . '_' . random_int(100, 999) . '.html';
+            if (@file_put_contents(__DIR__ . '/uploads/' . $safeFile, $storedBody) !== false) {
+                $attPath = 'uploads/' . $safeFile;
+                $attName = $safeFile;
+            }
         }
 
         $ins = $pdo->prepare("
@@ -105,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_inte
             }
             $ins->execute([
                 $senderId, $senderName, $senderRole, $senderDept !== '' ? $senderDept : 'Management',
-                $recType, $recValue, $subject, $bodyTxt, $attPath, $attName
+                $recType, $recValue, $subject, $storedBody, $attPath, $attName
             ]);
         }
 
@@ -823,7 +836,7 @@ function renderSortedMiniReportOrder() {
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.status + '</td></tr>';
       }).join("");
 
-  var docHtml = "<div style=\"position:relative; font-family:Arial,sans-serif; color:#111827; overflow:hidden;\"><div style=\"position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.08); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;\">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style=\"font-size:20px; letter-spacing:4px;\">OFFICIAL MANAGEMENT REPORT</span></div>"
+  var docHtml = "<div class=\"pt-rich-mini-report\" style=\"position:relative; background:#f8fafc; padding:14px; border-radius:8px; font-family:Arial,sans-serif; color:#111827; overflow:hidden;\"><div style=\"position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:38px; font-weight:900; color:rgba(20,83,45,0.08); letter-spacing:2px; pointer-events:none; white-space:nowrap; text-align:center; z-index:9999; -webkit-print-color-adjust:exact; print-color-adjust:exact;\">PEARL DISCOVERY &amp; TOURISM UGANDA<br><span style=\"font-size:20px; letter-spacing:4px;\">OFFICIAL MANAGEMENT REPORT</span></div>"
     + '<div style="border-bottom:3px solid #1b4332; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">'
     + '<div><h2 style="margin:0; color:#1b4332; font-size:18px;">PEARL DISCOVERY AND TOURISM UGANDA</h2>'
     + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div>'
@@ -1110,7 +1123,7 @@ function toggleMiniMailMode() {
   if (allBadge)  allBadge.style.display  = (mode === "all_active") ? "inline-block" : "none";
 }
 
-function sendMiniReportInternalMail() {
+async function sendMiniReportInternalMail() {
   var mode   = document.getElementById("repMailDispatchMode")?.value || "single";
   var recSel = document.getElementById("repMailRecipientSel");
   var stBox  = document.getElementById("repMiniDispatchStatus");
@@ -1119,6 +1132,16 @@ function sendMiniReportInternalMail() {
   fd.append("dispatch_mode", mode);
   fd.append("report_subject", window.PT_MINI_REPORT_DATA.title);
   fd.append("report_body", window.PT_MINI_REPORT_DATA.plainText);
+  fd.append("report_html", window.PT_MINI_REPORT_DATA.htmlDoc);
+  try {
+    var pBlob = buildSortedMiniReportPdfBlob();
+    var pB64 = await new Promise(function (res) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result || "").split(",")[1] || ""); };
+      fr.readAsDataURL(pBlob);
+    });
+    if (pB64) fd.append("pdf_base64", pB64);
+  } catch (ePdf) {}
 
   if (mode === "single") {
     if (!recSel || !recSel.value) { alert("Please select a recipient."); return; }
