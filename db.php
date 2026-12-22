@@ -120,7 +120,7 @@ $options = [
 try {
     $pdo = new PDO($dsn, $user, $pass, $options);
 
-    try { $pdo->exec("SET time_zone = '+03:00'"); } catch (Throwable $eTz) {}
+    try { $pdo->exec("SET time_zone = '+00:00'"); } catch (Throwable $eTz) {}
 } catch (PDOException $e) {
     die("Database connection failed: " . $e->getMessage());
 }

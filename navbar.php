@@ -1186,7 +1186,8 @@ header nav a { color: #f0fdf4; text-decoration: none; }
                 </div>
             </div>
         <?php endif; ?>
-    </nav>
+    <span id="ptLiveHqClock" style="display:inline-flex; align-items:center; gap:6px; background:rgba(0,245,155,0.12); border:1px solid rgba(0,245,155,0.4); color:#00f59b; font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px; margin-left:8px;">&#128339; Syncing HQ Time...</span>
+</nav>
 </header>
 <?php
 require_once __DIR__ . '/rbac_helper.php';
@@ -1465,6 +1466,24 @@ document.addEventListener('click', function(e) {
       }
     });
   }
+    setInterval(function () {
+    var clk = document.getElementById("ptLiveHqClock");
+    if (!clk) return;
+    var now = new Date();
+    var userTz = "Africa/Kampala";
+    try { userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Kampala"; } catch (e) {}
+    function fmtNow(tz) {
+      var pts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz, day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+      }).formatToParts(now);
+      var m = {}; pts.forEach(function (p) { m[p.type] = p.value; });
+      return m.day + "/" + m.month + "/" + m.year + " " + m.hour + ":" + m.minute + ":" + m.second;
+    }
+    var hq = fmtNow("Africa/Kampala") + " EAT (HQ)";
+    var isEat = /^(Africa\/(Kampala|Nairobi|Dar_es_Salaam|Addis_Ababa|Mogadishu|Juba)|EAT)$/i.test(userTz);
+    clk.innerHTML = "&#128339; " + (isEat ? hq : (fmtNow(userTz) + " Local | " + hq));
+  }, 1000);
   function scanWholePage() {
     harmonizeUserAndHqTimers();
     document.querySelectorAll('input[type="date"]').forEach(upgradeDateInput);
