@@ -330,6 +330,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
         <select id="repPeriodSel" onchange="repApplySmartFilter()" style="width:auto; min-width:175px; margin:0 0 0 8px; padding:7px 10px; font-size:13px; border-color:#00f59b;"><option value="all">All Time (Every Record)</option><option value="last_hour">Last 1 Hour</option><option value="today">Today (24 Hours)</option><option value="yesterday">Yesterday</option><option value="this_week">This Week (Mon - Sun)</option><option value="last_week">Last Week</option><option value="this_month">This Month</option><option value="last_month">Last Month</option><option value="year">Specific Year (2026 / 2025...)</option><option value="calendar">Pick Calendar Date</option></select>
         <select id="repYearSel" onchange="repApplySmartFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;"><?php $rY=(int)date("Y"); for($y=$rY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$rY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?></select>
         <div id="repCalWrap" style="display:none; width:170px;"><input type="date" id="repCalInp" onchange="repApplySmartFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
+        <button type="button" onclick="openSortedMiniReportModal()" class="btn" style="margin:0 0 0 8px; padding:7px 14px; font-size:13px; font-weight:800; background:#00f59b; color:#06110d; white-space:nowrap;">&#128196; Generate Sorted PDF / Mini-Report</button>
         <span id="repRecordCounter" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:18px;">Active: All Bookings &bull; All Time (<?= count($rows) ?> Records)</span>
     </div>
 
@@ -553,5 +554,194 @@ $albumLabels = [
 </div>
 </div>
 <?php include 'footer.php'; ?>
+
+<div id="repMiniReportOverlay" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(4,12,9,0.90); z-index:29000; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 65px rgba(0,0,0,0.95);">
+    <div style="padding:14px 18px; background:#0f1a15; border-bottom:1px solid #1e332b; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div><h3 style="margin:0; color:#00f59b; font-size:18px;">&#128196; Management Mini-Report Preview &amp; Dispatch</h3><small id="repMiniSubTitle" style="color:#ffb703; font-size:12px;">Sorted Category Report</small></div>
+      <button type="button" onclick="closeSortedMiniReportModal()" style="background:#dc2626; border:1.5px solid #fca5a5; color:#fff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-weight:800; cursor:pointer;">X</button>
+    </div>
+    <div id="repMiniScrollPreview" style="padding:18px; overflow-y:auto; max-height:360px; background:#ffffff; color:#111827; font-size:13px; line-height:1.5;"></div>
+    <div style="padding:12px 18px; background:#0b1310; border-top:1px solid #1e332b; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <strong style="color:#ffb703; font-size:12.5px;">&#9993; Send via In-System Mail To:</strong>
+      <select id="repMailRecipientSel" style="flex:1; min-width:220px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#00f59b;">
+        <?php foreach ($internalMailRecipients as $uRec): ?>
+          <option value="<?= (int)$uRec['user_id'] ?>"><?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?> &mdash; <?= htmlspecialchars($uRec['email']) ?>)</option>
+        <?php endforeach; ?>
+      </select>
+      <button type="button" onclick="sendMiniReportInternalMail()" class="btn" style="margin:0; padding:7px 14px; font-size:12.5px; font-weight:800; background:#38bdf8; color:#06110d;">&#128232; Dispatch to In-System Mail</button>
+    </div>
+    <div id="repMiniDispatchStatus" style="display:none; padding:8px 18px; background:#0f291e; color:#00f59b; font-size:12.5px; font-weight:700;"></div>
+    <div style="padding:12px 18px; background:#0f1a15; border-top:1px solid #1e332b; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" onclick="downloadSortedMiniReportPdf()" class="btn" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800;">&#11015; Download PDF File</button>
+        <button type="button" onclick="printSortedMiniReport()" class="btn btn-edit" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800;">&#128424; Print Report</button>
+        <button type="button" onclick="shareSortedMiniReportWhatsApp()" class="btn" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800; background:#25D366; color:#06110d;">&#128172; Share WhatsApp</button>
+        <button type="button" onclick="shareSortedMiniReportEmail()" class="btn btn-edit" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800; border-color:#ffb703; color:#ffb703;">&#128231; Share Email</button>
+      </div>
+      <button type="button" onclick="closeSortedMiniReportModal()" class="btn btn-danger" style="margin:0; padding:8px 14px; font-size:12.5px;">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.PT_MINI_REPORT_DATA = { title: "", subtitle: "", rows: [], plainText: "", htmlDoc: "" };
+
+function openSortedMiniReportModal() {
+  var cntLabel = document.getElementById("repRecordCounter")?.textContent || "All Bookings • All Time";
+  var cleanSub = cntLabel.replace(/^Active:\s*/i, "").trim();
+  var visibleRows = [];
+  document.querySelectorAll("#reportsBookingsTbl tr.rep-bk-row").forEach(function (tr) {
+    if (tr.style.display === "none") return;
+    var tds = tr.querySelectorAll("td");
+    if (tds.length < 8) return;
+    visibleRows.push({
+      id: tds[0].textContent.trim(),
+      tourist: tds[1].textContent.trim().replace(/\s+/g, " "),
+      pkg: tds[2].textContent.trim().replace(/\s+/g, " "),
+      travel: tds[3].textContent.trim().replace(/\s+/g, " "),
+      guests: tds[4].textContent.trim(),
+      total: tds[5].textContent.trim(),
+      status: tds[6].textContent.trim(),
+      note: tds[7].textContent.trim()
+    });
+  });
+
+  var nowStr = new Date().toLocaleString("en-GB", { timeZone: "Africa/Kampala" }) + " EAT";
+  var tRowsHtml = visibleRows.length === 0
+    ? '<tr><td colspan="7" style="text-align:center; padding:12px;">No records matched the selected filter.</td></tr>'
+    : visibleRows.map(function (r) {
+        return '<tr><td style="border:1px solid #cbd5e1; padding:6px;">' + r.id + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.tourist + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.pkg + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.travel + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">' + r.guests + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">' + r.total + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.status + '</td></tr>';
+      }).join("");
+
+  var docHtml = '<div style="font-family:Arial,sans-serif; color:#111827;">'
+    + '<div style="border-bottom:3px solid #1b4332; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">'
+    + '<div><h2 style="margin:0; color:#1b4332; font-size:18px;">PEARL DISCOVERY AND TOURISM UGANDA</h2>'
+    + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div></div>'
+    + '<div style="text-align:right; font-size:11px; color:#475569;">Generated: ' + nowStr + '<br>Total Records: <strong>' + visibleRows.length + '</strong></div></div>'
+    + '<table style="width:100%; border-collapse:collapse; font-size:12px;">'
+    + '<thead><tr style="background:#1b4332; color:#ffffff;">'
+    + '<th style="border:1px solid #1b4332; padding:6px;">ID</th><th style="border:1px solid #1b4332; padding:6px;">Tourist</th>'
+    + '<th style="border:1px solid #1b4332; padding:6px;">Package &amp; Destination</th><th style="border:1px solid #1b4332; padding:6px;">Travel / Booked</th>'
+    + '<th style="border:1px solid #1b4332; padding:6px;">Guests</th><th style="border:1px solid #1b4332; padding:6px;">Amount</th>'
+    + '<th style="border:1px solid #1b4332; padding:6px;">Status</th></tr></thead><tbody>' + tRowsHtml + '</tbody></table>'
+    + '<div style="margin-top:12px; font-size:11px; color:#64748b; border-top:1px solid #cbd5e1; padding-top:6px;">Prepared via Pearl Discovery &amp; Tourism Uganda Management Reporting Suite.</div></div>';
+
+  var plainLines = [
+    "PEARL DISCOVERY AND TOURISM UGANDA - MANAGEMENT MINI-REPORT",
+    "Filter Scope: " + cleanSub,
+    "Generated: " + nowStr + " | Total Records: " + visibleRows.length,
+    "------------------------------------------------------------"
+  ];
+  visibleRows.forEach(function (r, idx) {
+    plainLines.push((idx + 1) + ". " + r.id + " | " + r.tourist + " | " + r.pkg + " | " + r.total + " [" + r.status + "]");
+  });
+
+  window.PT_MINI_REPORT_DATA = {
+    title: "Management Mini-Report: " + cleanSub,
+    subtitle: cleanSub,
+    rows: visibleRows,
+    plainText: plainLines.join("\n"),
+    htmlDoc: docHtml
+  };
+
+  document.getElementById("repMiniSubTitle").textContent = cleanSub + " (" + visibleRows.length + " Records)";
+  document.getElementById("repMiniScrollPreview").innerHTML = docHtml;
+  var stBox = document.getElementById("repMiniDispatchStatus");
+  if (stBox) stBox.style.display = "none";
+  document.getElementById("repMiniReportOverlay").style.display = "flex";
+}
+
+function closeSortedMiniReportModal() {
+  document.getElementById("repMiniReportOverlay").style.display = "none";
+}
+
+function printSortedMiniReport() {
+  var w = window.open("", "_blank", "width=920,height=720");
+  if (!w) return;
+  w.document.write("<!DOCTYPE html><html><head><title>" + window.PT_MINI_REPORT_DATA.title + "</title></head><body onload='window.print()'>" + window.PT_MINI_REPORT_DATA.htmlDoc + "</body></html>");
+  w.document.close();
+}
+
+function downloadSortedMiniReportPdf() {
+  var lines = window.PT_MINI_REPORT_DATA.plainText.split("\n").slice(0, 48);
+  function escPdf(s) { return String(s).replace(/[^\x20-\x7E]/g, "-").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)"); }
+  var streamLines = ["BT", "/F1 9.5 Tf", "36 795 Td", "13.5 TL"];
+  lines.forEach(function (ln, idx) {
+    streamLines.push("(" + escPdf(ln.slice(0, 96)) + ") Tj");
+    if (idx < lines.length - 1) streamLines.push("T*");
+  });
+  streamLines.push("ET");
+  var streamContent = streamLines.join("\n");
+
+  var objs = [
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj",
+    "4 0 obj << /Length " + streamContent.length + " >> stream\n" + streamContent + "\nendstream endobj",
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj"
+  ];
+  var pdf = "%PDF-1.4\n";
+  var offsets =;
+  objs.forEach(function (o) { offsets.push(pdf.length); pdf += o + "\n"; });
+  var xrefPos = pdf.length;
+  pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n";
+  for (var i = 1; i <= objs.length; i++) {
+    pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdf += "trailer << /Size " + (objs.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+
+  var blob = new Blob([pdf], { type: "application/pdf" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "PDTU_Mini_Report_" + new Date().toISOString().slice(0, 10) + ".pdf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+
+function sendMiniReportInternalMail() {
+  var recSel = document.getElementById("repMailRecipientSel");
+  var stBox  = document.getElementById("repMiniDispatchStatus");
+  if (!recSel || !recSel.value) { alert("Please select a recipient."); return; }
+  var fd = new FormData();
+  fd.append("send_mini_report_internal_mail", "1");
+  fd.append("recipient_user_id", recSel.value);
+  fd.append("report_subject", window.PT_MINI_REPORT_DATA.title);
+  fd.append("report_body", window.PT_MINI_REPORT_DATA.plainText);
+
+  fetch("reports.php", { method: "POST", body: fd })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (stBox) {
+        stBox.style.display = "block";
+        stBox.style.color = (res.status === "ok") ? "#00f59b" : "#ff4d6d";
+        stBox.textContent = (res.status === "ok" ? "✅ " : "⚠️ ") + (res.message || "Done");
+      }
+    })
+    .catch(function () {
+      if (stBox) { stBox.style.display = "block"; stBox.style.color = "#ff4d6d"; stBox.textContent = "⚠️ Network error sending internal mail."; }
+    });
+}
+
+function shareSortedMiniReportWhatsApp() {
+  var txt = encodeURIComponent(window.PT_MINI_REPORT_DATA.plainText);
+  window.open("https://wa.me" + txt, "_blank");
+}
+
+function shareSortedMiniReportEmail() {
+  var sub = encodeURIComponent(window.PT_MINI_REPORT_DATA.title);
+  var body = encodeURIComponent(window.PT_MINI_REPORT_DATA.plainText);
+  window.location.href = "mailto:?subject=" + sub + "&body=" + body;
+}
+</script>
 </body>
 </html>
