@@ -240,55 +240,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 
     <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: ALL &bull; All Time</span>
 </div>
-<script>
-window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
-function ptGetKampalaTodayIso(){var pts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var m={};pts.forEach(function(p){m[p.type]=p.value;});return m.year+"-"+m.month+"-"+m.day;}
-function ptParseAnyDateToIso(txt){var s=String(txt||""),mIso=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(mIso)return mIso[1]+"-"+mIso[2]+"-"+mIso[3];var mDmy=s.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);if(mDmy)return mDmy[3]+"-"+mDmy[2]+"-"+mDmy[1];return "";}
-function ptParseIsoLocal(iso){var p=String(iso||"").split("-");if(p.length!==3)return null;return new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));}
-function ptApplySmartPeriodFilter(){
-  var preset=document.getElementById("ptPeriodPresetSel")?.value||"all",yrSel=document.getElementById("ptPeriodYearSel"),calW=document.getElementById("ptPeriodCalWrap"),calInp=document.getElementById("ptPeriodCalInput");
-  if(yrSel)yrSel.style.display=(preset==="year")?"inline-block":"none";
-  if(calW)calW.style.display=(preset==="calendar")?"inline-block":"none";
-  var todayIso=ptGetKampalaTodayIso(),todayDt=ptParseIsoLocal(todayIso),dow=(todayDt.getDay()+6)%7;
-  var monThis=new Date(todayDt);monThis.setDate(todayDt.getDate()-dow);var sunThis=new Date(monThis);sunThis.setDate(monThis.getDate()+6);
-  var monLast=new Date(monThis);monLast.setDate(monThis.getDate()-7);var sunLast=new Date(monThis);sunLast.setDate(monThis.getDate()-1);
-  var yestDt=new Date(todayDt);yestDt.setDate(todayDt.getDate()-1);var selYear=yrSel?yrSel.value:String(todayDt.getFullYear()),selCal=calInp?calInp.value:"",stTab=window.PT_ACTIVE_STATUS_TAB||"all";
-  function matchDate(isoStr){
-    if(preset==="all")return true;if(!isoStr||isoStr.length<10)return false;var d=ptParseIsoLocal(isoStr);if(!d)return false;
-    if(preset==="today")return isoStr===todayIso;if(preset==="yesterday")return d.getTime()===yestDt.getTime();
-    if(preset==="this_week")return d>=monThis&&d<=sunThis;if(preset==="last_week")return d>=monLast&&d<=sunLast;
-    if(preset==="this_month")return d.getFullYear()===todayDt.getFullYear()&&d.getMonth()===todayDt.getMonth();
-    if(preset==="last_month"){var lm=new Date(todayDt.getFullYear(),todayDt.getMonth()-1,1);return d.getFullYear()===lm.getFullYear()&&d.getMonth()===lm.getMonth();}
-    if(preset==="year")return String(d.getFullYear())===String(selYear);if(preset==="calendar")return !selCal||isoStr===selCal;return true;
-  }
-  var shownCount=0;
-  document.querySelectorAll("table").forEach(function(tbl){
-    var rows=tbl.querySelectorAll("tr");if(rows.length<=1)return;var hdrTxt=(rows[0].textContent||"").toLowerCase();
-    if(hdrTxt.indexOf("tourist")===-1&&hdrTxt.indexOf("pay id")===-1&&hdrTxt.indexOf("voucher")===-1&&hdrTxt.indexOf("travel date")===-1)return;
-    for(var i=1;i<rows.length;i++){
-      var tr=rows[i];if(tr.dataset.ptEmptyRow==="1"){tr.remove();continue;}
-      var rowTxt=tr.textContent||"",rowLow=rowTxt.toLowerCase(),iso=tr.getAttribute("data-iso-date")||ptParseAnyDateToIso(rowTxt);
-      var isBookingTbl=hdrTxt.indexOf("tourist")!==-1&&hdrTxt.indexOf("pay id")===-1;
-      var okSt=(!isBookingTbl||stTab==="all"||rowLow.indexOf(stTab)!==-1),okDt=matchDate(iso);
-      tr.style.display=(okSt&&okDt)?"":"none";if(isBookingTbl&&okSt&&okDt)shownCount++;
-    }
-  });
-  var sumEl=document.getElementById("ptActiveFilterSummary");
-  if(sumEl){var pLabel=document.getElementById("ptPeriodPresetSel")?.selectedOptions[0]?.textContent||"All Time";if(preset==="year")pLabel="Year "+selYear;if(preset==="calendar"&&selCal)pLabel="Date "+selCal.split("-").reverse().join("/");sumEl.textContent="Active View: "+stTab.toUpperCase()+" • "+pLabel+" ("+shownCount+" Records)";}
-}
-document.addEventListener("DOMContentLoaded",function(){
-  document.querySelectorAll("a[href*='filter='],a[href*='status_filter=']").forEach(function(lnk){
-    var bar=lnk.parentElement;if(!bar)return;lnk.dataset.ptInstant="1";
-    lnk.addEventListener("click",function(ev){
-      var u;try{u=new URL(lnk.href,window.location.origin);}catch(e){return;}
-      if(u.pathname!==window.location.pathname)return;ev.preventDefault();
-      window.PT_ACTIVE_STATUS_TAB=(u.searchParams.get("filter")||u.searchParams.get("status_filter")||"all").toLowerCase();
-      bar.querySelectorAll("a").forEach(function(s){s.classList.remove("pt-chrome-tab-active");});lnk.classList.add("pt-chrome-tab-active");
-      ptApplySmartPeriodFilter();try{window.history.replaceState(null,"",u.pathname+u.search);}catch(e){}
-    });
-  });
-});
-</script>
+
 
     <div id="ptSmartPeriodFilterBox" class="no-print" style="background:#13201b; border:1.5px solid #ffb703; border-radius:10px; padding:12px 14px; margin:12px 0 14px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
   <strong style="color:#ffb703; font-size:13px; white-space:nowrap;">&#128197; Smart Period &amp; Status Sorter:</strong>
