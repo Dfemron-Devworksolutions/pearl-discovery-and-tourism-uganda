@@ -329,102 +329,7 @@ $allPayments = $pdo->query("
 <?php include 'crud_table_manager.php'; ?>
 
 <div class="container">
-        <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->
-    <div class="card" style="margin-bottom:20px; border:1.5px solid var(--accent-neon);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-            <h3 style="margin:0; color:var(--accent-neon);">🌍 Republic of Uganda (The Pearl of Africa) — Scrollable Banner Manager (Add / Edit / Update)</h3>
-            <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">+ New Entry</button>
-        </div>
-
-        <form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:14px;">
-            <input type="hidden" name="save_ug_geo_banner" value="1">
-            <input type="hidden" name="geo_banner_id" id="admGeoId" value="0">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
-                <div>
-                    <label>Headline / Region Title *</label>
-                    <input type="text" name="geo_title" id="admGeoTitle" required placeholder="e.g., Republic of Uganda (The Pearl of Africa)">
-                </div>
-                <div>
-                    <label>GPS Coordinates &amp; Elevation *</label>
-                    <input type="text" name="geo_gps_elevation" id="admGeoGps" required placeholder="e.g., GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average">
-                </div>
-                <div>
-                    <label>Display Order</label>
-                    <input type="number" name="geo_sort_order" id="admGeoOrder" value="1" min="1">
-                </div>
-            </div>
-            <label>Geography &amp; Highlights *</label>
-            <textarea name="geo_geography_text" id="admGeoDesc" rows="2" required placeholder="Enter geographical details, borders, rivers, parks..."></textarea>
-            <label>Climate &amp; Seasons *</label>
-            <textarea name="geo_climate_text" id="admGeoClim" rows="2" required placeholder="Enter climate and seasonal travel details..."></textarea>
-            <div style="display:flex; gap:10px; margin-top:8px;">
-                <button type="submit" class="btn" style="margin:0;">💾 Save / Update Banner Entry</button>
-                <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">Clear Form</button>
-            </div>
-        </form>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Order</th>
-                    <th>Title &amp; GPS / Elevation</th>
-                    <th>Geography &amp; Climate Details</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach (($ugGeoEntries ?? []) as $geRow): ?>
-                    <tr>
-                        <td><?= (int)($geRow['sort_order'] ?? 1) ?></td>
-                        <td>
-                            <strong style="color:var(--accent-neon);"><?= htmlspecialchars($geRow['title']) ?></strong><br>
-                            <small style="color:#ffb703;"><?= htmlspecialchars($geRow['gps_elevation']) ?></small>
-                        </td>
-                        <td>
-                            <small><strong>Geography:</strong> <?= htmlspecialchars($geRow['geography_text']) ?></small><br>
-                            <small><strong>Climate:</strong> <?= htmlspecialchars($geRow['climate_text']) ?></small>
-                        </td>
-                        <td>
-                            <button type="button" class="btn btn-edit" onclick='loadAdmGeoForm(<?= json_encode($geRow, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
-                            <?php if (count($ugGeoEntries ?? []) > 1): ?>
-                                <a href="admin_dashboard.php?delete_ug_geo_banner=<?= (int)$geRow['banner_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this banner entry?')">Delete</a>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <script>
-    function loadAdmGeoForm(row) {
-        document.getElementById('admGeoId').value = row.banner_id || 0;
-        document.getElementById('admGeoTitle').value = row.title || '';
-        document.getElementById('admGeoGps').value = row.gps_elevation || '';
-        document.getElementById('admGeoOrder').value = row.sort_order || 1;
-        document.getElementById('admGeoDesc').value = row.geography_text || '';
-        document.getElementById('admGeoClim').value = row.climate_text || '';
-        document.getElementById('admGeoTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    function resetAdmGeoForm() {
-        document.getElementById('admGeoId').value = 0;
-        document.getElementById('admGeoTitle').value = '';
-        document.getElementById('admGeoGps').value = '';
-        document.getElementById('admGeoOrder').value = 1;
-        document.getElementById('admGeoDesc').value = '';
-        document.getElementById('admGeoClim').value = '';
-    }
-    </script>
-
-    <div class="card" style="margin-bottom:20px; border:1.5px solid #ffb703;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><h3 style="margin:0; color:#ffb703;">&#128226; Running NOTE Banner Manager (Below Menu Bar)</h3><span style="font-size:12px; font-weight:700; padding:4px 11px; border-radius:20px; background:rgba(0,245,155,0.12); color:var(--accent-neon);">Status: <?= (int)$activeNoteBanner["is_active"] === 1 ? "LIVE & RUNNING" : "PAUSED / HIDDEN" ?></span></div><form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin:0;"><input type="hidden" name="save_system_note_banner" value="1"><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;"><div><label style="font-size:12px;">Badge Tag *</label><input type="text" name="note_badge_label" value="<?= htmlspecialchars($activeNoteBanner["badge_label"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Text Before Link</label><input type="text" name="note_message_before" value="<?= htmlspecialchars($activeNoteBanner["message_before"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Clickable Link Text</label><input type="text" name="note_link_text" value="<?= htmlspecialchars($activeNoteBanner["link_text"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Link Target Page / URL</label><input type="text" name="note_link_url" value="<?= htmlspecialchars($activeNoteBanner["link_url"]) ?>" style="margin:0; padding:7px 10px;"></div></div><div style="margin-top:10px;"><label style="font-size:12px;">Main Running Message Text *</label><input type="text" name="note_message_after" value="<?= htmlspecialchars($activeNoteBanner["message_after"]) ?>" required style="margin:0; padding:8px 10px;"></div><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;"><div><label style="font-size:12px; margin-bottom:2px;">Target Audience</label><select name="note_audience" style="margin:0; padding:6px 10px; width:auto;"><option value="guests_only" <?= ($activeNoteBanner["audience"] ?? "") === "guests_only" ? "selected" : "" ?>>Logged-Out Guests Only</option><option value="all" <?= ($activeNoteBanner["audience"] ?? "") === "all" ? "selected" : "" ?>>All Visitors &amp; Logged-In Users</option></select></div><div><label style="font-size:12px; margin-bottom:2px;">Loop Speed (Seconds)</label><input type="number" name="note_speed_seconds" min="10" max="90" value="<?= (int)$activeNoteBanner["speed_seconds"] ?>" style="margin:0; padding:6px 10px; width:85px;"></div><label style="font-size:12.5px; color:var(--accent-neon); display:flex; align-items:center; gap:6px; cursor:pointer; margin:16px 0 0;"><input type="checkbox" name="note_is_active" value="1" <?= (int)$activeNoteBanner["is_active"] === 1 ? "checked" : "" ?> style="width:auto; margin:0;">Banner Active</label></div><button type="submit" class="btn" style="margin:14px 0 0;">&#128190; Publish Running NOTE Banner</button></div></form></div>
-
-<h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
-    <?php if ($message): ?>
-        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
-            <?= htmlspecialchars($message) ?>
-        </div>
-    <?php endif; ?>
-
-    <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
+        <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <h2>1. Manage Customer Bookings &amp; Issue E-Tickets</h2>
     
 
@@ -547,6 +452,103 @@ $allPayments = $pdo->query("
             </div>
         </form>
             <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
+    
+    
+    <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->
+    <div class="card" style="margin-bottom:20px; border:1.5px solid var(--accent-neon);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0; color:var(--accent-neon);">🌍 Republic of Uganda (The Pearl of Africa) — Scrollable Banner Manager (Add / Edit / Update)</h3>
+            <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">+ New Entry</button>
+        </div>
+
+        <form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <input type="hidden" name="save_ug_geo_banner" value="1">
+            <input type="hidden" name="geo_banner_id" id="admGeoId" value="0">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                <div>
+                    <label>Headline / Region Title *</label>
+                    <input type="text" name="geo_title" id="admGeoTitle" required placeholder="e.g., Republic of Uganda (The Pearl of Africa)">
+                </div>
+                <div>
+                    <label>GPS Coordinates &amp; Elevation *</label>
+                    <input type="text" name="geo_gps_elevation" id="admGeoGps" required placeholder="e.g., GPS: 1.3733° N, 32.2903° E • Elevation: 1,100m average">
+                </div>
+                <div>
+                    <label>Display Order</label>
+                    <input type="number" name="geo_sort_order" id="admGeoOrder" value="1" min="1">
+                </div>
+            </div>
+            <label>Geography &amp; Highlights *</label>
+            <textarea name="geo_geography_text" id="admGeoDesc" rows="2" required placeholder="Enter geographical details, borders, rivers, parks..."></textarea>
+            <label>Climate &amp; Seasons *</label>
+            <textarea name="geo_climate_text" id="admGeoClim" rows="2" required placeholder="Enter climate and seasonal travel details..."></textarea>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button type="submit" class="btn" style="margin:0;">💾 Save / Update Banner Entry</button>
+                <button type="button" class="btn btn-edit" onclick="resetAdmGeoForm()" style="margin:0;">Clear Form</button>
+            </div>
+        </form>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Title &amp; GPS / Elevation</th>
+                    <th>Geography &amp; Climate Details</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (($ugGeoEntries ?? []) as $geRow): ?>
+                    <tr>
+                        <td><?= (int)($geRow['sort_order'] ?? 1) ?></td>
+                        <td>
+                            <strong style="color:var(--accent-neon);"><?= htmlspecialchars($geRow['title']) ?></strong><br>
+                            <small style="color:#ffb703;"><?= htmlspecialchars($geRow['gps_elevation']) ?></small>
+                        </td>
+                        <td>
+                            <small><strong>Geography:</strong> <?= htmlspecialchars($geRow['geography_text']) ?></small><br>
+                            <small><strong>Climate:</strong> <?= htmlspecialchars($geRow['climate_text']) ?></small>
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-edit" onclick='loadAdmGeoForm(<?= json_encode($geRow, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?>)'>Edit</button>
+                            <?php if (count($ugGeoEntries ?? []) > 1): ?>
+                                <a href="admin_dashboard.php?delete_ug_geo_banner=<?= (int)$geRow['banner_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this banner entry?')">Delete</a>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <script>
+    function loadAdmGeoForm(row) {
+        document.getElementById('admGeoId').value = row.banner_id || 0;
+        document.getElementById('admGeoTitle').value = row.title || '';
+        document.getElementById('admGeoGps').value = row.gps_elevation || '';
+        document.getElementById('admGeoOrder').value = row.sort_order || 1;
+        document.getElementById('admGeoDesc').value = row.geography_text || '';
+        document.getElementById('admGeoClim').value = row.climate_text || '';
+        document.getElementById('admGeoTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function resetAdmGeoForm() {
+        document.getElementById('admGeoId').value = 0;
+        document.getElementById('admGeoTitle').value = '';
+        document.getElementById('admGeoGps').value = '';
+        document.getElementById('admGeoOrder').value = 1;
+        document.getElementById('admGeoDesc').value = '';
+        document.getElementById('admGeoClim').value = '';
+    }
+    </script>
+
+    <div class="card" style="margin-bottom:20px; border:1.5px solid #ffb703;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;"><h3 style="margin:0; color:#ffb703;">&#128226; Running NOTE Banner Manager (Below Menu Bar)</h3><span style="font-size:12px; font-weight:700; padding:4px 11px; border-radius:20px; background:rgba(0,245,155,0.12); color:var(--accent-neon);">Status: <?= (int)$activeNoteBanner["is_active"] === 1 ? "LIVE & RUNNING" : "PAUSED / HIDDEN" ?></span></div><form method="POST" style="background:#0b1310; border:1px solid var(--border-color); border-radius:8px; padding:14px; margin:0;"><input type="hidden" name="save_system_note_banner" value="1"><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;"><div><label style="font-size:12px;">Badge Tag *</label><input type="text" name="note_badge_label" value="<?= htmlspecialchars($activeNoteBanner["badge_label"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Text Before Link</label><input type="text" name="note_message_before" value="<?= htmlspecialchars($activeNoteBanner["message_before"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Clickable Link Text</label><input type="text" name="note_link_text" value="<?= htmlspecialchars($activeNoteBanner["link_text"]) ?>" style="margin:0; padding:7px 10px;"></div><div><label style="font-size:12px;">Link Target Page / URL</label><input type="text" name="note_link_url" value="<?= htmlspecialchars($activeNoteBanner["link_url"]) ?>" style="margin:0; padding:7px 10px;"></div></div><div style="margin-top:10px;"><label style="font-size:12px;">Main Running Message Text *</label><input type="text" name="note_message_after" value="<?= htmlspecialchars($activeNoteBanner["message_after"]) ?>" required style="margin:0; padding:8px 10px;"></div><div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;"><div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px;"><div><label style="font-size:12px; margin-bottom:2px;">Target Audience</label><select name="note_audience" style="margin:0; padding:6px 10px; width:auto;"><option value="guests_only" <?= ($activeNoteBanner["audience"] ?? "") === "guests_only" ? "selected" : "" ?>>Logged-Out Guests Only</option><option value="all" <?= ($activeNoteBanner["audience"] ?? "") === "all" ? "selected" : "" ?>>All Visitors &amp; Logged-In Users</option></select></div><div><label style="font-size:12px; margin-bottom:2px;">Loop Speed (Seconds)</label><input type="number" name="note_speed_seconds" min="10" max="90" value="<?= (int)$activeNoteBanner["speed_seconds"] ?>" style="margin:0; padding:6px 10px; width:85px;"></div><label style="font-size:12.5px; color:var(--accent-neon); display:flex; align-items:center; gap:6px; cursor:pointer; margin:16px 0 0;"><input type="checkbox" name="note_is_active" value="1" <?= (int)$activeNoteBanner["is_active"] === 1 ? "checked" : "" ?> style="width:auto; margin:0;">Banner Active</label></div><button type="submit" class="btn" style="margin:14px 0 0;">&#128190; Publish Running NOTE Banner</button></div></form></div>
+
+<h2>Records Manager — Safari Packages, Bookings &amp; Electronic Payments</h2>
+    <?php if ($message): ?>
+        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
+            <?= htmlspecialchars($message) ?>
+        </div>
+    <?php endif; ?>
+
     
     <!-- SECTION 3: MANAGE UGANDAN PUBLIC HOLIDAYS -->
     <h2>3. Official Ugandan Public Holidays Calendar</h2>
