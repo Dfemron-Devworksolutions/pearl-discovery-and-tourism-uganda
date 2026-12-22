@@ -113,6 +113,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
 </head>
 <body>
 <?php include 'navbar.php'; ?>
+<?php include 'crud_table_manager.php'; ?>
 
 <div class="container">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -124,20 +125,19 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         <div class="alert no-print"><?= htmlspecialchars($message) ?></div>
     <?php endif; ?>
 
-    <!-- Record Ledger Entry Form (Hidden when printing) -->
-    <div class="card no-print" style="margin-top:16px;">
-        <h3 style="margin-top:0;">Post Financial Ledger Entry (Expenses, Liabilities &amp; Capital)</h3>
-        <form method="POST" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-top:0;">
-            <select name="entry_type" required style="margin:0;">
-                <option value="Operational Expense">Operational Expense (Fuel, Park Fees, Rent)</option>
-                <option value="Current Liability">Current Liability (Short-Term Payable)</option>
-                <option value="Long-Term Liability">Long-Term Liability (Fleet Loan)</option>
-                <option value="Owner Capital">Owner Paid-In Capital</option>
-            </select>
-            <input type="text" name="account_title" placeholder="Account / Description (e.g., UWA Gorilla Permits)" required style="margin:0;">
-            <input type="number" step="0.01" name="amount_usd" placeholder="Amount (USD $)" min="0.01" required style="margin:0;">
-            <input type="date" name="entry_date" value="<?= date('d/m/Y') ?>" required style="margin:0;">
-            <button type="submit" name="add_ledger_entry">Record Entry</button>
+    <div class="card no-print" style="margin-top:16px; border:1.5px solid #00f59b;">
+        <h3 style="margin-top:0; color:#00f59b;">Post Company Expenditure / Financial Ledger Entry</h3>
+        <form method="POST" style="margin-top:0;">
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+                <div><label style="font-size:12px; color:#ffb703;">Entry Category *</label><select name="entry_type" required style="margin:0;"><option value="Operational Expense">Operational Expense (Stationery, Fuel, Park Fees, Rent)</option><option value="Current Liability">Current Liability (Short-Term Payable)</option><option value="Long-Term Liability">Long-Term Liability (Fleet Loan)</option><option value="Owner Capital">Owner Paid-In Capital</option></select></div>
+                <div><label style="font-size:12px; color:#ffb703;">Account / Expense Description *</label><input type="text" name="account_title" placeholder="e.g., Office Stationery Purchase" required style="margin:0;"></div>
+                <div><label style="font-size:12px; color:#ffb703;">Payee / Recipient / Vendor</label><input type="text" name="payee_name" placeholder="e.g., Kampala Stationers Ltd" style="margin:0;"></div>
+                <div><label style="font-size:12px; color:#ffb703;">Disbursement Source *</label><select name="disbursement_channel" style="margin:0;"><option value="Petty Cash">Petty Cash Till</option><option value="Bank Transfer (EFT)">Bank Transfer (Housing Finance / Stanbic)</option><option value="MTN MoMo / Airtel Money">MTN MoMo / Airtel Money Merchant</option></select></div>
+                <div><label style="font-size:12px; color:#ffb703;">Amount Released (USD $) *</label><input type="number" step="0.01" name="amount_usd" placeholder="e.g., 300.00" min="0.01" required style="margin:0;"></div>
+                <div><label style="font-size:12px; color:#ffb703;">Voucher Ref (Auto if blank)</label><input type="text" name="voucher_ref" autocomplete="off" placeholder="Auto: PDTU-EXP-XXXX" style="margin:0;"></div>
+                <div><label style="font-size:12px; color:#ffb703;">Transaction Date (DD/MM/YYYY) *</label><input type="date" name="entry_date" value="<?= date('Y-m-d') ?>" required style="margin:0;"></div>
+                <div style="display:flex; align-items:flex-end;"><button type="submit" name="add_ledger_entry" class="btn" style="width:100%; height:42px; margin:0; font-weight:800;">&#10003; Post Expenditure / Entry</button></div>
+            </div>
         </form>
     </div>
 
