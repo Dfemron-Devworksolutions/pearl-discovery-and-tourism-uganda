@@ -424,114 +424,8 @@ $allPayments = $pdo->query("
         </div>
     <?php endif; ?>
 
-    <!-- SECTION 1: ADD TOUR PACKAGE -->
-    <div class="card">
-        <h3>1. Add New Tour Package &amp; Promotional Offer</h3>
-        <form method="POST">
-            <input type="text" name="title" placeholder="Safari Package Title (e.g., Bwindi Gorilla Trekking)" required>
-            <input type="text" name="destination" placeholder="Destination (e.g., Bwindi Impenetrable Forest)" required>
-            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 0;">
-                <div><label>Duration (Days)</label><input type="number" name="duration_days" min="1" required></div>
-                <div><label>Base Price (USD $)</label><input type="number" step="0.01" name="price_usd" min="1" required></div>
-                <div><label>Offer Discount % (Weekends &amp; UG Holidays)</label><input type="number" name="discount_percent" min="0" max="90" value="0"></div>
-                <div><label>Max Group Capacity</label><input type="number" name="max_capacity" min="1" value="8" required></div>
-            </div>
-            <textarea name="description" placeholder="Detailed safari itinerary and inclusions..." required></textarea>
-            <button type="submit" name="add_package">Create Package</button>
-        </form>
-    </div>
-
-    <!-- SECTION 2: MANAGE TOUR PACKAGES -->
-    <h2>2. Existing Safari Packages &amp; Active Offers (<?= htmlspecialchars($activeCurrency) ?>)</h2>
-    <table>
-        <tr>
-            <th>Title</th>
-            <th>Destination</th>
-            <th>Base Price</th>
-            <th>Offer Rate (Weekends &amp; UG Holidays)</th>
-            <th>Actions</th>
-        </tr>
-        <?php foreach ($packages as $p): ?>
-        <?php $disc = (int)($p['discount_percent'] ?? 0); ?>
-        <tr>
-            <td><strong><?= htmlspecialchars($p['title']) ?></strong></td>
-            <td><?= htmlspecialchars($p['destination']) ?></td>
-            <td><?= formatMoney((float)$p['price_usd']) ?></td>
-            <td>
-                <?php if ($disc > 0): ?>
-                    <span class="badge badge-Confirmed"><?= $disc ?>% OFF</span><br>
-                    <small style="color:var(--accent-neon);">Promo: <?= formatMoney((float)$p['price_usd'] * (1 - $disc / 100)) ?></small>
-                <?php else: ?>
-                    <span style="color:var(--text-muted);">Standard Price</span>
-                <?php endif; ?>
-            </td>
-            <td>
-                <a href="edit_package.php?id=<?= (int)$p['package_id'] ?>" class="btn btn-edit">Edit</a>
-                <a href="?delete_pkg=<?= (int)$p['package_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this package?');">Delete</a>
-            </td>
-        </tr>
-        <?php endforeach; ?>
-    </table>
-
-    <!-- SECTION 3: MANAGE UGANDAN PUBLIC HOLIDAYS -->
-    <h2>3. Official Ugandan Public Holidays Calendar</h2>
-    <div class="card">
-        <form method="POST" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <input type="date" name="holiday_date" required style="width:auto; margin:0;">
-            <input type="text" name="holiday_name" placeholder="Holiday Name (e.g., Independence Day)" required style="flex:1; min-width:220px; margin:0;">
-            <button type="submit" name="add_holiday">Add Public Holiday</button>
-        </form>
-    </div>
-    <table>
-        <tr><th>Date</th><th>Public Holiday Name</th><th>Day of Week</th><th style="text-align:right; padding-right:16px;">Action</th></tr>
-        <?php foreach ($holidays as $h): ?>
-        <tr>
-            <td><strong><?= htmlspecialchars($h['holiday_date']) ?></strong></td>
-            <td><?= htmlspecialchars($h['holiday_name']) ?></td>
-            <td><?= date('l', strtotime($h['holiday_date'])) ?></td>
-            <td style="white-space:nowrap; text-align:right; padding-right:16px;">
-                <button type="button" class="btn btn-edit" style="margin-right:6px;" onclick='openEditHolidayModal(<?= (int)$h["holiday_id"] ?>, <?= json_encode($h["holiday_date"]) ?>, <?= json_encode($h["holiday_name"]) ?>)'>Edit</button>
-                <a href="?delete_holiday=<?= (int)$h['holiday_id'] ?>" class="btn btn-danger" onclick="return confirm('Remove this public holiday?');">Remove</a>
-            </td>
-        </tr>
-        <?php endforeach; ?>
-    </table>
-
-    <!-- Edit Public Holiday Modal -->
-    <div id="editHolidayModal" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.86); z-index:10000; align-items:center; justify-content:center; padding:16px;">
-        <div style="background:#13201b; border:1.5px solid var(--accent-neon); border-radius:12px; width:100%; max-width:440px; padding:22px; box-shadow:0 16px 40px rgba(0,0,0,0.75);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <h3 style="margin:0; color:var(--accent-neon);">Edit Ugandan Public Holiday</h3>
-                <button type="button" onclick="closeEditHolidayModal()" style="background:none; border:none; font-size:22px; color:var(--text-muted); cursor:pointer;">&times;</button>
-            </div>
-            <form method="POST">
-                <input type="hidden" name="edit_holiday" value="1">
-                <input type="hidden" name="holiday_id" id="modalHolidayId">
-                <label for="modalHolidayDate">Holiday Date *</label>
-                <input type="date" name="holiday_date" id="modalHolidayDate" required>
-                <label for="modalHolidayName">Public Holiday Name *</label>
-                <input type="text" name="holiday_name" id="modalHolidayName" required>
-                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
-                    <button type="button" class="btn btn-edit" onclick="closeEditHolidayModal()" style="margin:0;">Cancel</button>
-                    <button type="submit" class="btn" style="margin:0;">Save Changes</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    <script>
-    function openEditHolidayModal(id, dateStr, nameStr) {
-        document.getElementById('modalHolidayId').value = id;
-        document.getElementById('modalHolidayDate').value = dateStr;
-        document.getElementById('modalHolidayName').value = nameStr;
-        document.getElementById('editHolidayModal').style.display = 'flex';
-    }
-    function closeEditHolidayModal() {
-        document.getElementById('editHolidayModal').style.display = 'none';
-    }
-    </script>
-
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
-    <h2>4. Manage Customer Bookings &amp; Issue E-Tickets</h2>
+    <h2>1. Manage Customer Bookings &amp; Issue E-Tickets</h2>
     
 
     <table>
@@ -581,7 +475,7 @@ $allPayments = $pdo->query("
     </table>
 
     <!-- SECTION 5: VERIFY ELECTRONIC FUNDS TRANSFERS & MOBILE MONEY -->
-    <h2>5. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
+    <h2>2. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
     <table>
         <tr>
             <th>Pay ID</th>
@@ -653,6 +547,115 @@ $allPayments = $pdo->query("
             </div>
         </form>
             <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
+    
+    <!-- SECTION 3: MANAGE UGANDAN PUBLIC HOLIDAYS -->
+    <h2>3. Official Ugandan Public Holidays Calendar</h2>
+    <div class="card">
+        <form method="POST" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="date" name="holiday_date" required style="width:auto; margin:0;">
+            <input type="text" name="holiday_name" placeholder="Holiday Name (e.g., Independence Day)" required style="flex:1; min-width:220px; margin:0;">
+            <button type="submit" name="add_holiday">Add Public Holiday</button>
+        </form>
+    </div>
+    <table>
+        <tr><th>Date</th><th>Public Holiday Name</th><th>Day of Week</th><th style="text-align:right; padding-right:16px;">Action</th></tr>
+        <?php foreach ($holidays as $h): ?>
+        <tr>
+            <td><strong><?= htmlspecialchars($h['holiday_date']) ?></strong></td>
+            <td><?= htmlspecialchars($h['holiday_name']) ?></td>
+            <td><?= date('l', strtotime($h['holiday_date'])) ?></td>
+            <td style="white-space:nowrap; text-align:right; padding-right:16px;">
+                <button type="button" class="btn btn-edit" style="margin-right:6px;" onclick='openEditHolidayModal(<?= (int)$h["holiday_id"] ?>, <?= json_encode($h["holiday_date"]) ?>, <?= json_encode($h["holiday_name"]) ?>)'>Edit</button>
+                <a href="?delete_holiday=<?= (int)$h['holiday_id'] ?>" class="btn btn-danger" onclick="return confirm('Remove this public holiday?');">Remove</a>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+
+    <!-- Edit Public Holiday Modal -->
+    <div id="editHolidayModal" style="display:none; position:fixed; inset:0; background:rgba(5,14,10,0.86); z-index:10000; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#13201b; border:1.5px solid var(--accent-neon); border-radius:12px; width:100%; max-width:440px; padding:22px; box-shadow:0 16px 40px rgba(0,0,0,0.75);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; color:var(--accent-neon);">Edit Ugandan Public Holiday</h3>
+                <button type="button" onclick="closeEditHolidayModal()" style="background:none; border:none; font-size:22px; color:var(--text-muted); cursor:pointer;">&times;</button>
+            </div>
+            <form method="POST">
+                <input type="hidden" name="edit_holiday" value="1">
+                <input type="hidden" name="holiday_id" id="modalHolidayId">
+                <label for="modalHolidayDate">Holiday Date *</label>
+                <input type="date" name="holiday_date" id="modalHolidayDate" required>
+                <label for="modalHolidayName">Public Holiday Name *</label>
+                <input type="text" name="holiday_name" id="modalHolidayName" required>
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+                    <button type="button" class="btn btn-edit" onclick="closeEditHolidayModal()" style="margin:0;">Cancel</button>
+                    <button type="submit" class="btn" style="margin:0;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+    function openEditHolidayModal(id, dateStr, nameStr) {
+        document.getElementById('modalHolidayId').value = id;
+        document.getElementById('modalHolidayDate').value = dateStr;
+        document.getElementById('modalHolidayName').value = nameStr;
+        document.getElementById('editHolidayModal').style.display = 'flex';
+    }
+    function closeEditHolidayModal() {
+        document.getElementById('editHolidayModal').style.display = 'none';
+    }
+    </script>
+
+    
+    <!-- SECTION 1: ADD TOUR PACKAGE -->
+    <div class="card">
+        <h3>4. Add New Tour Package &amp; Promotional Offer</h3>
+        <form method="POST">
+            <input type="text" name="title" placeholder="Safari Package Title (e.g., Bwindi Gorilla Trekking)" required>
+            <input type="text" name="destination" placeholder="Destination (e.g., Bwindi Impenetrable Forest)" required>
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 0;">
+                <div><label>Duration (Days)</label><input type="number" name="duration_days" min="1" required></div>
+                <div><label>Base Price (USD $)</label><input type="number" step="0.01" name="price_usd" min="1" required></div>
+                <div><label>Offer Discount % (Weekends &amp; UG Holidays)</label><input type="number" name="discount_percent" min="0" max="90" value="0"></div>
+                <div><label>Max Group Capacity</label><input type="number" name="max_capacity" min="1" value="8" required></div>
+            </div>
+            <textarea name="description" placeholder="Detailed safari itinerary and inclusions..." required></textarea>
+            <button type="submit" name="add_package">Create Package</button>
+        </form>
+    </div>
+
+    <!-- SECTION 2: MANAGE TOUR PACKAGES -->
+    <h2>5. Existing Safari Packages &amp; Active Offers (<?= htmlspecialchars($activeCurrency) ?>)</h2>
+    <table>
+        <tr>
+            <th>Title</th>
+            <th>Destination</th>
+            <th>Base Price</th>
+            <th>Offer Rate (Weekends &amp; UG Holidays)</th>
+            <th>Actions</th>
+        </tr>
+        <?php foreach ($packages as $p): ?>
+        <?php $disc = (int)($p['discount_percent'] ?? 0); ?>
+        <tr>
+            <td><strong><?= htmlspecialchars($p['title']) ?></strong></td>
+            <td><?= htmlspecialchars($p['destination']) ?></td>
+            <td><?= formatMoney((float)$p['price_usd']) ?></td>
+            <td>
+                <?php if ($disc > 0): ?>
+                    <span class="badge badge-Confirmed"><?= $disc ?>% OFF</span><br>
+                    <small style="color:var(--accent-neon);">Promo: <?= formatMoney((float)$p['price_usd'] * (1 - $disc / 100)) ?></small>
+                <?php else: ?>
+                    <span style="color:var(--text-muted);">Standard Price</span>
+                <?php endif; ?>
+            </td>
+            <td>
+                <a href="edit_package.php?id=<?= (int)$p['package_id'] ?>" class="btn btn-edit">Edit</a>
+                <a href="?delete_pkg=<?= (int)$p['package_id'] ?>" class="btn btn-danger" onclick="return confirm('Delete this package?');">Delete</a>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+
+    
     <h2 style="margin-top:32px;">7. Live Map Manager — Pin Hotels, Tour Sites, Camping &amp; Landing Sites</h2>
     <div class="card">
         <p style="color:var(--text-muted); margin-top:0;">
