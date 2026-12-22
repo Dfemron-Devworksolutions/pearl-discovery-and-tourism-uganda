@@ -1528,3 +1528,59 @@ if ("scrollRestoration" in history) { history.scrollRestoration = "manual"; }
   }, true);
 })();
 </script>
+
+<style id="pt-chrome-tabs-css">
+/* Chrome-Style Connected Folder Tabs for Main Menu & Sub-Menus */
+nav a, .nav-links a { position: relative; border-radius: 10px 10px 0 0 !important; transition: all 0.18s ease !important; border: 1px solid transparent !important; border-bottom: none !important; }
+nav a.pt-chrome-active, .nav-links a.pt-chrome-active, a.pt-chrome-tab-active {
+  background: #13201b !important; color: #00f59b !important; font-weight: 800 !important;
+  border-color: #00f59b !important; border-top: 3px solid #00f59b !important; border-bottom: 2px solid #13201b !important;
+  box-shadow: 0 -4px 14px rgba(0, 245, 155, 0.22) !important; transform: translateY(1px); z-index: 5;
+}
+nav a.pt-chrome-active::before, .nav-links a.pt-chrome-active::before, a.pt-chrome-tab-active::before {
+  content: "● "; font-size: 9px; color: #00f59b; vertical-align: middle; margin-right: 3px;
+}
+.pt-subtab-strip { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; border-bottom: 2px solid #00f59b; padding: 6px 8px 0; background: #09110e; border-radius: 10px 10px 0 0; margin-bottom: 0; }
+.pt-subtab-strip a { background: #0e1915 !important; color: #9eb3aa !important; border: 1px solid #1e332b !important; border-bottom: none !important; border-radius: 10px 10px 0 0 !important; padding: 8px 15px !important; margin: 0 !important; font-weight: 700 !important; text-decoration: none !important; }
+.pt-subtab-strip a:hover { background: #162620 !important; color: #f0fdf4 !important; }
+.pt-subtab-strip a.pt-chrome-tab-active { background: #13201b !important; color: #00f59b !important; border: 1.5px solid #00f59b !important; border-top: 3px solid #00f59b !important; border-bottom: 2px solid #13201b !important; margin-bottom: -2px !important; }
+</style>
+<script id="pt-chrome-tabs-js">
+document.addEventListener("DOMContentLoaded", function () {
+  var curPath = window.location.pathname.split("/").pop() || "index.php";
+  var curParams = new URLSearchParams(window.location.search);
+  // 1. Highlight active main navigation tab like Chrome
+  document.querySelectorAll("nav a, .nav-links a").forEach(function (a) {
+    try {
+      var u = new URL(a.href, window.location.origin);
+      var aPath = u.pathname.split("/").pop() || "index.php";
+      if (aPath === curPath) {
+        if (curPath === "index.php") {
+          var isOffUrl = curParams.get("offers") === "1";
+          var isOffLink = u.searchParams.get("offers") === "1";
+          if (isOffUrl === isOffLink) a.classList.add("pt-chrome-active");
+        } else {
+          a.classList.add("pt-chrome-active");
+        }
+      }
+    } catch (e) {}
+  });
+  // 2. Style sub-menu & filter strips into connected Chrome folder tabs
+  document.querySelectorAll("a[href*='tab='], a[href*='folder='], a[href*='filter='], a[href*='status_filter=']").forEach(function (lnk) {
+    var bar = lnk.parentElement;
+    if (!bar || bar.tagName === "NAV") return;
+    bar.classList.add("pt-subtab-strip");
+    try {
+      var u = new URL(lnk.href, window.location.origin);
+      var match = false;
+      ["tab", "folder", "filter", "status_filter"].forEach(function (k) {
+        if (u.searchParams.has(k)) {
+          var curV = curParams.get(k) || (k === "filter" || k === "status_filter" ? "all" : (k === "tab" ? "accommodation" : "inbox"));
+          if (curV.toLowerCase() === (u.searchParams.get(k) || "").toLowerCase()) match = true;
+        }
+      });
+      if (match) lnk.classList.add("pt-chrome-tab-active");
+    } catch (e) {}
+  });
+});
+</script>
