@@ -2,15 +2,40 @@
 require 'db.php';
 require_once 'currency_helper.php';
 
-// ADMIN: SEND SORTED MINI-REPORT VIA IN-SYSTEM MAIL SERVICE (system_mails)
+// ADMIN: SEND SORTED MINI-REPORT VIA IN-SYSTEM MAIL SERVICE (1-TO-1, 1-TO-MANY & 1-TO-ALL ACTIVE)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_internal_mail'])) {
     header('Content-Type: application/json; charset=utf-8');
-    $targetRaw = trim((string)($_POST['recipient_user_id'] ?? ''));
+    $mode      = trim((string)($_POST['dispatch_mode'] ?? 'single'));
     $subject   = trim((string)($_POST['report_subject'] ?? 'Management Mini-Report'));
     $bodyTxt   = trim((string)($_POST['report_body'] ?? ''));
 
-    if ($targetRaw === '' || $bodyTxt === '') {
-        echo json_encode(['status' => 'error', 'message' => 'Please select a department or recipient first.']);
+    $targets = [];
+    if ($mode === 'all_active') {
+        $targets = [
+            'DEPT:Finance & Accounts Department',
+            'DEPT:Operations & Safari Dispatch',
+            'DEPT:Reservations & Ticketing Desk',
+            'DEPT:Executive Management & Director',
+            'DEPT:Fleet & Logistics Department'
+        ];
+        try {
+            $activeUsers = $pdo->query("SELECT user_id FROM users WHERE role IN ('admin', 'staff')")->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($activeUsers as $auId) {
+                $targets[] = (string)(int)$auId;
+            }
+        } catch (Throwable $eU) {}
+    } elseif ($mode === 'many') {
+        $rawList = $_POST['recipient_targets'] ?? [];
+        if (is_array($rawList)) {
+            $targets = array_values(array_unique(array_filter(array_map('trim', $rawList), fn($x) => $x !== '')));
+        }
+    } else {
+        $single = trim((string)($_POST['recipient_user_id'] ?? ''));
+        if ($single !== '') $targets[] = $single;
+    }
+
+    if (empty($targets) || $bodyTxt === '') {
+        echo json_encode(['status' => 'error', 'message' => 'Please select at least one department or recipient first.']);
         exit;
     }
 
@@ -26,20 +51,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_inte
         $senderRole = trim((string)($sRow['role'] ?? 'admin'));
         $senderDept = trim((string)($sRow['department_name'] ?? 'Administration'));
 
-        if (strpos($targetRaw, 'DEPT:') === 0) {
-            $recType  = 'department';
-            $recValue = substr($targetRaw, 5);
-            $destLabel = $recValue;
-        } else {
-            $recType  = 'individual';
-            $uStmt = $pdo->prepare("SELECT email, full_name FROM users WHERE user_id = ? LIMIT 1");
-            $uStmt->execute([(int)$targetRaw]);
-            $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
-            $recValue  = $uRow ? trim((string)$uRow['email']) : $targetRaw;
-            $destLabel = $uRow ? trim((string)$uRow['full_name']) . " ($recValue)" : $recValue;
-        }
-
-        // Save printable mini-report snapshot in uploads/ so recipient can also open/download attachment in Mail Center
         $attPath = null;
         $attName = null;
         if (!is_dir(__DIR__ . '/uploads')) { @mkdir(__DIR__ . '/uploads', 0755, true); }
@@ -54,23 +65,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_mini_report_inte
             (parent_mail_id, sender_id, sender_name, sender_role, sender_department, recipient_type, recipient_value, subject, body, attachment_path, attachment_name)
             VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
-        $ins->execute([
-            $senderId, $senderName, $senderRole, $senderDept !== '' ? $senderDept : 'Management',
-            $recType, $recValue, $subject, $bodyTxt, $attPath, $attName
-        ]);
 
-        echo json_encode(['status' => 'ok', 'message' => "Mini-Report dispatched cleanly to $destLabel in System Mail!"]);
+        $sentLabels = [];
+        foreach ($targets as $tRaw) {
+            if (strpos($tRaw, 'DEPT:') === 0) {
+                $recType  = 'department';
+                $recValue = substr($tRaw, 5);
+                $sentLabels[] = $recValue;
+            } else {
+                $recType  = 'individual';
+                $uStmt = $pdo->prepare("SELECT email, full_name FROM users WHERE user_id = ? LIMIT 1");
+                $uStmt->execute([(int)$tRaw]);
+                $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$uRow) continue;
+                $recValue = trim((string)$uRow['email']);
+                $sentLabels[] = trim((string)$uRow['full_name']);
+            }
+            $ins->execute([
+                $senderId, $senderName, $senderRole, $senderDept !== '' ? $senderDept : 'Management',
+                $recType, $recValue, $subject, $bodyTxt, $attPath, $attName
+            ]);
+        }
+
+        $countSent = count($sentLabels);
+        $previewNames = implode(', ', array_slice($sentLabels, 0, 4)) . ($countSent > 4 ? ' + ' . ($countSent - 4) . ' more' : '');
+        echo json_encode(['status' => 'ok', 'message' => "Dispatched to $countSent mailbox(es): $previewNames"]);
     } catch (Throwable $e) {
         echo json_encode(['status' => 'error', 'message' => 'Mail Dispatch Error: ' . $e->getMessage()]);
     }
     exit;
 }
 
-
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header("Location: login.php");
-    exit;
-}
+$internalMailRecipients = [];
+try {
+    $internalMailRecipients = $pdo->query("SELECT user_id, full_name, email, role FROM users ORDER BY FIELD(role, 'admin', 'staff', 'tourist'), full_name ASC")->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
 
 $statusFilter = $_GET['status'] ?? 'ALL';
 $allowedStatuses = ['ALL', 'Pending', 'Confirmed', 'Concluded', 'Cancelled'];
