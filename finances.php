@@ -5,6 +5,7 @@ require_once 'currency_helper.php';
 // Ensure financial_ledger has standardized entry_type & account_title columns
 try {
     $cols = $pdo->query("SHOW COLUMNS FROM financial_ledger")->fetchAll(PDO::FETCH_COLUMN);
+    if (in_array('account_type', $cols, true) && in_array('entry_type', $cols, true)) { $pdo->exec("UPDATE financial_ledger SET entry_type = 'Operational Expense' WHERE account_type = 'Expense' AND (entry_type = '' OR entry_type IS NULL)"); }
     if (!in_array('entry_type', $cols, true)) {
         $pdo->exec("ALTER TABLE financial_ledger ADD COLUMN entry_type VARCHAR(60) NOT NULL DEFAULT 'Operational Expense' AFTER entry_id");
         if (in_array('category', $cols, true)) {
@@ -54,8 +55,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_ledger_entry'])) 
     }
     $recBy = trim((string)($_SESSION['full_name'] ?? 'System Admin'));
 
-    $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_title, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-    $stmt->execute([$entryType, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
+    $mappedAcctType = (stripos($entryType, 'Expense') !== false) ? 'Expense' : ((stripos($entryType, 'Liability') !== false) ? 'Liability' : 'Asset');
+    try {
+        $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_type, account_title, description, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$entryType, $mappedAcctType, $title, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
+    } catch (Throwable $eIns) {
+        $stmt = $pdo->prepare("INSERT INTO financial_ledger (entry_type, account_title, payee_name, disbursement_channel, voucher_ref, recorded_by, amount_usd, entry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$entryType, $title, $payeeName, $channel, $voucherRef, $recBy, $amountUsd, $entryDate]);
+    }
     $message = "Financial ledger entry ($entryType — $voucherRef) recorded for $" . number_format($amountUsd, 2) . " and posted to Income Statement & Balance Sheet.";
 }
 
@@ -114,10 +121,18 @@ $safariRevenueUsd = max($verifiedPaymentsUsd, $confirmedBookingsUsd);
 // Monthly Staff Payroll Expense (from Active Staff Inventory)
 $monthlyPayrollUsd = (float)$pdo->query("SELECT COALESCE(SUM(monthly_salary_usd), 0) FROM company_staff WHERE employment_status = 'Active'")->fetchColumn();
 
-// Recorded Operational Expenses from Financial Ledger
-$otherExpensesUsd = (float)$pdo->query("SELECT COALESCE(SUM(amount_usd), 0) FROM financial_ledger WHERE (entry_type IN ('Operational Expense', 'Expense') OR account_type = 'Expense')")->fetchColumn();
-$expenseRows = $pdo->query("SELECT * FROM financial_ledger WHERE (entry_type IN ('Operational Expense', 'Expense') OR account_type = 'Expense') ORDER BY entry_date DESC")->fetchAll();
-
+// Recorded Operational Expenses from Financial Ledger (supports both entry_type and account_type schemas)
+$allLedgerRows = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DESC, entry_id DESC")->fetchAll(PDO::FETCH_ASSOC);
+$expenseRows = [];
+$otherExpensesUsd = 0.0;
+foreach ($allLedgerRows as $lr) {
+    $eType = trim((string)($lr['entry_type'] ?? ''));
+    $aType = trim((string)($lr['account_type'] ?? ''));
+    if (stripos($eType, 'Expense') !== false || strcasecmp($aType, 'Expense') === 0) {
+        $expenseRows[] = $lr;
+        $otherExpensesUsd += (float)($lr['amount_usd'] ?? 0);
+    }
+}
 $totalExpensesUsd = $monthlyPayrollUsd + $otherExpensesUsd;
 $netProfitUsd     = $safariRevenueUsd - $totalExpensesUsd;
 
