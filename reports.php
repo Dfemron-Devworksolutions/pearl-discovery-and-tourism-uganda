@@ -630,7 +630,19 @@ $albumLabels = [
 <div id="repMiniReportOverlay" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(4,12,9,0.90); z-index:29000; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 65px rgba(0,0,0,0.95);">
     <div style="padding:14px 18px; background:#0f1a15; border-bottom:1px solid #1e332b; display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <div><h3 style="margin:0; color:#00f59b; font-size:18px;">&#128196; Management Mini-Report Preview &amp; Dispatch</h3><small id="repMiniSubTitle" style="color:#ffb703; font-size:12px;">Sorted Category Report</small></div>
+      <div><h3 style="margin:0; color:#00f59b; font-size:18px;">&#128196; Management Mini-Report Preview &amp; Dispatch</h3><small id="repMiniSubTitle" style="color:#ffb703; font-size:12px;">Sorted Category Report</small>
+        <div style="margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="font-size:12px; color:#38bdf8; font-weight:700; margin:0;">&#8645; Arrange Report By:</label>
+          <select id="repMiniOrderSel" onchange="renderSortedMiniReportOrder()" style="width:auto; min-width:225px; margin:0; padding:5px 10px; font-size:12.5px; border-color:#00f59b; background:#13201b; color:#f0fdf4;">
+            <option value="id_desc">Booking ID No. (Highest / Latest First)</option>
+            <option value="id_asc">Booking ID No. (Lowest / Earliest First)</option>
+            <option value="date_desc">Booking Date (Newest First)</option>
+            <option value="date_asc">Booking Date (Oldest First)</option>
+            <option value="amt_asc">Amount Figure (A-Z / Lowest to Highest)</option>
+            <option value="amt_desc">Amount Figure (Z-A / Highest to Lowest)</option>
+          </select>
+        </div>
+      </div>
       <button type="button" onclick="closeSortedMiniReportModal()" style="background:#dc2626; border:1.5px solid #fca5a5; color:#fff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-weight:800; cursor:pointer;">X</button>
     </div>
     <div id="repMiniScrollPreview" style="padding:18px; overflow-y:auto; max-height:360px; background:#ffffff; color:#111827; font-size:13px; line-height:1.5;"></div>
@@ -670,31 +682,67 @@ $albumLabels = [
 <script>
 window.PT_MINI_REPORT_DATA = { title: "", subtitle: "", rows: [], plainText: "", htmlDoc: "" };
 
+window.PT_MINI_RAW_ROWS = [];
+window.PT_MINI_CLEAN_SUB = "";
+
 function openSortedMiniReportModal() {
   var cntLabel = document.getElementById("repRecordCounter")?.textContent || "All Bookings • All Time";
-  var cleanSub = cntLabel.replace(/^Active:\s*/i, "").trim();
-  var visibleRows = [];
+  window.PT_MINI_CLEAN_SUB = cntLabel.replace(/^Active:\s*/i, "").trim();
+  var list = [];
   document.querySelectorAll("#reportsBookingsTbl tr.rep-bk-row").forEach(function (tr) {
     if (tr.style.display === "none") return;
     var tds = tr.querySelectorAll("td");
     if (tds.length < 8) return;
-    visibleRows.push({
-      id: tds[0].textContent.trim(),
+    var idTxt = tds[0].textContent.trim();
+    var amtTxt = tds[5].textContent.trim();
+    var numId = parseInt(idTxt.replace(/[^0-9]/g, ""), 10) || 0;
+    var numAmt = parseFloat(amtTxt.replace(/[^0-9.\-]/g, "")) || 0;
+    var isoDt = tr.getAttribute("data-iso-date") || "";
+    var epoch = parseInt(tr.getAttribute("data-utc-epoch") || "0", 10) || 0;
+    list.push({
+      id: idTxt,
+      numId: numId,
       tourist: tds[1].textContent.trim().replace(/\s+/g, " "),
       pkg: tds[2].textContent.trim().replace(/\s+/g, " "),
       travel: tds[3].textContent.trim().replace(/\s+/g, " "),
+      isoDt: isoDt,
+      epoch: epoch,
       guests: tds[4].textContent.trim(),
-      total: tds[5].textContent.trim(),
+      total: amtTxt,
+      numAmt: numAmt,
       status: tds[6].textContent.trim(),
       note: tds[7].textContent.trim()
     });
   });
+  window.PT_MINI_RAW_ROWS = list;
+  renderSortedMiniReportOrder();
+  var stBox = document.getElementById("repMiniDispatchStatus");
+  if (stBox) stBox.style.display = "none";
+  document.getElementById("repMiniReportOverlay").style.display = "flex";
+}
 
+function renderSortedMiniReportOrder() {
+  var mode = document.getElementById("repMiniOrderSel")?.value || "id_desc";
+  var visibleRows = (window.PT_MINI_RAW_ROWS || []).slice();
+  visibleRows.sort(function (a, b) {
+    if (mode === "id_asc")   return a.numId - b.numId;
+    if (mode === "id_desc")  return b.numId - a.numId;
+    if (mode === "date_asc") return (a.epoch || 0) - (b.epoch || 0) || a.isoDt.localeCompare(b.isoDt);
+    if (mode === "date_desc")return (b.epoch || 0) - (a.epoch || 0) || b.isoDt.localeCompare(a.isoDt);
+    if (mode === "amt_asc")  return a.numAmt - b.numAmt;
+    if (mode === "amt_desc") return b.numAmt - a.numAmt;
+    return 0;
+  });
+
+  var cleanSub = window.PT_MINI_CLEAN_SUB || "Sorted Report";
+  var orderLabel = document.getElementById("repMiniOrderSel")?.selectedOptions[0]?.textContent || "";
   var nowStr = new Date().toLocaleString("en-GB", { timeZone: "Africa/Kampala" }) + " EAT";
+
   var tRowsHtml = visibleRows.length === 0
-    ? '<tr><td colspan="7" style="text-align:center; padding:12px;">No records matched the selected filter.</td></tr>'
-    : visibleRows.map(function (r) {
-        return '<tr><td style="border:1px solid #cbd5e1; padding:6px;">' + r.id + '</td>'
+    ? '<tr><td colspan="8" style="text-align:center; padding:12px;">No records matched the selected filter.</td></tr>'
+    : visibleRows.map(function (r, idx) {
+        return '<tr><td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">' + (idx + 1) + '</td>'
+             + '<td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">' + r.id + '</td>'
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.tourist + '</td>'
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.pkg + '</td>'
              + '<td style="border:1px solid #cbd5e1; padding:6px;">' + r.travel + '</td>'
@@ -706,10 +754,12 @@ function openSortedMiniReportModal() {
   var docHtml = '<div style="font-family:Arial,sans-serif; color:#111827;">'
     + '<div style="border-bottom:3px solid #1b4332; padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">'
     + '<div><h2 style="margin:0; color:#1b4332; font-size:18px;">PEARL DISCOVERY AND TOURISM UGANDA</h2>'
-    + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div></div>'
+    + '<div style="font-size:12px; color:#8c6239; font-weight:bold;">Official Management Mini-Report &bull; ' + cleanSub + '</div>'
+    + '<div style="font-size:11.5px; color:#14532d; font-weight:bold;">Ordered By: ' + orderLabel + '</div></div>'
     + '<div style="text-align:right; font-size:11px; color:#475569;">Generated: ' + nowStr + '<br>Total Records: <strong>' + visibleRows.length + '</strong></div></div>'
     + '<table style="width:100%; border-collapse:collapse; font-size:12px;">'
     + '<thead><tr style="background:#1b4332; color:#ffffff;">'
+    + '<th style="border:1px solid #1b4332; padding:6px;">#</th>'
     + '<th style="border:1px solid #1b4332; padding:6px;">ID</th><th style="border:1px solid #1b4332; padding:6px;">Tourist</th>'
     + '<th style="border:1px solid #1b4332; padding:6px;">Package &amp; Destination</th><th style="border:1px solid #1b4332; padding:6px;">Travel / Booked</th>'
     + '<th style="border:1px solid #1b4332; padding:6px;">Guests</th><th style="border:1px solid #1b4332; padding:6px;">Amount</th>'
@@ -718,7 +768,7 @@ function openSortedMiniReportModal() {
 
   var plainLines = [
     "PEARL DISCOVERY AND TOURISM UGANDA - MANAGEMENT MINI-REPORT",
-    "Filter Scope: " + cleanSub,
+    "Filter Scope: " + cleanSub + " | Ordered By: " + orderLabel,
     "Generated: " + nowStr + " | Total Records: " + visibleRows.length,
     "------------------------------------------------------------"
   ];
@@ -727,8 +777,8 @@ function openSortedMiniReportModal() {
   });
 
   window.PT_MINI_REPORT_DATA = {
-    title: "Management Mini-Report: " + cleanSub,
-    subtitle: cleanSub,
+    title: "Management Mini-Report: " + cleanSub + " (" + orderLabel + ")",
+    subtitle: cleanSub + " | Ordered By: " + orderLabel,
     rows: visibleRows,
     plainText: plainLines.join("\n"),
     htmlDoc: docHtml
@@ -736,9 +786,6 @@ function openSortedMiniReportModal() {
 
   document.getElementById("repMiniSubTitle").textContent = cleanSub + " (" + visibleRows.length + " Records)";
   document.getElementById("repMiniScrollPreview").innerHTML = docHtml;
-  var stBox = document.getElementById("repMiniDispatchStatus");
-  if (stBox) stBox.style.display = "none";
-  document.getElementById("repMiniReportOverlay").style.display = "flex";
 }
 
 function closeSortedMiniReportModal() {
