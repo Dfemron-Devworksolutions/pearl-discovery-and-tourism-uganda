@@ -532,14 +532,7 @@ $allPayments = $pdo->query("
 
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <h2>4. Manage Customer Bookings &amp; Issue E-Tickets</h2>
-    <select id="ptDateFieldMode" onchange="ptApplyAdminPeriodFilter()" style="width:auto; margin:0; padding:7px 10px; font-size:12.5px; color:#38bdf8;">
-            <option value="submitted">By Action / Submitted Date</option>
-            <option value="travel">By Safari Travel Date</option>
-        </select>
-        <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:700; margin-left:auto;">Showing: All Statuses &bull; All Time</span>
-    </div>
-
-<script>
+    <script>
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
 function ptGetKampalaTodayIso(){var pts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var m={};pts.forEach(function(p){m[p.type]=p.value;});return m.year+"-"+m.month+"-"+m.day;}
 function ptParseAnyDateToIso(txt){var s=String(txt||""),mIso=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(mIso)return mIso[1]+"-"+mIso[2]+"-"+mIso[3];var mDmy=s.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);if(mDmy)return mDmy[3]+"-"+mDmy[2]+"-"+mDmy[1];return "";}

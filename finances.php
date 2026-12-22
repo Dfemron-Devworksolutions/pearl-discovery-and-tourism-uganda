@@ -303,7 +303,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <option value="year">Specific Year (2026 / 2025...)</option>
     <option value="calendar">Pick Calendar Date</option>
   </select>
-  <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:165px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
+  <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:185px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
     <option value="all">Sort Category: All Bookings</option>
     <option value="pending">Pending</option>
     <option value="confirmed">Confirmed</option>
