@@ -238,12 +238,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         </form>
     </div>
 
-    <div id="ptSmartPeriodFilterBox" class="no-print" style="background:#13201b; border:1.5px solid #00f59b; border-top:none; border-radius:0 0 10px 10px; padding:11px 14px; margin:0 0 14px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
-  <strong style="color:#ffb703; font-size:13px;">&#128197; Sort by Period / Calendar:</strong>
-  <select id="ptPeriodPresetSel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:175px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;"><option value="all">All Time (Every Record)</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="this_week">This Week (Mon - Sun)</option><option value="last_week">Last Week</option><option value="this_month">This Month</option><option value="last_month">Last Month</option><option value="year">Specific Year (2026 / 2025...)</option><option value="calendar">Pick Calendar Date</option></select>
-  <select id="ptPeriodYearSel" onchange="ptApplySmartPeriodFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;"><?php $cY=(int)date("Y"); for($y=$cY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$cY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?></select>
-  <div id="ptPeriodCalWrap" style="display:none; width:175px;"><input type="date" id="ptPeriodCalInput" onchange="ptApplySmartPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
-  <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:auto;">Active View: ALL &bull; All Time</span>
+    <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:auto;">Active View: ALL &bull; All Time</span>
 </div>
 <script>
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
@@ -294,6 +289,33 @@ document.addEventListener("DOMContentLoaded",function(){
   });
 });
 </script>
+
+    <div id="ptSmartPeriodFilterBox" class="no-print" style="background:#13201b; border:1.5px solid #ffb703; border-radius:10px; padding:12px 14px; margin:12px 0 14px; display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+  <strong style="color:#ffb703; font-size:13px; white-space:nowrap;">&#128197; Smart Period &amp; Status Sorter:</strong>
+  <select id="ptPeriodPresetSel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:175px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;">
+    <option value="all">All Time (Every Record)</option>
+    <option value="today">Today</option>
+    <option value="yesterday">Yesterday</option>
+    <option value="this_week">This Week (Mon - Sun)</option>
+    <option value="last_week">Last Week</option>
+    <option value="this_month">This Month</option>
+    <option value="last_month">Last Month</option>
+    <option value="year">Specific Year (2026 / 2025...)</option>
+    <option value="calendar">Pick Calendar Date</option>
+  </select>
+  <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:165px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
+    <option value="all">Sort Category: All Bookings</option>
+    <option value="pending">Pending</option>
+    <option value="confirmed">Confirmed</option>
+    <option value="completed">Completed</option>
+    <option value="cancelled">Cancelled</option>
+  </select>
+  <select id="ptPeriodYearSel" onchange="ptApplySmartPeriodFilter()" style="display:none; width:auto; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8;">
+    <?php $cY=(int)date("Y"); for($y=$cY+1;$y>=2023;$y--): ?><option value="<?= $y ?>" <?= $y===$cY?"selected":"" ?>>Year <?= $y ?></option><?php endfor; ?>
+  </select>
+  <div id="ptPeriodCalWrap" style="display:none; width:175px;"><input type="date" id="ptPeriodCalInput" onchange="ptApplySmartPeriodFilter()" style="margin:0; padding:6px 10px; font-size:13px;"></div>
+  <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:auto;">Active View: All Bookings &bull; All Time</span>
+</div>
 
     <!-- SIDE-BY-SIDE STATEMENT OF COMPREHENSIVE INCOME & BALANCE SHEET -->
     <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap:22px; margin-top:22px;">

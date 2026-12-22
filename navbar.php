@@ -1585,6 +1585,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+
 <script id="pt-smart-sorter-engine">
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
 function ptGetKampalaTodayIso(){var pts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var m={};pts.forEach(function(p){m[p.type]=p.value;});return m.year+"-"+m.month+"-"+m.day;}
@@ -1592,13 +1593,16 @@ function ptParseAnyDateToIso(txt){var s=String(txt||""),mIso=s.match(/\b(\d{4})-
 function ptParseIsoLocal(iso){var p=String(iso||"").split("-");if(p.length!==3)return null;return new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));}
 function ptApplySmartPeriodFilter(){
   var sel=document.getElementById("ptPeriodPresetSel");if(!sel)return;
+  var catSel=document.getElementById("ptSortCategorySel");
   var preset=sel.value||"all",yrSel=document.getElementById("ptPeriodYearSel"),calW=document.getElementById("ptPeriodCalWrap"),calInp=document.getElementById("ptPeriodCalInput");
   if(yrSel)yrSel.style.display=(preset==="year")?"inline-block":"none";
   if(calW)calW.style.display=(preset==="calendar")?"inline-block":"none";
+  var stTab=(catSel?catSel.value:(window.PT_ACTIVE_STATUS_TAB||"all")).toLowerCase();
+  window.PT_ACTIVE_STATUS_TAB=stTab;
   var todayIso=ptGetKampalaTodayIso(),todayDt=ptParseIsoLocal(todayIso),dow=(todayDt.getDay()+6)%7;
   var monThis=new Date(todayDt);monThis.setDate(todayDt.getDate()-dow);var sunThis=new Date(monThis);sunThis.setDate(monThis.getDate()+6);
   var monLast=new Date(monThis);monLast.setDate(monThis.getDate()-7);var sunLast=new Date(monThis);sunLast.setDate(monThis.getDate()-1);
-  var yestDt=new Date(todayDt);yestDt.setDate(todayDt.getDate()-1);var selYear=yrSel?yrSel.value:String(todayDt.getFullYear()),selCal=calInp?calInp.value:"",stTab=window.PT_ACTIVE_STATUS_TAB||"all";
+  var yestDt=new Date(todayDt);yestDt.setDate(todayDt.getDate()-1);var selYear=yrSel?yrSel.value:String(todayDt.getFullYear()),selCal=calInp?calInp.value:"";
   function matchDate(isoStr){
     if(preset==="all")return true;if(!isoStr||isoStr.length<10)return false;var d=ptParseIsoLocal(isoStr);if(!d)return false;
     if(preset==="today")return isoStr===todayIso;if(preset==="yesterday")return d.getTime()===yestDt.getTime();
@@ -1607,32 +1611,42 @@ function ptApplySmartPeriodFilter(){
     if(preset==="last_month"){var lm=new Date(todayDt.getFullYear(),todayDt.getMonth()-1,1);return d.getFullYear()===lm.getFullYear()&&d.getMonth()===lm.getMonth();}
     if(preset==="year")return String(d.getFullYear())===String(selYear);if(preset==="calendar")return !selCal||isoStr===selCal;return true;
   }
+  function matchStatus(rowLow,rSt){
+    if(stTab==="all")return true;
+    if(stTab==="completed")return (rSt==="completed"||rSt==="concluded"||rowLow.indexOf("completed")!==-1||rowLow.indexOf("concluded")!==-1);
+    return (rSt===stTab||rowLow.indexOf(stTab)!==-1);
+  }
   var shownCount=0,countedPrimary=false;
   document.querySelectorAll("table").forEach(function(tbl){
     var rows=tbl.querySelectorAll("tr");if(rows.length<=1)return;var hdrTxt=(rows[0].textContent||"").toLowerCase();
     var isTarget=(hdrTxt.indexOf("tourist")!==-1||hdrTxt.indexOf("pay id")!==-1||hdrTxt.indexOf("voucher")!==-1||hdrTxt.indexOf("travel date")!==-1);
     if(!isTarget)return;
-    var isPrimary=(!countedPrimary && (hdrTxt.indexOf("tourist")!==-1 || hdrTxt.indexOf("voucher")!==-1));
+    var isPrimary=(!countedPrimary&&(hdrTxt.indexOf("tourist")!==-1||hdrTxt.indexOf("voucher")!==-1));
     if(isPrimary)countedPrimary=true;
     for(var i=1;i<rows.length;i++){
       var tr=rows[i];if(tr.dataset.ptEmptyRow==="1"){tr.remove();continue;}
-      var rowTxt=tr.textContent||"",rowLow=rowTxt.toLowerCase(),iso=tr.getAttribute("data-iso-date")||ptParseAnyDateToIso(rowTxt);
+      var rowTxt=tr.textContent||"",rowLow=rowTxt.toLowerCase(),rSt=(tr.getAttribute("data-status")||"").toLowerCase();
+      var iso=tr.getAttribute("data-iso-date")||ptParseAnyDateToIso(rowTxt);
       if(rowLow.indexOf("no ")===0&&rowLow.indexOf("yet")!==-1)continue;
       var isBookingTbl=(hdrTxt.indexOf("tourist")!==-1&&hdrTxt.indexOf("pay id")===-1);
-      var okSt=(!isBookingTbl||stTab==="all"||rowLow.indexOf(stTab)!==-1),okDt=matchDate(iso);
+      var okSt=(!isBookingTbl||matchStatus(rowLow,rSt)),okDt=matchDate(iso);
       tr.style.display=(okSt&&okDt)?"":"none";if(isPrimary&&okSt&&okDt)shownCount++;
     }
   });
   var sumEl=document.getElementById("ptActiveFilterSummary");
-  if(sumEl){var pLabel=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:"All Time";if(preset==="year")pLabel="Year "+selYear;if(preset==="calendar"&&selCal)pLabel="Date "+selCal.split("-").reverse().join("/");sumEl.textContent="Active View: "+stTab.toUpperCase()+" • "+pLabel+" ("+shownCount+" Records)";}
+  if(sumEl){var pLabel=sel.selectedOptions[0]?sel.selectedOptions[0].textContent:"All Time";if(preset==="year")pLabel="Year "+selYear;if(preset==="calendar"&&selCal)pLabel="Date "+selCal.split("-").reverse().join("/");var cLabel=catSel&&catSel.selectedOptions[0]?catSel.selectedOptions[0].textContent:stTab.toUpperCase();sumEl.textContent="Active View: "+cLabel+" • "+pLabel+" ("+shownCount+" Records)";}
 }
+window.ptApplyAdminPeriodFilter=ptApplySmartPeriodFilter;
 document.addEventListener("DOMContentLoaded",function(){
   document.querySelectorAll("a[href*='filter='],a[href*='status_filter=']").forEach(function(lnk){
     var bar=lnk.parentElement;if(!bar)return;lnk.dataset.ptInstant="1";
     lnk.addEventListener("click",function(ev){
       var u;try{u=new URL(lnk.href,window.location.origin);}catch(e){return;}
       if(u.pathname!==window.location.pathname)return;ev.preventDefault();
-      window.PT_ACTIVE_STATUS_TAB=(u.searchParams.get("filter")||u.searchParams.get("status_filter")||"all").toLowerCase();
+      var fVal=(u.searchParams.get("filter")||u.searchParams.get("status_filter")||"all").toLowerCase();
+      if(fVal==="concluded")fVal="completed";
+      window.PT_ACTIVE_STATUS_TAB=fVal;
+      var catSel=document.getElementById("ptSortCategorySel");if(catSel)catSel.value=fVal;
       bar.querySelectorAll("a").forEach(function(s){s.classList.remove("pt-chrome-tab-active");});lnk.classList.add("pt-chrome-tab-active");
       ptApplySmartPeriodFilter();try{window.history.replaceState(null,"",u.pathname+u.search);}catch(e){}
     });
