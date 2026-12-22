@@ -1588,6 +1588,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
+
+
 <script id="pt-smart-sorter-engine">
 window.PT_ACTIVE_STATUS_TAB = (new URLSearchParams(window.location.search).get("filter") || new URLSearchParams(window.location.search).get("status_filter") || "all").toLowerCase();
 function ptGetKampalaTodayIso(){var pts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Kampala",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());var m={};pts.forEach(function(p){m[p.type]=p.value;});return m.year+"-"+m.month+"-"+m.day;}

@@ -238,7 +238,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
         </form>
     </div>
 
-    <span id="ptActiveFilterSummary" style="font-size:12.5px; color:#00f59b; font-weight:800; margin-left:75px;">Active View: ALL &bull; All Time</span>
+    
 </div>
 
 
@@ -256,7 +256,7 @@ $ledgerList = $pdo->query("SELECT * FROM financial_ledger ORDER BY entry_date DE
     <option value="calendar">Pick Calendar Date</option>
   </select>
   <select id="ptSortCategorySel" onchange="ptApplySmartPeriodFilter()" style="width:auto; min-width:185px; margin:0; padding:7px 10px; font-size:13px; border-color:#38bdf8; color:#38bdf8; font-weight:700;">
-    <option value="all">Sort Category: All Bookings</option>
+    <option value="all">Sort Category: All Ledger Entries</option>
     <option value="pending">Pending</option>
     <option value="confirmed">Confirmed</option>
     <option value="completed">Completed</option>
