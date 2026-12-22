@@ -555,6 +555,13 @@ $albumLabels = [
 </div>
 <?php include 'footer.php'; ?>
 
+<style>
+#repMiniScrollPreview { background: #f8fafc !important; color: #0f172a !important; }
+#repMiniScrollPreview table { background: #ffffff !important; color: #0f172a !important; border-collapse: collapse !important; width: 100% !important; }
+#repMiniScrollPreview thead tr th { background: #14532d !important; color: #ffffff !important; font-weight: 700 !important; padding: 8px !important; border: 1px solid #14532d !important; }
+#repMiniScrollPreview tbody tr td { background: #ffffff !important; color: #0f172a !important; padding: 7px 8px !important; border: 1px solid #cbd5e1 !important; }
+#repMiniScrollPreview tbody tr:nth-child(even) td { background: #f1f5f9 !important; color: #0f172a !important; }
+</style>
 <div id="repMiniReportOverlay" class="no-print" style="display:none; position:fixed; inset:0; background:rgba(4,12,9,0.90); z-index:29000; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#13201b; border:2px solid #00f59b; border-radius:14px; width:100%; max-width:860px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 65px rgba(0,0,0,0.95);">
     <div style="padding:14px 18px; background:#0f1a15; border-bottom:1px solid #1e332b; display:flex; justify-content:space-between; align-items:center; gap:10px;">
@@ -564,10 +571,21 @@ $albumLabels = [
     <div id="repMiniScrollPreview" style="padding:18px; overflow-y:auto; max-height:360px; background:#ffffff; color:#111827; font-size:13px; line-height:1.5;"></div>
     <div style="padding:12px 18px; background:#0b1310; border-top:1px solid #1e332b; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
       <strong style="color:#ffb703; font-size:12.5px;">&#9993; Send via In-System Mail To:</strong>
-      <select id="repMailRecipientSel" style="flex:1; min-width:220px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#00f59b;">
-        <?php foreach ($internalMailRecipients as $uRec): ?>
-          <option value="<?= (int)$uRec['user_id'] ?>"><?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?> &mdash; <?= htmlspecialchars($uRec['email']) ?>)</option>
-        <?php endforeach; ?>
+      <select id="repMailRecipientSel" style="flex:1; min-width:240px; margin:0; padding:7px 10px; font-size:12.5px; border-color:#00f59b; background:#13201b; color:#f0fdf4;">
+        <optgroup label="Company Departments (Official Mailboxes)">
+          <option value="DEPT:Finance & Accounts Department">Finance &amp; Accounts Department (finance@pearldiscovery.ug)</option>
+          <option value="DEPT:Operations & Safari Dispatch">Operations &amp; Safari Dispatch (operations@pearldiscovery.ug)</option>
+          <option value="DEPT:Reservations & Ticketing Desk">Reservations &amp; Ticketing Desk (reservations@pearldiscovery.ug)</option>
+          <option value="DEPT:Executive Management & Director">Executive Management &amp; Director (management@pearldiscovery.ug)</option>
+          <option value="DEPT:Fleet & Logistics Department">Fleet &amp; Logistics Department (fleet@pearldiscovery.ug)</option>
+        </optgroup>
+        <?php if (!empty($internalMailRecipients)): ?>
+        <optgroup label="Registered System Staff &amp; Users">
+          <?php foreach ($internalMailRecipients as $uRec): ?>
+            <option value="<?= (int)$uRec['user_id'] ?>"><?= htmlspecialchars($uRec['full_name']) ?> (<?= strtoupper(htmlspecialchars($uRec['role'])) ?> &mdash; <?= htmlspecialchars($uRec['email']) ?>)</option>
+          <?php endforeach; ?>
+        </optgroup>
+        <?php endif; ?>
       </select>
       <button type="button" onclick="sendMiniReportInternalMail()" class="btn" style="margin:0; padding:7px 14px; font-size:12.5px; font-weight:800; background:#38bdf8; color:#06110d;">&#128232; Dispatch to In-System Mail</button>
     </div>
@@ -577,7 +595,7 @@ $albumLabels = [
         <button type="button" onclick="downloadSortedMiniReportPdf()" class="btn" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800;">&#11015; Download PDF File</button>
         <button type="button" onclick="printSortedMiniReport()" class="btn btn-edit" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800;">&#128424; Print Report</button>
         <button type="button" onclick="shareSortedMiniReportWhatsApp()" class="btn" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800; background:#25D366; color:#06110d;">&#128172; Share WhatsApp</button>
-        <button type="button" onclick="shareSortedMiniReportEmail()" class="btn btn-edit" style="margin:0; padding:8px 13px; font-size:12.5px; font-weight:800; border-color:#ffb703; color:#ffb703;">&#128231; Share Email</button>
+        <button type="button" onclick="shareSortedMiniReportEmail()" class="btn" style="margin:0; padding:8px 14px; font-size:12.5px; font-weight:800; background:#f59e0b; color:#06110d; border:1.5px solid #fde68a;">&#128231; Share Email</button>
       </div>
       <button type="button" onclick="closeSortedMiniReportModal()" class="btn btn-danger" style="margin:0; padding:8px 14px; font-size:12.5px;">Close</button>
     </div>
@@ -734,7 +752,7 @@ function sendMiniReportInternalMail() {
 
 function shareSortedMiniReportWhatsApp() {
   var txt = encodeURIComponent(window.PT_MINI_REPORT_DATA.plainText);
-  window.open("https://wa.me" + txt, "_blank");
+  window.open("https://whatsapp.com" + txt, "_blank");
 }
 
 function shareSortedMiniReportEmail() {
