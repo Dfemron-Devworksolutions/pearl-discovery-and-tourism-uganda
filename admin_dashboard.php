@@ -329,64 +329,8 @@ $allPayments = $pdo->query("
 <?php include 'crud_table_manager.php'; ?>
 
 <div class="container">
-        <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
-    <?php if ($message): ?>
-        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
-            <?= htmlspecialchars($message) ?>
-        </div>
-    <?php endif; ?>
-
-    <h2>1. Manage Customer Bookings &amp; Issue E-Tickets</h2>
-    
-
-    <table>
-        <tr>
-            <th>Booking ID</th>
-            <th>Tourist</th>
-            <th>Package</th>
-            <th>Travel Date</th>
-            <th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th>
-            <th>Current Status &amp; Note</th>
-            <th>Update Status &amp; View Voucher</th>
-        </tr>
-        <?php foreach ($allBookings as $b): ?>
-        <tr>
-            <td><strong>#<?= (int)$b['booking_id'] ?></strong></td>
-            <td>
-                <strong><?= htmlspecialchars($b['full_name']) ?></strong><br>
-                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['email']) ?></small>
-            </td>
-            <td><?= htmlspecialchars($b['package_title']) ?> (<?= (int)$b['num_guests'] ?> guests)</td>
-            <td><?= htmlspecialchars($b['travel_date']) ?></td>
-            <td><?= formatMoney((float)$b['total_cost']) ?></td>
-            <td>
-                <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
-                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small>
-            </td>
-            <td>
-                <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0 0 6px 0;">
-                    <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
-                    <select name="status" style="margin:0;">
-                        <option value="Pending" <?= $b['status']=='Pending'?'selected':'' ?>>Pending</option>
-                        <option value="Confirmed" <?= $b['status']=='Confirmed'?'selected':'' ?>>Confirmed (Successful)</option>
-                        <option value="Concluded" <?= $b['status']=='Concluded'?'selected':'' ?>>Concluded</option>
-                        <option value="Cancelled" <?= $b['status']=='Cancelled'?'selected':'' ?>>Cancelled</option>
-                    </select>
-                    <input type="text" name="status_reason" placeholder="Reason (e.g. Awaiting deposit)" value="<?= htmlspecialchars($b['status_reason'] ?? '') ?>" style="margin:0;">
-                    <button type="submit" name="update_booking_status" style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:12.5px; margin:0;">Update</button>
-                </form>
-
-                <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; width:100% !important; min-width:100% !important; height:auto !important; box-sizing:border-box; text-align:center; padding:8px 10px !important; font-size:12.5px; margin:0 0 5px 0;">
-                    🎟️ View E-Ticket (#<?= (int)$b['booking_id'] ?>)
-                </a>
-                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; width:100%; box-sizing:border-box; text-align:center; padding:8px 10px; font-size:12.5px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
-            </td>
-        </tr>
-        <?php endforeach; ?>
-    </table>
-
-    <!-- SECTION 5: VERIFY ELECTRONIC FUNDS TRANSFERS & MOBILE MONEY -->
-    <h2>2. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
+        <!-- SECTION 5: VERIFY ELECTRONIC FUNDS TRANSFERS & MOBILE MONEY -->
+    <h2>1. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
     <table>
         <tr>
             <th>Pay ID</th>
@@ -459,6 +403,64 @@ $allPayments = $pdo->query("
         </form>
             <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
     
+    
+    
+    <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
+    <?php if ($message): ?>
+        <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
+            <?= htmlspecialchars($message) ?>
+        </div>
+    <?php endif; ?>
+
+    <h2>2. Manage Customer Bookings &amp; Issue E-Tickets</h2>
+    
+
+    <table>
+        <tr>
+            <th>Booking ID</th>
+            <th>Tourist</th>
+            <th>Package</th>
+            <th>Travel Date</th>
+            <th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th>
+            <th>Current Status &amp; Note</th>
+            <th>Update Status &amp; View Voucher</th>
+        </tr>
+        <?php foreach ($allBookings as $b): ?>
+        <tr>
+            <td><strong>#<?= (int)$b['booking_id'] ?></strong></td>
+            <td>
+                <strong><?= htmlspecialchars($b['full_name']) ?></strong><br>
+                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['email']) ?></small>
+            </td>
+            <td><?= htmlspecialchars($b['package_title']) ?> (<?= (int)$b['num_guests'] ?> guests)</td>
+            <td><?= htmlspecialchars($b['travel_date']) ?></td>
+            <td><?= formatMoney((float)$b['total_cost']) ?></td>
+            <td>
+                <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
+                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small>
+            </td>
+            <td>
+                <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0 0 6px 0;">
+                    <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
+                    <select name="status" style="margin:0;">
+                        <option value="Pending" <?= $b['status']=='Pending'?'selected':'' ?>>Pending</option>
+                        <option value="Confirmed" <?= $b['status']=='Confirmed'?'selected':'' ?>>Confirmed (Successful)</option>
+                        <option value="Concluded" <?= $b['status']=='Concluded'?'selected':'' ?>>Concluded</option>
+                        <option value="Cancelled" <?= $b['status']=='Cancelled'?'selected':'' ?>>Cancelled</option>
+                    </select>
+                    <input type="text" name="status_reason" placeholder="Reason (e.g. Awaiting deposit)" value="<?= htmlspecialchars($b['status_reason'] ?? '') ?>" style="margin:0;">
+                    <button type="submit" name="update_booking_status" style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:12.5px; margin:0;">Update</button>
+                </form>
+
+                <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; width:100% !important; min-width:100% !important; height:auto !important; box-sizing:border-box; text-align:center; padding:8px 10px !important; font-size:12.5px; margin:0 0 5px 0;">
+                    🎟️ View E-Ticket (#<?= (int)$b['booking_id'] ?>)
+                </a>
+                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; width:100%; box-sizing:border-box; text-align:center; padding:8px 10px; font-size:12.5px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+    </table>
+
     
     <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->
     <div class="card" style="margin-bottom:20px; border:1.5px solid var(--accent-neon);">
