@@ -369,7 +369,7 @@ $allPayments = $pdo->query("
                 <td>
                     <span>From: <?= htmlspecialchars($pay['payer_account_or_phone'] ?? 'Client Direct') ?></span><br>
                     <strong style="color:#ffb703;">Ref: <?= htmlspecialchars($pay['transaction_reference'] ?: ($pay['transaction_ref'] ?? 'N/A')) ?></strong>
-                    <?php if (!empty($pay['proof_file'])): ?><br><a href="<?= htmlspecialchars($pay['proof_file']) ?>" target="_blank" style="color:#38bdf8; font-size:12px; font-weight:700;">&#128206; View Receipt</a><?php endif; ?>
+                    <?php if (!empty($pay['proof_file'])): ?><br><a href="view_receipt.php?payment_id=<?= (int)$pay['payment_id'] ?>" target="_blank" style="color:#38bdf8; font-size:12px; font-weight:700;">&#128206; View Receipt</a><?php endif; ?>
                 </td>
                 <td><strong><?= htmlspecialchars($pay['amount_in_currency'] ?: ('$' . number_format((float)$pay['amount_paid_usd'], 2))) ?></strong></td>
                 <td><strong style="color:#38bdf8; font-size:12.5px;"><?= formatUgDateTime($pay['paid_at'] ?? '') ?></strong></td>

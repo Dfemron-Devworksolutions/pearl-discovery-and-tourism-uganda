@@ -26,7 +26,21 @@ $role      = $_SESSION['role'] ?? 'tourist';
 $bookingId = (int)($_GET['booking_id'] ?? $_POST['booking_id'] ?? 0);
 
 if ($bookingId <= 0) {
-    header("Location: my_bookings.php");
+    try {
+    $pdo->exec("ALTER TABLE payments ADD COLUMN proof_blob LONGBLOB NULL");
+    $pdo->exec("ALTER TABLE payments ADD COLUMN proof_mime VARCHAR(80) NULL");
+} catch (Throwable $eBlobCol) {}
+if (!empty($proofPath) && is_file(__DIR__ . '/' . ltrim($proofPath, '/\\'))) {
+    try {
+        $rawBytes = @file_get_contents(__DIR__ . '/' . ltrim($proofPath, '/\\'));
+        $mimeType = function_exists('mime_content_type') ? (@mime_content_type(__DIR__ . '/' . ltrim($proofPath, '/\\')) ?: 'image/jpeg') : 'image/jpeg';
+        if ($rawBytes !== false) {
+            $pdo->prepare("UPDATE payments SET proof_blob = ?, proof_mime = ? WHERE booking_id = ? ORDER BY payment_id DESC LIMIT 1")
+                ->execute([$rawBytes, $mimeType, $bookingId]);
+        }
+    } catch (Throwable $eSaveBlob) {}
+}
+            header("Location: my_bookings.php");
     exit;
 }
 
@@ -52,7 +66,21 @@ if ($role === 'admin') {
 
 $booking = $stmt->fetch();
 if (!$booking) {
-    header("Location: my_bookings.php");
+    try {
+    $pdo->exec("ALTER TABLE payments ADD COLUMN proof_blob LONGBLOB NULL");
+    $pdo->exec("ALTER TABLE payments ADD COLUMN proof_mime VARCHAR(80) NULL");
+} catch (Throwable $eBlobCol) {}
+if (!empty($proofPath) && is_file(__DIR__ . '/' . ltrim($proofPath, '/\\'))) {
+    try {
+        $rawBytes = @file_get_contents(__DIR__ . '/' . ltrim($proofPath, '/\\'));
+        $mimeType = function_exists('mime_content_type') ? (@mime_content_type(__DIR__ . '/' . ltrim($proofPath, '/\\')) ?: 'image/jpeg') : 'image/jpeg';
+        if ($rawBytes !== false) {
+            $pdo->prepare("UPDATE payments SET proof_blob = ?, proof_mime = ? WHERE booking_id = ? ORDER BY payment_id DESC LIMIT 1")
+                ->execute([$rawBytes, $mimeType, $bookingId]);
+        }
+    } catch (Throwable $eSaveBlob) {}
+}
+            header("Location: my_bookings.php");
     exit;
 }
 
