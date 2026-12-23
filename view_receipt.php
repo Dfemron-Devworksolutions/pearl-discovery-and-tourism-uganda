@@ -61,6 +61,9 @@ $txRef = trim((string)($pay['transaction_reference'] ?: ($pay['transaction_ref']
         td { padding: 9px 10px; border: 1px solid #1e332b; font-size: 13.5px; }
         td.lbl { color: #ffb703; font-weight: bold; width: 42%; background: #0f1a15; }
         .btn { display: inline-block; margin-top: 16px; background: #00f59b; color: #06110d; padding: 9px 16px; border-radius: 8px; font-weight: bold; text-decoration: none; border: none; cursor: pointer; }
+        .btn-close-x { background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-size:15px; font-weight:800; line-height:1; cursor:pointer; flex-shrink:0; transition:all 0.18s ease; }
+        .btn-close-x:hover { background:#ef4444; border-color:#ffffff; box-shadow:0 0 14px rgba(239,68,68,0.75); transform:scale(1.08); }
+        .btn-close-x:active { transform:scale(0.95); }
         @media print { body { background: #fff; color: #000; } .slip { border-color: #14532d; background: #fff; } td.lbl { background: #ecfdf5; color: #14532d; } .no-print { display: none; } }
     </style>
 </head>
@@ -71,7 +74,7 @@ $txRef = trim((string)($pay['transaction_reference'] ?: ($pay['transaction_ref']
             <h2>PEARL DISCOVERY AND TOURISM UGANDA</h2>
     <div style="color:#ffb703; font-size:13px; font-weight:bold;">Official Electronic Payment Verification Slip &bull; Receipt #<?= $payId ?></div>
         </div>
-        <button type="button" class="no-print" onclick="if(window.opener){window.close();}else if(history.length>1){history.back();}else{window.location.href='admin_dashboard.php';}" title="Close Slip" style="background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-size:15px; font-weight:800; line-height:1; cursor:pointer; flex-shrink:0;">X</button>
+        <button type="button" onclick="if(window.opener){window.close();}else if(history.length>1){history.back();}else{window.location.href='admin_dashboard.php';}" class="no-print btn-close-x" title="Close Slip">X</button>
     </div>
     <div class="note">
         <strong>Archive Notice:</strong> The uploaded image file (<code><?= htmlspecialchars((string)($pay['proof_file'] ?? '')) ?></code>) was rotated during a prior server container deployment. All newly uploaded receipts are permanently archived in the database, and the verified transaction metadata below is intact for reconciliation:
