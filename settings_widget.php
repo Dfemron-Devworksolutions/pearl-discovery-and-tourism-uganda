@@ -409,3 +409,57 @@ document.addEventListener("DOMContentLoaded", function () {
   ptRunGlassTheme(saved);
 });
 </script>
+
+<style id="pt-final-theme-overrides">
+/* 1. EMERALD GLASS MIST (Floating Dark Frosted Glass) */
+html.pt-theme-emerald-glass, body.pt-theme-emerald-glass { background: radial-gradient(circle at 15% 15%, #164433 0%, #091712 52%, #040b08 100%) fixed !important; color: #f0fdf4 !important; }
+body.pt-theme-emerald-glass .card, body.pt-theme-emerald-glass .kpi-card, body.pt-theme-emerald-glass table, body.pt-theme-emerald-glass .container {
+  background: linear-gradient(145deg, rgba(24, 48, 39, 0.62), rgba(10, 24, 19, 0.48)) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important; -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  border: 1px solid rgba(0, 245, 155, 0.32) !important; border-top: 1.5px solid rgba(0, 245, 155, 0.62) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+/* 2. LAKE VICTORIA RIPPLING WATER (Translucent Cyan/Teal Aquatic Glass) */
+html.pt-theme-water-ripple, body.pt-theme-water-ripple {
+  background: radial-gradient(circle at 22% 18%, #0d4a63 0%, #062838 48%, #03151f 100%) fixed !important; color: #e0f2fe !important;
+}
+body.pt-theme-water-ripple #ptAmbientDepthCanvas {
+  display: block !important; position: fixed !important; inset: 0 !important; z-index: 0 !important; pointer-events: none !important;
+  background: repeating-radial-gradient(circle at 30% 25%, rgba(56,189,248,0.11) 0px, rgba(56,189,248,0.11) 2px, transparent 3px, transparent 34px) !important;
+  animation: ptWaterDrift 20s linear infinite !important;
+}
+body.pt-theme-water-ripple .card, body.pt-theme-water-ripple .kpi-card, body.pt-theme-water-ripple table, body.pt-theme-water-ripple .container {
+  background: linear-gradient(155deg, rgba(14, 58, 78, 0.55), rgba(6, 30, 44, 0.42)) !important;
+  backdrop-filter: blur(18px) saturate(155%) !important; -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42) !important; border-top: 1.5px solid rgba(125, 211, 252, 0.72) !important;
+  box-shadow: 0 18px 44px rgba(2, 14, 24, 0.60), inset 0 1px 1px rgba(186, 230, 253, 0.22) !important;
+}
+body.pt-theme-water-ripple th { background: rgba(14, 116, 144, 0.78) !important; color: #ffffff !important; }
+/* 3. CRYSTAL SAVANNA DAYLIGHT (Bright Frosted Light Glass) */
+html.pt-theme-crystal-day, body.pt-theme-crystal-day {
+  background: linear-gradient(135deg, #cdeee0 0%, #eaf6f1 50%, #c6e8dc 100%) fixed !important; color: #0f291e !important;
+}
+body.pt-theme-crystal-day .card, body.pt-theme-crystal-day .kpi-card, body.pt-theme-crystal-day table, body.pt-theme-crystal-day .container {
+  background: rgba(255, 255, 255, 0.78) !important; color: #0f291e !important;
+  backdrop-filter: blur(18px) saturate(145%) !important; -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important; border-bottom: 2px solid rgba(20, 83, 45, 0.22) !important;
+  box-shadow: 0 14px 36px rgba(15, 41, 30, 0.14), inset 0 1px 0 #ffffff !important;
+}
+body.pt-theme-crystal-day h1, body.pt-theme-crystal-day h2, body.pt-theme-crystal-day h3, body.pt-theme-crystal-day td, body.pt-theme-crystal-day label, body.pt-theme-crystal-day p, body.pt-theme-crystal-day span { color: #0f291e !important; }
+body.pt-theme-crystal-day th { background: #14532d !important; color: #ffffff !important; }
+body.pt-theme-crystal-day input, body.pt-theme-crystal-day select, body.pt-theme-crystal-day textarea { background: rgba(255,255,255,0.95) !important; color: #0f291e !important; border-color: #059669 !important; }
+body.pt-theme-crystal-day #settingsModal { background: rgba(255, 255, 255, 0.95) !important; color: #0f291e !important; }
+@keyframes ptWaterDrift { 0% { background-position: 0 0; } 100% { background-position: 160px 120px; } }
+@media print { #ptAmbientDepthCanvas { display: none !important; } html, body, .card, .kpi-card, table, .container { backdrop-filter: none !important; background: #ffffff !important; color: #000000 !important; box-shadow: none !important; } }
+</style>
+
+<script>
+document.addEventListener("click", function(e) {
+  var btn = e.target.closest("#ptThemeBtn_emerald, #ptThemeBtn_water, #ptThemeBtn_crystal");
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  if (btn.id === "ptThemeBtn_emerald") ptRunGlassTheme("pt-theme-emerald-glass");
+  if (btn.id === "ptThemeBtn_water")   ptRunGlassTheme("pt-theme-water-ripple");
+  if (btn.id === "ptThemeBtn_crystal") ptRunGlassTheme("pt-theme-crystal-day");
+});
+</script>
