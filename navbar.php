@@ -1187,6 +1187,15 @@ header nav a { color: #f0fdf4; text-decoration: none; }
             </div>
         <?php endif; ?>
     <span id="ptLiveHqClock" style="display:inline-flex; align-items:center; gap:6px; background:rgba(0,245,155,0.12); border:1px solid rgba(0,245,155,0.4); color:#00f59b; font-size:12px; font-weight:700; padding:4px 10px; border-radius:20px; margin-left:8px;">&#128339; Syncing HQ Time...</span>
+<div id="ptAmbientDepthCanvas" aria-hidden="true"></div>
+<div id="ptThemeSwitcherPill" class="no-print" style="display:inline-flex; align-items:center; gap:5px; background:rgba(11,19,16,0.75); border:1px solid rgba(0,245,155,0.45); border-radius:20px; padding:3px 9px; margin-left:8px;">
+  <span style="font-size:11.5px; color:#ffb703; font-weight:800;">&#127912; Theme:</span>
+  <select id="ptSystemThemeSel" onchange="ptSetSystemTheme(this.value)" style="width:auto; margin:0; padding:2px 6px; font-size:11.5px; font-weight:700; background:transparent; color:#00f59b; border:none; cursor:pointer;">
+    <option value="pt-theme-emerald-glass" style="background:#0b1310; color:#00f59b;">1. Emerald Glass Mist</option>
+    <option value="pt-theme-water-ripple" style="background:#0b1310; color:#38bdf8;">2. Lake Water Ripple</option>
+    <option value="pt-theme-crystal-day" style="background:#0b1310; color:#fde68a;">3. Crystal Daylight Glass</option>
+  </select>
+</div>
 </nav>
 </header>
 <?php
@@ -1661,4 +1670,24 @@ document.addEventListener("DOMContentLoaded",function(){
   });
   ptApplySmartPeriodFilter();
 });
+</script>
+
+<style id="pt-glass-water-themes-css">
+
+</style>
+<script id="pt-glass-water-themes-js">
+function ptSetSystemTheme(themeName) {
+  var valid = ["pt-theme-emerald-glass", "pt-theme-water-ripple", "pt-theme-crystal-day"];
+  var chosen = valid.indexOf(themeName) !== -1 ? themeName : "pt-theme-emerald-glass";
+  valid.forEach(function (c) { document.body.classList.remove(c); });
+  document.body.classList.add(chosen);
+  var sel = document.getElementById("ptSystemThemeSel"); if (sel) sel.value = chosen;
+  try { localStorage.setItem("pt_system_theme", chosen); } catch (e) {}
+}
+(function () {
+  var saved = "pt-theme-emerald-glass";
+  try { saved = localStorage.getItem("pt_system_theme") || "pt-theme-emerald-glass"; } catch (e) {}
+  if (document.body) { ptSetSystemTheme(saved); }
+  document.addEventListener("DOMContentLoaded", function () { ptSetSystemTheme(saved); });
+})();
 </script>
