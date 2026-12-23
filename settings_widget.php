@@ -411,47 +411,61 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 
 <style id="pt-final-theme-overrides">
-/* 1. EMERALD GLASS MIST (Floating Dark Frosted Glass) */
-html.pt-theme-emerald-glass, body.pt-theme-emerald-glass { background: radial-gradient(circle at 15% 15%, #164433 0%, #091712 52%, #040b08 100%) fixed !important; color: #f0fdf4 !important; }
-body.pt-theme-emerald-glass .card, body.pt-theme-emerald-glass .kpi-card, body.pt-theme-emerald-glass table, body.pt-theme-emerald-glass .container {
-  background: linear-gradient(145deg, rgba(24, 48, 39, 0.62), rgba(10, 24, 19, 0.48)) !important;
-  backdrop-filter: blur(16px) saturate(140%) !important; -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
-  border: 1px solid rgba(0, 245, 155, 0.32) !important; border-top: 1.5px solid rgba(0, 245, 155, 0.62) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+/* Base Floating Glass Architecture */
+html.pt-theme-emerald-glass, html.pt-theme-water-ripple, html.pt-theme-crystal-day { min-height: 100%; }
+body.pt-theme-emerald-glass, body.pt-theme-water-ripple, body.pt-theme-crystal-day { background: transparent !important; position: relative; }
+body > *:not(#ptAmbientDepthCanvas):not(#settingsModal):not(#signLanguageBar):not(#mailContextMenu):not([id*="Overlay"]):not([id*="Modal"]) { position: relative; z-index: 2; }
+#ptAmbientDepthCanvas { display: block !important; position: fixed !important; inset: 0 !important; z-index: 0 !important; pointer-events: none !important; overflow: hidden !important; }
+#ptAmbientDepthCanvas::before, #ptAmbientDepthCanvas::after { content: ""; position: absolute; border-radius: 50%; filter: blur(70px); transition: all 0.5s ease; }
+/* 1. EMERALD GLASS MIST (Floating Dark Frosted Glass over Luminous Emerald & Gold Orbs) */
+html.pt-theme-emerald-glass { background: radial-gradient(circle at 20% 20%, #134e3a 0%, #071913 55%, #030b08 100%) fixed !important; }
+body.pt-theme-emerald-glass #ptAmbientDepthCanvas::before { width: 520px; height: 520px; top: 5%; left: 4%; background: radial-gradient(circle, rgba(0, 245, 155, 0.36), transparent 68%); animation: ptOrbFloatA 14s ease-in-out infinite alternate; }
+body.pt-theme-emerald-glass #ptAmbientDepthCanvas::after  { width: 560px; height: 560px; bottom: 4%; right: 4%; background: radial-gradient(circle, rgba(255, 183, 3, 0.26), transparent 68%); animation: ptOrbFloatB 18s ease-in-out infinite alternate; }
+body.pt-theme-emerald-glass .container, body.pt-theme-emerald-glass .card, body.pt-theme-emerald-glass .kpi-card, body.pt-theme-emerald-glass table, body.pt-theme-emerald-glass header {
+  background: linear-gradient(135deg, rgba(20, 46, 36, 0.46), rgba(8, 22, 17, 0.34)) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  border: 1px solid rgba(0, 245, 155, 0.35) !important; border-top: 1.5px solid rgba(110, 255, 195, 0.65) !important;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.14) !important;
 }
-/* 2. LAKE VICTORIA RIPPLING WATER (Translucent Cyan/Teal Aquatic Glass) */
-html.pt-theme-water-ripple, body.pt-theme-water-ripple {
-  background: radial-gradient(circle at 22% 18%, #0d4a63 0%, #062838 48%, #03151f 100%) fixed !important; color: #e0f2fe !important;
-}
+body.pt-theme-emerald-glass td, body.pt-theme-emerald-glass tr { background: rgba(12, 30, 24, 0.25) !important; }
+/* 2. LAKE VICTORIA RIPPLING WATER (Translucent Cyan/Teal Aquatic Glass over Animated Water Waves) */
+html.pt-theme-water-ripple { background: radial-gradient(circle at 25% 15%, #0c5978 0%, #062f42 50%, #021622 100%) fixed !important; }
 body.pt-theme-water-ripple #ptAmbientDepthCanvas {
-  display: block !important; position: fixed !important; inset: 0 !important; z-index: 0 !important; pointer-events: none !important;
-  background: repeating-radial-gradient(circle at 30% 25%, rgba(56,189,248,0.11) 0px, rgba(56,189,248,0.11) 2px, transparent 3px, transparent 34px) !important;
-  animation: ptWaterDrift 20s linear infinite !important;
+  background: repeating-radial-gradient(circle at 28% 24%, rgba(56, 189, 248, 0.16) 0px, rgba(56, 189, 248, 0.16) 2px, transparent 3px, transparent 32px),
+              repeating-radial-gradient(circle at 72% 68%, rgba(45, 212, 191, 0.14) 0px, rgba(45, 212, 191, 0.14) 2px, transparent 3px, transparent 40px) !important;
+  animation: ptWaterDrift 16s linear infinite !important;
 }
-body.pt-theme-water-ripple .card, body.pt-theme-water-ripple .kpi-card, body.pt-theme-water-ripple table, body.pt-theme-water-ripple .container {
-  background: linear-gradient(155deg, rgba(14, 58, 78, 0.55), rgba(6, 30, 44, 0.42)) !important;
-  backdrop-filter: blur(18px) saturate(155%) !important; -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
-  border: 1px solid rgba(56, 189, 248, 0.42) !important; border-top: 1.5px solid rgba(125, 211, 252, 0.72) !important;
-  box-shadow: 0 18px 44px rgba(2, 14, 24, 0.60), inset 0 1px 1px rgba(186, 230, 253, 0.22) !important;
+body.pt-theme-water-ripple #ptAmbientDepthCanvas::before { width: 580px; height: 580px; top: 2%; right: 6%; background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 68%); animation: ptOrbFloatA 13s ease-in-out infinite alternate; }
+body.pt-theme-water-ripple #ptAmbientDepthCanvas::after  { width: 540px; height: 540px; bottom: 2%; left: 6%; background: radial-gradient(circle, rgba(20, 184, 166, 0.38), transparent 68%); animation: ptOrbFloatB 16s ease-in-out infinite alternate; }
+body.pt-theme-water-ripple .container, body.pt-theme-water-ripple .card, body.pt-theme-water-ripple .kpi-card, body.pt-theme-water-ripple table, body.pt-theme-water-ripple header {
+  background: linear-gradient(145deg, rgba(12, 62, 84, 0.42), rgba(5, 28, 42, 0.30)) !important;
+  backdrop-filter: blur(20px) saturate(165%) !important; -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.48) !important; border-top: 1.5px solid rgba(186, 230, 253, 0.78) !important;
+  box-shadow: 0 20px 50px rgba(2, 14, 24, 0.62), inset 0 1px 1px rgba(186, 230, 253, 0.28) !important;
 }
-body.pt-theme-water-ripple th { background: rgba(14, 116, 144, 0.78) !important; color: #ffffff !important; }
-/* 3. CRYSTAL SAVANNA DAYLIGHT (Bright Frosted Light Glass) */
-html.pt-theme-crystal-day, body.pt-theme-crystal-day {
-  background: linear-gradient(135deg, #cdeee0 0%, #eaf6f1 50%, #c6e8dc 100%) fixed !important; color: #0f291e !important;
+body.pt-theme-water-ripple td, body.pt-theme-water-ripple tr { background: rgba(8, 42, 58, 0.24) !important; }
+body.pt-theme-water-ripple th { background: rgba(14, 116, 144, 0.65) !important; color: #ffffff !important; }
+/* 3. CRYSTAL SAVANNA DAYLIGHT (Airy Frosted White Daylight Glass over Sunlit Mint & Gold) */
+html.pt-theme-crystal-day { background: linear-gradient(135deg, #bfead7 0%, #e7f6ef 50%, #bce4d6 100%) fixed !important; }
+body.pt-theme-crystal-day #ptAmbientDepthCanvas::before { width: 560px; height: 560px; top: 4%; left: 8%; background: radial-gradient(circle, rgba(16, 185, 129, 0.34), transparent 68%); animation: ptOrbFloatA 15s ease-in-out infinite alternate; }
+body.pt-theme-crystal-day #ptAmbientDepthCanvas::after  { width: 560px; height: 560px; bottom: 4%; right: 8%; background: radial-gradient(circle, rgba(245, 158, 11, 0.28), transparent 68%); animation: ptOrbFloatB 19s ease-in-out infinite alternate; }
+body.pt-theme-crystal-day .container, body.pt-theme-crystal-day .card, body.pt-theme-crystal-day .kpi-card, body.pt-theme-crystal-day table, body.pt-theme-crystal-day header {
+  background: rgba(255, 255, 255, 0.64) !important; color: #0f291e !important;
+  backdrop-filter: blur(20px) saturate(150%) !important; -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.92) !important; border-bottom: 2px solid rgba(20, 83, 45, 0.22) !important;
+  box-shadow: 0 16px 40px rgba(15, 41, 30, 0.14), inset 0 1px 1px #ffffff !important;
 }
-body.pt-theme-crystal-day .card, body.pt-theme-crystal-day .kpi-card, body.pt-theme-crystal-day table, body.pt-theme-crystal-day .container {
-  background: rgba(255, 255, 255, 0.78) !important; color: #0f291e !important;
-  backdrop-filter: blur(18px) saturate(145%) !important; -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.95) !important; border-bottom: 2px solid rgba(20, 83, 45, 0.22) !important;
-  box-shadow: 0 14px 36px rgba(15, 41, 30, 0.14), inset 0 1px 0 #ffffff !important;
-}
-body.pt-theme-crystal-day h1, body.pt-theme-crystal-day h2, body.pt-theme-crystal-day h3, body.pt-theme-crystal-day td, body.pt-theme-crystal-day label, body.pt-theme-crystal-day p, body.pt-theme-crystal-day span { color: #0f291e !important; }
+body.pt-theme-crystal-day td, body.pt-theme-crystal-day tr { background: rgba(255, 255, 255, 0.35) !important; color: #0f291e !important; }
+body.pt-theme-crystal-day h1, body.pt-theme-crystal-day h2, body.pt-theme-crystal-day h3, body.pt-theme-crystal-day label, body.pt-theme-crystal-day p, body.pt-theme-crystal-day strong { color: #0f291e !important; }
 body.pt-theme-crystal-day th { background: #14532d !important; color: #ffffff !important; }
-body.pt-theme-crystal-day input, body.pt-theme-crystal-day select, body.pt-theme-crystal-day textarea { background: rgba(255,255,255,0.95) !important; color: #0f291e !important; border-color: #059669 !important; }
-body.pt-theme-crystal-day #settingsModal { background: rgba(255, 255, 255, 0.95) !important; color: #0f291e !important; }
-@keyframes ptWaterDrift { 0% { background-position: 0 0; } 100% { background-position: 160px 120px; } }
-@media print { #ptAmbientDepthCanvas { display: none !important; } html, body, .card, .kpi-card, table, .container { backdrop-filter: none !important; background: #ffffff !important; color: #000000 !important; box-shadow: none !important; } }
+body.pt-theme-crystal-day input, body.pt-theme-crystal-day select, body.pt-theme-crystal-day textarea { background: rgba(255, 255, 255, 0.88) !important; color: #0f291e !important; border-color: #059669 !important; }
+body.pt-theme-crystal-day #settingsModal { background: rgba(255, 255, 255, 0.92) !important; color: #0f291e !important; }
+@keyframes ptOrbFloatA { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(60px, 45px) scale(1.15); } }
+@keyframes ptOrbFloatB { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-55px, -40px) scale(1.12); } }
+@keyframes ptWaterDrift { 0% { background-position: 0 0, 0 0; } 100% { background-position: 160px 120px, -140px 100px; } }
+@media print { #ptAmbientDepthCanvas { display: none !important; } html, body, .container, .card, .kpi-card, table, header, td, tr { backdrop-filter: none !important; background: #ffffff !important; color: #000000 !important; box-shadow: none !important; } }
 </style>
+
 
 <script>
 document.addEventListener("click", function(e) {
