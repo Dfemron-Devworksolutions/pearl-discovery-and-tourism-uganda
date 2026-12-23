@@ -66,8 +66,13 @@ $txRef = trim((string)($pay['transaction_reference'] ?: ($pay['transaction_ref']
 </head>
 <body>
 <div class="slip">
-    <h2>PEARL DISCOVERY AND TOURISM UGANDA</h2>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+        <div>
+            <h2>PEARL DISCOVERY AND TOURISM UGANDA</h2>
     <div style="color:#ffb703; font-size:13px; font-weight:bold;">Official Electronic Payment Verification Slip &bull; Receipt #<?= $payId ?></div>
+        </div>
+        <button type="button" class="no-print" onclick="if(window.opener){window.close();}else if(history.length>1){history.back();}else{window.location.href='admin_dashboard.php';}" title="Close Slip" style="background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-size:15px; font-weight:800; line-height:1; cursor:pointer; flex-shrink:0;">X</button>
+    </div>
     <div class="note">
         <strong>Archive Notice:</strong> The uploaded image file (<code><?= htmlspecialchars((string)($pay['proof_file'] ?? '')) ?></code>) was rotated during a prior server container deployment. All newly uploaded receipts are permanently archived in the database, and the verified transaction metadata below is intact for reconciliation:
     </div>
