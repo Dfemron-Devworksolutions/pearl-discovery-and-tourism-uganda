@@ -342,53 +342,21 @@ $allPayments = $pdo->query("
 
 <div class="container">
         <!-- SECTION 5: VERIFY ELECTRONIC FUNDS TRANSFERS & MOBILE MONEY -->
-    <h2>1. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
-    <table>
-        <tr>
-            <th>Pay ID</th>
-            <th>Booking &amp; Tourist</th>
-            <th>Payment Method</th>
-            <th>Company Destination A/C</th>
-            <th>Sender &amp; Transaction Ref</th>
-            <th>Amount Paid</th>
-            <th>Submitted Date &amp; Time</th>
-            <th>Verification Action</th>
-        </tr>
-        <?php if (empty($allPayments)): ?>
-            <tr><td colspan="8" style="text-align:center;">No electronic payment receipts submitted yet.</td></tr>
-        <?php else: ?>
-            <?php foreach ($allPayments as $pay): ?>
-            <tr>
-                <td>#<?= (int)$pay['payment_id'] ?></td>
-                <td>
-                    <strong>Booking #<?= (int)$pay['booking_id'] ?></strong><br>
-                    <span><?= htmlspecialchars($pay['full_name']) ?></span>
-                </td>
-                <td><strong style="color:var(--accent-neon);"><?= htmlspecialchars($pay['payment_method']) ?></strong></td>
-                <td><small><?= htmlspecialchars($pay['company_destination_account']) ?></small></td>
-                <td>
-                    <span>From: <?= htmlspecialchars($pay['payer_account_or_phone'] ?? 'Client Direct') ?></span><br>
-                    <strong style="color:#ffb703;">Ref: <?= htmlspecialchars($pay['transaction_reference'] ?: ($pay['transaction_ref'] ?? 'N/A')) ?></strong>
-                    <?php if (!empty($pay['proof_file'])): ?><br><a href="view_receipt.php?payment_id=<?= (int)$pay['payment_id'] ?>" target="_blank" style="color:#38bdf8; font-size:12px; font-weight:700;">&#128206; View Receipt</a><?php endif; ?>
-                </td>
-                <td><strong><?= htmlspecialchars($pay['amount_in_currency'] ?: ('$' . number_format((float)$pay['amount_paid_usd'], 2))) ?></strong></td>
-                <td><strong style="color:#38bdf8; font-size:12.5px;"><?= formatUgDateTime($pay['paid_at'] ?? '') ?></strong></td>
-                <td>
-                    <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0;">
-                        <input type="hidden" name="payment_id" value="<?= (int)$pay['payment_id'] ?>">
-                        <input type="hidden" name="booking_id" value="<?= (int)$pay['booking_id'] ?>">
-                        <select name="payment_decision" style="margin:0; padding:6px;">
-                            <option value="Pending Verification" <?= $pay['payment_status'] === 'Pending Verification' ? 'selected' : '' ?>>Pending Verification</option>
-                            <option value="Verified & Paid" <?= $pay['payment_status'] === 'Verified & Paid' ? 'selected' : '' ?>>✅ Verified &amp; Paid</option>
-                            <option value="Rejected" <?= $pay['payment_status'] === 'Rejected' ? 'selected' : '' ?>>❌ Rejected</option>
-                        </select>
-                        <button type="submit" name="verify_payment" style="padding:6px 10px;">Save Status</button>
-                    </form>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        <?php endif; ?>
-    </table>
+    <div id="ptTwoFactorReconBar" style="background:#0b1310; border:2px solid #38bdf8; border-radius:12px; padding:14px 16px; margin:14px 0 16px;">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+    <strong style="color:#38bdf8; font-size:13.5px;">&#128270; 2-Factor Payment &amp; Booking Tally (Table 1 &harr; Table 2):</strong>
+    <input type="text" id="ptReconBookingIdInp" oninput="runTwoFactorReconciliation()" placeholder="Booking ID # (e.g. 37)" style="width:175px; margin:0; padding:7px 10px; font-size:13px; border-color:#00f59b;">
+    <input type="text" id="ptReconTxRefInp" oninput="runTwoFactorReconciliation()" placeholder="Transaction Ref (e.g. PDTU-...)" style="width:240px; margin:0; padding:7px 10px; font-size:13px; border-color:#ffb703;">
+    <button type="button" onclick="runTwoFactorReconciliation(true)" class="btn" style="margin:0; padding:7px 14px; font-size:13px; font-weight:800; background:#00f59b; color:#06110d;">&#10003; Verify Dual Match</button>
+    <button type="button" onclick="resetTwoFactorReconciliation()" class="btn btn-edit" style="margin:0; padding:7px 12px; font-size:12.5px;">Reset</button>
+  </div>
+  <div id="ptReconVerdictBox" style="margin-top:8px; font-size:12.5px; color:#9eb3aa;">Enter both Booking ID # and Transaction Reference—or click Tally in Table 2 on any payment row—to verify an exact 2-condition match.</div>
+</div>
+<h2>1. Verify Electronic Funds Transfers &amp; Mobile Money Receipts</h2>
+    <table id="adminPaymentsTbl"><tr><th>Booking ID &amp; Pay ID</th><th>Transaction Reference &amp; Tier</th><th>Tourist &amp; Method</th><th>Company Destination A/C</th><th>Amount Paid vs Total</th><th>Submitted Date &amp; Time</th><th>Verification &amp; Tally Action</th></tr>
+<?php if (empty($allPayments)): ?><tr><td colspan="7" style="text-align:center;">No electronic payment receipts submitted yet.</td></tr><?php else: foreach ($allPayments as $pay): $txRefClean = trim((string)($pay['transaction_reference'] ?: ($pay['transaction_ref'] ?? ''))); $paidUsd = (float)($pay['amount_paid_usd'] ?? 0); $bkTotUsd = (float)($pay['booking_total_usd'] ?? 0); $tierLabel = ($paidUsd <= 0) ? 'NO PAY' : (($bkTotUsd > 0 && ($paidUsd + 0.01) >= $bkTotUsd) ? 'FULL PAY' : 'INSTALLMENT PAY'); $tierColor = ($tierLabel === 'FULL PAY') ? '#00f59b' : (($tierLabel === 'INSTALLMENT PAY') ? '#ffb703' : '#ff4d6d'); ?>
+<tr class="pt-optc-row pt-recon-pay-row" data-booking-id="<?= (int)$pay['booking_id'] ?>" data-tx-ref="<?= htmlspecialchars(strtolower($txRefClean)) ?>" data-iso-date="<?= htmlspecialchars(substr((string)($pay['paid_at'] ?? ''), 0, 10)) ?>"><td><strong style="color:#00f59b;font-size:14px;">Booking #<?= (int)$pay['booking_id'] ?></strong><br><small style="color:#9eb3aa;">Pay Receipt #<?= (int)$pay['payment_id'] ?></small></td><td><strong style="color:#ffb703;"><?= htmlspecialchars($txRefClean !== '' ? $txRefClean : 'N/A') ?></strong><br><span style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:800;border:1px solid <?= $tierColor ?>;color:<?= $tierColor ?>;"><?= $tierLabel ?></span><?php if (!empty($pay['proof_file'])): ?><br><a href="view_receipt.php?payment_id=<?= (int)$pay['payment_id'] ?>" target="_blank" style="color:#38bdf8;font-size:12px;font-weight:700;">&#128206; View Receipt</a><?php endif; ?></td><td><strong><?= htmlspecialchars($pay['full_name']) ?></strong><br><span style="color:var(--accent-neon);font-size:12.5px;"><?= htmlspecialchars($pay['payment_method']) ?></span><br><small>From: <?= htmlspecialchars($pay['payer_account_or_phone'] ?? 'Client Direct') ?></small></td><td><small><?= htmlspecialchars($pay['company_destination_account']) ?></small></td><td><strong><?= htmlspecialchars($pay['amount_in_currency'] ?: formatMoney($paidUsd)) ?></strong><br><small style="color:#9eb3aa;">Booking Total: <?= formatMoney($bkTotUsd) ?></small></td><td><strong style="color:#38bdf8;font-size:12.5px;"><?= formatUgDateTime($pay['paid_at'] ?? '') ?></strong></td><td><button type="button" onclick="tallyPaymentToBooking('<?= (int)$pay['booking_id'] ?>', '<?= htmlspecialchars($txRefClean, ENT_QUOTES) ?>')" class="btn" style="width:100%;margin:0 0 6px 0;padding:6px 10px;font-size:12px;font-weight:800;background:#38bdf8;color:#06110d;">&#128270; Tally in Table 2</button><form method="POST" style="display:flex;flex-direction:column;gap:5px;margin:0;"><input type="hidden" name="payment_id" value="<?= (int)$pay['payment_id'] ?>"><input type="hidden" name="booking_id" value="<?= (int)$pay['booking_id'] ?>"><select name="payment_decision" style="margin:0;padding:6px;"><option value="Pending Verification" <?= $pay['payment_status']==='Pending Verification'?'selected':'' ?>>Pending Verification</option><option value="Verified & Paid" <?= $pay['payment_status']==='Verified & Paid'?'selected':'' ?>>&#9989; Verified &amp; Paid</option><option value="Rejected" <?= $pay['payment_status']==='Rejected'?'selected':'' ?>>&#10060; Rejected</option></select><button type="submit" name="verify_payment" style="margin:0;padding:6px 10px;font-size:12px;">Confirm Payment</button></form></td></tr>
+<?php endforeach; endif; ?></table>
 
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <?php if ($message): ?>
