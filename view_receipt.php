@@ -7,6 +7,43 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+$uploadNotice = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['admin_reupload_proof']) && ($_SESSION['role'] ?? '') === 'admin') {
+    $targetPayId = (int)($_POST['payment_id'] ?? 0);
+    if ($targetPayId > 0 && !empty($_FILES['replacement_proof']['tmp_name']) && is_uploaded_file($_FILES['replacement_proof']['tmp_name'])) {
+        try {
+            $pdo->exec("ALTER TABLE payments ADD COLUMN proof_blob LONGBLOB NULL");
+        } catch (Throwable $e1) {}
+        try {
+            $pdo->exec("ALTER TABLE payments ADD COLUMN proof_mime VARCHAR(80) NULL");
+        } catch (Throwable $e2) {}
+
+        $tmp  = $_FILES['replacement_proof']['tmp_name'];
+        $orig = basename((string)$_FILES['replacement_proof']['name']);
+        $ext  = strtolower(pathinfo($orig, PATHINFO_EXTENSION));
+        $allowedExt = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'];
+
+        if (in_array($ext, $allowedExt, true)) {
+            $bytes = @file_get_contents($tmp);
+            $mimeMap = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'gif' => 'image/gif', 'pdf' => 'application/pdf'];
+            $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+
+            if (!is_dir(__DIR__ . '/uploads')) { @mkdir(__DIR__ . '/uploads', 0755, true); }
+            $relPath = 'uploads/proof_reattached_' . $targetPayId . '_' . time() . '.' . $ext;
+            @move_uploaded_file($tmp, __DIR__ . '/' . $relPath);
+
+            $upd = $pdo->prepare("UPDATE payments SET proof_file = ?, proof_blob = ?, proof_mime = ? WHERE payment_id = ? LIMIT 1");
+            $upd->execute([$relPath, $bytes, $mime, $targetPayId]);
+
+            header("Location: view_receipt.php?payment_id=" . $targetPayId);
+            exit;
+        } else {
+            $uploadNotice = "Unsupported file format. Please upload JPG, PNG, WEBP, GIF, or PDF.";
+        }
+    } else {
+        $uploadNotice = "Please choose a valid receipt file before clicking Attach.";
+    }
+}
 $payId = (int)($_GET['payment_id'] ?? 0);
 $stmt = $pdo->prepare("
     SELECT p.*, u.full_name, u.email, t.title AS package_title, b.total_cost
@@ -78,6 +115,15 @@ $txRef = trim((string)($pay['transaction_reference'] ?: ($pay['transaction_ref']
     </div>
     <div class="note">
         <strong>Archive Notice:</strong> The uploaded image file (<code><?= htmlspecialchars((string)($pay['proof_file'] ?? '')) ?></code>) was rotated during a prior server container deployment. All newly uploaded receipts are permanently archived in the database, and the verified transaction metadata below is intact for reconciliation:
+    <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+        <?php if (!empty($uploadNotice)): ?><div style="color:#ff4d6d; font-weight:bold; margin-top:8px;"><?= htmlspecialchars($uploadNotice) ?></div><?php endif; ?>
+        <form method="POST" enctype="multipart/form-data" class="no-print" style="margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,183,3,0.45); display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <input type="hidden" name="payment_id" value="<?= $payId ?>">
+            <input type="file" name="replacement_proof" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" required style="flex:1; min-width:210px; background:#0b1310; color:#f0fdf4; border:1px solid #00f59b; border-radius:6px; padding:6px 8px; font-size:12.5px;">
+            <button type="submit" name="admin_reupload_proof" class="btn" style="margin:0; padding:8px 14px; font-size:12.5px;">&#128206; Attach Replacement Receipt</button>
+        </form>
+    <?php endif; ?>
+
     </div>
     <table>
         <tr><td class="lbl">Booking ID</td><td><strong>#<?= (int)$pay['booking_id'] ?></strong> (<?= htmlspecialchars($pay['package_title']) ?>)</td></tr>
