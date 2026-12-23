@@ -159,6 +159,14 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
         <button type="button" onclick="window.setDisplayFormat('mobile')" class="btn-edit" style="flex:1; padding:7px; font-size:12px;">📱 Mobile Display</button>
     </div>
 
+    
+    <label style="font-size:13px; color:var(--text-muted); display:block; margin-top:10px;">&#127912; Floating Glass &amp; Water System Themes</label>
+    <div style="display:flex; flex-direction:column; gap:6px; margin:6px 0 12px;">
+        <button type="button" id="ptThemeBtn_emerald" onclick="window.ptSetSystemTheme('pt-theme-emerald-glass')" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128142; 1. Emerald Glass Mist (Floating Dark Glass)</button>
+        <button type="button" id="ptThemeBtn_water" onclick="window.ptSetSystemTheme('pt-theme-water-ripple')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#127754; 2. Lake Victoria Rippling Water (Aquatic Glass)</button>
+        <button type="button" id="ptThemeBtn_crystal" onclick="window.ptSetSystemTheme('pt-theme-crystal-day')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#10024; 3. Crystal Savanna Daylight (Frosted Light Glass)</button>
+    </div>
+
     <label style="font-size:13px; color:var(--text-muted);">♿ Accessibility Support</label>
     <div style="display:flex; flex-direction:column; gap:8px; margin-top:6px;">
         <button type="button" id="voiceAssistBtn" onclick="window.toggleVoiceAssistant()" style="width:100%; text-align:left;">
@@ -205,6 +213,35 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
             u.rate = 1.0;
             window.speechSynthesis.speak(u);
         } catch (e) {}
+    };
+
+        window.ptSetSystemTheme = function (themeName) {
+        var valid = ['pt-theme-emerald-glass', 'pt-theme-water-ripple', 'pt-theme-crystal-day'];
+        var chosen = valid.indexOf(themeName) !== -1 ? themeName : 'pt-theme-emerald-glass';
+        valid.forEach(function (c) { document.body.classList.remove(c); });
+        document.body.classList.add(chosen);
+        try { localStorage.setItem('pt_system_theme', chosen); } catch (e) {}
+
+        var map = {
+            'pt-theme-emerald-glass': 'ptThemeBtn_emerald',
+            'pt-theme-water-ripple':  'ptThemeBtn_water',
+            'pt-theme-crystal-day':   'ptThemeBtn_crystal'
+        };
+        Object.keys(map).forEach(function (k) {
+            var b = document.getElementById(map[k]);
+            if (!b) return;
+            if (k === chosen) {
+                b.className = 'btn';
+                b.style.background = '#00f59b';
+                b.style.color = '#06110d';
+                b.style.fontWeight = '800';
+            } else {
+                b.className = 'btn-edit';
+                b.style.background = '';
+                b.style.color = '';
+                b.style.fontWeight = '600';
+            }
+        });
     };
 
     window.setDisplayFormat = function (mode) {
@@ -303,6 +340,7 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     };
 
     document.addEventListener('DOMContentLoaded', function () {
+        window.ptSetSystemTheme(localStorage.getItem('pt_system_theme') || 'pt-theme-emerald-glass');
         if (localStorage.getItem('pt_display_mode') === 'mobile' || '<?= $displayMode ?>' === 'mobile') {
             document.body.classList.add('mobile-view-mode');
         }
