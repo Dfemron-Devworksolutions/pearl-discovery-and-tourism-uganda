@@ -477,3 +477,53 @@ document.addEventListener("click", function(e) {
   if (btn.id === "ptThemeBtn_crystal") ptRunGlassTheme("pt-theme-crystal-day");
 });
 </script>
+
+<script id="pt-self-contained-theme-engine">
+(function() {
+  var THEMES = {
+    "pt-theme-emerald-glass": `
+      html, body { background: radial-gradient(circle at 18% 18%, #134e3a 0%, #071913 55%, #030b08 100%) fixed !important; color: #f0fdf4 !important; }
+      .container, .card, .kpi-card, table, header { background: linear-gradient(135deg, rgba(20, 48, 37, 0.52), rgba(8, 22, 17, 0.38)) !important; backdrop-filter: blur(18px) saturate(150%) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important; border: 1px solid rgba(0, 245, 155, 0.38) !important; border-top: 1.5px solid rgba(110, 255, 195, 0.70) !important; box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.14) !important; }
+      td, tr { background: rgba(12, 30, 24, 0.28) !important; }
+    `,
+    "pt-theme-water-ripple": `
+      html, body { background: radial-gradient(circle at 25% 15%, #0e6688 0%, #06354a 48%, #021826 100%) fixed !important; color: #e0f2fe !important; }
+      body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; background: repeating-radial-gradient(circle at 28% 24%, rgba(56, 189, 248, 0.18) 0px, rgba(56, 189, 248, 0.18) 2px, transparent 3px, transparent 30px), repeating-radial-gradient(circle at 72% 68%, rgba(45, 212, 191, 0.16) 0px, rgba(45, 212, 191, 0.16) 2px, transparent 3px, transparent 38px); animation: ptWaterWaveMove 14s linear infinite; }
+      .container, .card, .kpi-card, table, header { position: relative; z-index: 2; background: linear-gradient(145deg, rgba(14, 68, 92, 0.46), rgba(5, 32, 48, 0.34)) !important; backdrop-filter: blur(20px) saturate(165%) !important; -webkit-backdrop-filter: blur(20px) saturate(165%) !important; border: 1px solid rgba(56, 189, 248, 0.55) !important; border-top: 1.5px solid rgba(186, 230, 253, 0.85) !important; box-shadow: 0 20px 50px rgba(2, 14, 24, 0.62), inset 0 1px 1px rgba(186, 230, 253, 0.30) !important; }
+      td, tr { background: rgba(8, 46, 64, 0.25) !important; } th { background: rgba(14, 116, 144, 0.72) !important; color: #ffffff !important; }
+      @keyframes ptWaterWaveMove { 0% { background-position: 0 0, 0 0; } 100% { background-position: 150px 110px, -130px 90px; } }
+    `,
+    "pt-theme-crystal-day": `
+      html, body { background: linear-gradient(135deg, #bcebd6 0%, #eaf6f1 50%, #b8e3d4 100%) fixed !important; color: #0f291e !important; }
+      .container, .card, .kpi-card, table, header { background: rgba(255, 255, 255, 0.68) !important; color: #0f291e !important; backdrop-filter: blur(20px) saturate(150%) !important; -webkit-backdrop-filter: blur(20px) saturate(150%) !important; border: 1.5px solid rgba(255, 255, 255, 0.95) !important; border-bottom: 2px solid rgba(20, 83, 45, 0.24) !important; box-shadow: 0 16px 40px rgba(15, 41, 30, 0.15), inset 0 1px 1px #ffffff !important; }
+      td, tr { background: rgba(255, 255, 255, 0.38) !important; color: #0f291e !important; } th { background: #14532d !important; color: #ffffff !important; }
+      h1, h2, h3, label, p, strong { color: #0f291e !important; }
+      input, select, textarea { background: rgba(255, 255, 255, 0.94) !important; color: #0f291e !important; border-color: #059669 !important; }
+      #settingsModal { background: rgba(255, 255, 255, 0.95) !important; color: #0f291e !important; }
+    `
+  };
+  window.ptActivateThemeNow = function(chosen) {
+    if (!THEMES[chosen]) chosen = "pt-theme-emerald-glass";
+    var sheet = document.getElementById("pt-active-head-theme-sheet");
+    if (!sheet) { sheet = document.createElement("style"); sheet.id = "pt-active-head-theme-sheet"; document.head.appendChild(sheet); }
+    sheet.textContent = "@media screen { " + THEMES[chosen] + " }";
+    try { localStorage.setItem("pt_system_theme", chosen); } catch (e) {}
+    var map = { "pt-theme-emerald-glass": "ptThemeBtn_emerald", "pt-theme-water-ripple": "ptThemeBtn_water", "pt-theme-crystal-day": "ptThemeBtn_crystal" };
+    Object.keys(map).forEach(function(k) {
+      var b = document.getElementById(map[k]); if (!b) return;
+      if (k === chosen) { b.style.setProperty("background", "#00f59b", "important"); b.style.setProperty("color", "#06110d", "important"); b.style.setProperty("font-weight", "800", "important"); }
+      else { b.style.setProperty("background", "#162620", "important"); b.style.setProperty("color", "#f0fdf4", "important"); b.style.setProperty("font-weight", "600", "important"); }
+    });
+  };
+  document.addEventListener("click", function(e) {
+    var btn = e.target.closest("#ptThemeBtn_emerald, #ptThemeBtn_water, #ptThemeBtn_crystal");
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    if (btn.id === "ptThemeBtn_emerald") window.ptActivateThemeNow("pt-theme-emerald-glass");
+    if (btn.id === "ptThemeBtn_water")   window.ptActivateThemeNow("pt-theme-water-ripple");
+    if (btn.id === "ptThemeBtn_crystal") window.ptActivateThemeNow("pt-theme-crystal-day");
+  }, true);
+  var initTh = "pt-theme-emerald-glass"; try { initTh = localStorage.getItem("pt_system_theme") || "pt-theme-emerald-glass"; } catch (e) {}
+  window.ptActivateThemeNow(initTh);
+})();
+</script>
