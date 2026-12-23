@@ -134,6 +134,8 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
 .sign-tile small { font-size: 11px; color: var(--accent-neon); font-weight: bold; }
 </style>
 
+<div id="ptAmbientDepthCanvas" aria-hidden="true"></div>
+
 <div id="settingsModal" role="dialog" aria-label="System Settings and Accessibility">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <strong style="color:var(--accent-neon); font-size:16px;">⚙️ System & Accessibility Settings</strong>
@@ -162,9 +164,9 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     
     <label style="font-size:13px; color:var(--text-muted); display:block; margin-top:10px;">&#127912; Floating Glass &amp; Water System Themes</label>
     <div style="display:flex; flex-direction:column; gap:6px; margin:6px 0 12px;">
-        <button type="button" id="ptThemeBtn_emerald" onclick="window.ptSetSystemTheme('pt-theme-emerald-glass')" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128142; 1. Emerald Glass Mist (Floating Dark Glass)</button>
-        <button type="button" id="ptThemeBtn_water" onclick="window.ptSetSystemTheme('pt-theme-water-ripple')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#127754; 2. Lake Victoria Rippling Water (Aquatic Glass)</button>
-        <button type="button" id="ptThemeBtn_crystal" onclick="window.ptSetSystemTheme('pt-theme-crystal-day')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#10024; 3. Crystal Savanna Daylight (Frosted Light Glass)</button>
+        <button type="button" id="ptThemeBtn_emerald" onclick="ptApplyGlassTheme('pt-theme-emerald-glass')" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128142; 1. Emerald Glass Mist (Floating Dark Glass)</button>
+        <button type="button" id="ptThemeBtn_water" onclick="ptApplyGlassTheme('pt-theme-water-ripple')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#127754; 2. Lake Victoria Rippling Water (Aquatic Glass)</button>
+        <button type="button" id="ptThemeBtn_crystal" onclick="ptApplyGlassTheme('pt-theme-crystal-day')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#10024; 3. Crystal Savanna Daylight (Frosted Light Glass)</button>
     </div>
 
     <label style="font-size:13px; color:var(--text-muted);">♿ Accessibility Support</label>
@@ -215,7 +217,7 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
         } catch (e) {}
     };
 
-        window.ptSetSystemTheme = function (themeName) {
+            window.ptApplyGlassTheme = window.ptSetSystemTheme = function (themeName) {
         var valid = ['pt-theme-emerald-glass', 'pt-theme-water-ripple', 'pt-theme-crystal-day'];
         var chosen = valid.indexOf(themeName) !== -1 ? themeName : 'pt-theme-emerald-glass';
         valid.forEach(function (c) { document.body.classList.remove(c); });
@@ -340,7 +342,7 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     };
 
     document.addEventListener('DOMContentLoaded', function () {
-        window.ptSetSystemTheme(localStorage.getItem('pt_system_theme') || 'pt-theme-emerald-glass');
+        window.ptApplyGlassTheme(localStorage.getItem('pt_system_theme') || 'pt-theme-emerald-glass');
         if (localStorage.getItem('pt_display_mode') === 'mobile' || '<?= $displayMode ?>' === 'mobile') {
             document.body.classList.add('mobile-view-mode');
         }

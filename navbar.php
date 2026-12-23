@@ -1668,19 +1668,4 @@ document.addEventListener("DOMContentLoaded",function(){
 <style id="pt-glass-water-themes-css">
 
 </style>
-<script id="pt-glass-water-themes-js">
-function ptSetSystemTheme(themeName) {
-  var valid = ["pt-theme-emerald-glass", "pt-theme-water-ripple", "pt-theme-crystal-day"];
-  var chosen = valid.indexOf(themeName) !== -1 ? themeName : "pt-theme-emerald-glass";
-  valid.forEach(function (c) { document.body.classList.remove(c); });
-  document.body.classList.add(chosen);
-  var sel = document.getElementById("ptSystemThemeSel"); if (sel) sel.value = chosen;
-  try { localStorage.setItem("pt_system_theme", chosen); } catch (e) {}
-}
-(function () {
-  var saved = "pt-theme-emerald-glass";
-  try { saved = localStorage.getItem("pt_system_theme") || "pt-theme-emerald-glass"; } catch (e) {}
-  if (document.body) { ptSetSystemTheme(saved); }
-  document.addEventListener("DOMContentLoaded", function () { ptSetSystemTheme(saved); });
-})();
-</script>
+
