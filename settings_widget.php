@@ -164,9 +164,9 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     
     <label style="font-size:13px; color:var(--text-muted); display:block; margin-top:10px;">&#127912; Floating Glass &amp; Water System Themes</label>
     <div style="display:flex; flex-direction:column; gap:6px; margin:6px 0 12px;">
-        <button type="button" id="ptThemeBtn_default" onclick="window.ptActivateThemeNow('pt-theme-default')" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128737;&#65039; 1. Classic Dark Emerald (System Default)</button>
-        <button type="button" id="ptThemeBtn_emerald" onclick="window.ptActivateThemeNow('pt-theme-emerald-glass')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128142; 2. Emerald Glass Mist (Floating Dark Glass)</button>
-        <button type="button" id="ptThemeBtn_water" onclick="window.ptActivateThemeNow('pt-theme-water-ripple')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#127754; 3. Lake Victoria Rippling Water (Aquatic Glass)</button>
+        <button type="button" id="ptThemeBtn_water" onclick="window.ptActivateThemeNow('pt-theme-water-ripple')" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#127754; 1. Lake Victoria (Aquatic Glass) [Default]</button>
+        <button type="button" id="ptThemeBtn_default" onclick="window.ptActivateThemeNow('pt-theme-default')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128737;&#65039; 2. Classic Dark Emerald</button>
+        <button type="button" id="ptThemeBtn_emerald" onclick="window.ptActivateThemeNow('pt-theme-emerald-glass')" class="btn-edit" style="width:100%; text-align:left; padding:8px 10px; font-size:12.5px; border-radius:8px;">&#128142; 3. Emerald Glass Mist (Floating Dark Glass)</button>
     </div>
 
     <label style="font-size:13px; color:var(--text-muted);">♿ Accessibility Support</label>
@@ -481,7 +481,7 @@ document.addEventListener("click", function(e) {
     `
   };
   window.ptActivateThemeNow = window.ptRunGlassTheme = function(chosen) {
-    if (!THEMES.hasOwnProperty(chosen)) chosen = "pt-theme-default";
+    if (!THEMES.hasOwnProperty(chosen)) chosen = "pt-theme-water-ripple";
     var sheet = document.getElementById("pt-active-head-theme-sheet");
     if (!sheet) { sheet = document.createElement("style"); sheet.id = "pt-active-head-theme-sheet"; document.head.appendChild(sheet); }
     sheet.textContent = THEMES[chosen] ? ("@media screen { " + THEMES[chosen] + " }") : "";
@@ -512,10 +512,10 @@ document.addEventListener("click", function(e) {
     if (btn.id === "ptThemeBtn_emerald") window.ptActivateThemeNow("pt-theme-emerald-glass");
     if (btn.id === "ptThemeBtn_water")   window.ptActivateThemeNow("pt-theme-water-ripple");
   }, true);
-  var initTh = "pt-theme-default";
+  var initTh = "pt-theme-water-ripple";
   try {
     var stored = localStorage.getItem("pt_system_theme");
-    if (stored === "pt-theme-emerald-glass" || stored === "pt-theme-water-ripple") initTh = stored;
+    if (stored === "pt-theme-default" || stored === "pt-theme-emerald-glass" || stored === "pt-theme-water-ripple") initTh = stored;
   } catch (e) {}
   window.ptActivateThemeNow(initTh);
 })();
