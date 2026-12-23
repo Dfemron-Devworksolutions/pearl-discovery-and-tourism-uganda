@@ -375,3 +375,37 @@ body.mobile-view-mode .grid { grid-template-columns: 1fr; }
     });
 })();
 </script>
+<script id="pt-live-theme-runner">
+function ptRunGlassTheme(themeName) {
+  var valid = ["pt-theme-emerald-glass", "pt-theme-water-ripple", "pt-theme-crystal-day"];
+  var chosen = valid.indexOf(themeName) !== -1 ? themeName : "pt-theme-emerald-glass";
+  valid.forEach(function (c) { document.body.classList.remove(c); document.documentElement.classList.remove(c); });
+  document.body.classList.add(chosen);
+  document.documentElement.classList.add(chosen);
+  try { localStorage.setItem("pt_system_theme", chosen); } catch (e) {}
+  var map = { "pt-theme-emerald-glass": "ptThemeBtn_emerald", "pt-theme-water-ripple": "ptThemeBtn_water", "pt-theme-crystal-day": "ptThemeBtn_crystal" };
+  Object.keys(map).forEach(function (k) {
+    var b = document.getElementById(map[k]);
+    if (!b) return;
+    if (k === chosen) {
+      b.style.setProperty("background", "#00f59b", "important");
+      b.style.setProperty("color", "#06110d", "important");
+      b.style.setProperty("border-color", "#00f59b", "important");
+      b.style.setProperty("font-weight", "800", "important");
+    } else {
+      b.style.setProperty("background", "#162620", "important");
+      b.style.setProperty("color", "#f0fdf4", "important");
+      b.style.setProperty("border-color", "#2b473d", "important");
+      b.style.setProperty("font-weight", "600", "important");
+    }
+  });
+}
+window.ptApplyGlassTheme = ptRunGlassTheme;
+document.addEventListener("DOMContentLoaded", function () {
+  var b1 = document.getElementById("ptThemeBtn_emerald"); if (b1) b1.addEventListener("click", function () { ptRunGlassTheme("pt-theme-emerald-glass"); });
+  var b2 = document.getElementById("ptThemeBtn_water");   if (b2) b2.addEventListener("click", function () { ptRunGlassTheme("pt-theme-water-ripple"); });
+  var b3 = document.getElementById("ptThemeBtn_crystal"); if (b3) b3.addEventListener("click", function () { ptRunGlassTheme("pt-theme-crystal-day"); });
+  var saved = "pt-theme-emerald-glass"; try { saved = localStorage.getItem("pt_system_theme") || "pt-theme-emerald-glass"; } catch (e) {}
+  ptRunGlassTheme(saved);
+});
+</script>
