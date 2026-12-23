@@ -279,7 +279,19 @@ $holidays = $pdo->query("SELECT * FROM uganda_holidays ORDER BY holiday_date ASC
 // Explicit Customer Bookings Query (Guarantees exact booking_id per tourist row)
 $allBookings = $pdo->query("
     SELECT b.booking_id, b.user_id, b.package_id, b.travel_date, b.num_guests, b.total_cost, b.status, b.status_reason,
-           u.full_name, u.email, t.title AS package_title
+           u.full_name, u.email, t.title AS package_title,
+           COALESCE((
+               SELECT GROUP_CONCAT(DISTINCT NULLIF(TRIM(COALESCE(p.transaction_reference, p.transaction_ref, '')), '') ORDER BY p.payment_id ASC SEPARATOR ' | ')
+               FROM payments p WHERE p.booking_id = b.booking_id
+           ), '') AS linked_tx_refs,
+           COALESCE((
+               SELECT SUM(p.amount_paid_usd)
+               FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status != 'Rejected'
+           ), 0) AS total_submitted_usd,
+           COALESCE((
+               SELECT SUM(p.amount_paid_usd)
+               FROM payments p WHERE p.booking_id = b.booking_id AND p.payment_status = 'Verified & Paid'
+           ), 0) AS total_verified_usd
     FROM bookings b
     INNER JOIN users u ON b.user_id = u.user_id
     INNER JOIN tour_packages t ON b.package_id = t.package_id
@@ -287,12 +299,12 @@ $allBookings = $pdo->query("
 ")->fetchAll();
 
 $allPayments = $pdo->query("
-    SELECT p.*, u.full_name, t.title AS package_title
+    SELECT p.*, u.full_name, t.title AS package_title, b.total_cost AS booking_total_usd, b.status AS booking_status
     FROM payments p
     JOIN users u ON p.user_id = u.user_id
     JOIN bookings b ON p.booking_id = b.booking_id
     JOIN tour_packages t ON b.package_id = t.package_id
-    ORDER BY p.paid_at DESC
+    ORDER BY p.booking_id DESC, p.paid_at DESC
 ")->fetchAll();
 ?>
 <!DOCTYPE html>
@@ -388,51 +400,10 @@ $allPayments = $pdo->query("
     <h2>2. Manage Customer Bookings &amp; Issue E-Tickets</h2>
     
 
-    <table>
-        <tr>
-            <th>Booking ID</th>
-            <th>Tourist</th>
-            <th>Package</th>
-            <th>Travel Date</th>
-            <th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th>
-            <th>Current Status &amp; Note</th>
-            <th>Update Status &amp; View Voucher</th>
-        </tr>
-        <?php foreach ($allBookings as $b): ?>
-        <tr>
-            <td><strong>#<?= (int)$b['booking_id'] ?></strong></td>
-            <td>
-                <strong><?= htmlspecialchars($b['full_name']) ?></strong><br>
-                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['email']) ?></small>
-            </td>
-            <td><?= htmlspecialchars($b['package_title']) ?> (<?= (int)$b['num_guests'] ?> guests)</td>
-            <td><?= htmlspecialchars($b['travel_date']) ?></td>
-            <td><?= formatMoney((float)$b['total_cost']) ?></td>
-            <td>
-                <span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br>
-                <small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small>
-            </td>
-            <td>
-                <form method="POST" style="display:flex; flex-direction:column; gap:5px; margin:0 0 6px 0;">
-                    <input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>">
-                    <select name="status" style="margin:0;">
-                        <option value="Pending" <?= $b['status']=='Pending'?'selected':'' ?>>Pending</option>
-                        <option value="Confirmed" <?= $b['status']=='Confirmed'?'selected':'' ?>>Confirmed (Successful)</option>
-                        <option value="Concluded" <?= $b['status']=='Concluded'?'selected':'' ?>>Concluded</option>
-                        <option value="Cancelled" <?= $b['status']=='Cancelled'?'selected':'' ?>>Cancelled</option>
-                    </select>
-                    <input type="text" name="status_reason" placeholder="Reason (e.g. Awaiting deposit)" value="<?= htmlspecialchars($b['status_reason'] ?? '') ?>" style="margin:0;">
-                    <button type="submit" name="update_booking_status" style="width:100%; box-sizing:border-box; padding:8px 10px; font-size:12.5px; margin:0;">Update</button>
-                </form>
-
-                <a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block; width:100% !important; min-width:100% !important; height:auto !important; box-sizing:border-box; text-align:center; padding:8px 10px !important; font-size:12.5px; margin:0 0 5px 0;">
-                    🎟️ View E-Ticket (#<?= (int)$b['booking_id'] ?>)
-                </a>
-                <a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block; width:100%; box-sizing:border-box; text-align:center; padding:8px 10px; font-size:12.5px; margin:0; background:#1c3329; border:1px solid #00f59b; color:#00f59b;">🗺️ View Mapped Route</a>
-            </td>
-        </tr>
-        <?php endforeach; ?>
-    </table>
+    <table id="adminBookingsTbl"><tr><th>Booking ID</th><th>Linked Transaction Ref &amp; Payment Tier</th><th>Tourist</th><th>Package</th><th>Travel Date</th><th>Total (<?= htmlspecialchars($activeCurrency) ?>)</th><th>Current Status &amp; Note</th><th>Update Status &amp; View Voucher</th></tr>
+<?php foreach ($allBookings as $b): $bRefs = trim((string)($b['linked_tx_refs'] ?? '')); $subUsd = (float)($b['total_submitted_usd'] ?? 0); $verUsd = (float)($b['total_verified_usd'] ?? 0); $totUsd = (float)($b['total_cost'] ?? 0); $bkPayTier = ($subUsd <= 0) ? 'NO PAY / UNPAID' : (($totUsd > 0 && ($subUsd + 0.01) >= $totUsd) ? 'FULL PAY' : 'INSTALLMENT PAY'); $bkTierClr = ($bkPayTier === 'FULL PAY') ? '#00f59b' : (($bkPayTier === 'INSTALLMENT PAY') ? '#ffb703' : '#ff4d6d'); ?>
+<tr class="pt-optc-row pt-recon-bk-row" data-booking-id="<?= (int)$b['booking_id'] ?>" data-tx-refs="<?= htmlspecialchars(strtolower($bRefs)) ?>" data-status="<?= htmlspecialchars(strtolower($b['status'] ?? '')) ?>" data-iso-date="<?= htmlspecialchars(substr((string)($b['travel_date'] ?? ''), 0, 10)) ?>"><td><strong style="color:#00f59b;font-size:14px;">#<?= (int)$b['booking_id'] ?></strong></td><td><strong style="color:#ffb703;"><?= htmlspecialchars($bRefs !== '' ? $bRefs : 'No Transaction Ref Yet') ?></strong><br><span style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:800;border:1px solid <?= $bkTierClr ?>;color:<?= $bkTierClr ?>;"><?= $bkPayTier ?></span><?php if ($subUsd > 0): ?><br><small style="color:#9eb3aa;">Paid: <?= formatMoney($subUsd) ?> (Verified: <?= formatMoney($verUsd) ?>)</small><?php endif; ?></td><td><strong><?= htmlspecialchars($b['full_name']) ?></strong><br><small style="color:var(--text-muted);"><?= htmlspecialchars($b['email']) ?></small></td><td><?= htmlspecialchars($b['package_title']) ?> (<?= (int)$b['num_guests'] ?> guests)</td><td><?= formatUgDate($b['travel_date']) ?></td><td><?= formatMoney($totUsd) ?></td><td><span class="badge badge-<?= htmlspecialchars($b['status']) ?>"><?= htmlspecialchars($b['status']) ?></span><br><small style="color:var(--text-muted);"><?= htmlspecialchars($b['status_reason'] ?? '') ?></small></td><td><form method="POST" style="display:flex;flex-direction:column;gap:5px;margin:0 0 6px 0;"><input type="hidden" name="booking_id" value="<?= (int)$b['booking_id'] ?>"><select name="status" style="margin:0;"><option value="Pending" <?= $b['status']=='Pending'?'selected':'' ?>>Pending</option><option value="Confirmed" <?= $b['status']=='Confirmed'?'selected':'' ?>>Confirmed (Successful)</option><option value="Concluded" <?= $b['status']=='Concluded'?'selected':'' ?>>Concluded</option><option value="Cancelled" <?= $b['status']=='Cancelled'?'selected':'' ?>>Cancelled</option></select><input type="text" name="status_reason" placeholder="Reason (e.g. Awaiting deposit)" value="<?= htmlspecialchars($b['status_reason'] ?? '') ?>" style="margin:0;"><button type="submit" name="update_booking_status" style="width:100%;box-sizing:border-box;padding:8px 10px;font-size:12.5px;margin:0;">Update</button></form><a href="voucher.php?booking_id=<?= (int)$b['booking_id'] ?>" class="btn btn-edit" style="display:block;width:100%;box-sizing:border-box;text-align:center;padding:8px 10px;font-size:12.5px;margin:0 0 5px 0;">&#127903; View E-Ticket (#<?= (int)$b['booking_id'] ?>)</a><a href="safari_map.php?booking_id=<?= (int)$b['booking_id'] ?>&open_confirmed=1" class="btn" style="display:block;width:100%;box-sizing:border-box;text-align:center;padding:8px 10px;font-size:12.5px;margin:0;background:#1c3329;border:1px solid #00f59b;color:#00f59b;">&#128506; View Mapped Route</a></td></tr>
+<?php endforeach; ?></table>
 
     
     <!-- Admin Manager: Republic of Uganda (Pearl of Africa) Top Scrollable Banner -->
@@ -856,5 +827,57 @@ $allPayments = $pdo->query("
     </script>
 </div>
 <?php include 'footer.php'; ?>
+<script>
+function tallyPaymentToBooking(bkId, txRef) {
+  var bInp = document.getElementById("ptReconBookingIdInp");
+  var tInp = document.getElementById("ptReconTxRefInp");
+  if (bInp) bInp.value = String(bkId || "").replace(/[^0-9]/g, "");
+  if (tInp) tInp.value = String(txRef || "");
+  runTwoFactorReconciliation(true);
+}
+function resetTwoFactorReconciliation() {
+  var bInp = document.getElementById("ptReconBookingIdInp"); if (bInp) bInp.value = "";
+  var tInp = document.getElementById("ptReconTxRefInp"); if (tInp) tInp.value = "";
+  document.querySelectorAll(".pt-recon-pay-row, .pt-recon-bk-row").forEach(function (tr) { tr.style.display = ""; tr.style.outline = ""; });
+  var vBox = document.getElementById("ptReconVerdictBox");
+  if (vBox) { vBox.style.color = "#9eb3aa"; vBox.innerHTML = "Enter both Booking ID # and Transaction Reference—or click Tally in Table 2 on any payment row—to verify an exact 2-condition match."; }
+}
+function runTwoFactorReconciliation(scrollToTarget) {
+  var qId = (document.getElementById("ptReconBookingIdInp")?.value || "").replace(/[^0-9]/g, "").trim();
+  var qTx = (document.getElementById("ptReconTxRefInp")?.value || "").trim().toLowerCase();
+  var vBox = document.getElementById("ptReconVerdictBox");
+  if (!qId && !qTx) { resetTwoFactorReconciliation(); return; }
+  var payMatches = 0, bkMatches = 0, firstMatchedBkRow = null;
+  document.querySelectorAll(".pt-recon-pay-row").forEach(function (tr) {
+    var rId = tr.getAttribute("data-booking-id") || "";
+    var rTx = tr.getAttribute("data-tx-ref") || "";
+    var both = (!qId || rId === qId) && (!qTx || rTx.indexOf(qTx) !== -1);
+    tr.style.display = both ? "" : "none";
+    tr.style.outline = (both && qId && qTx) ? "2px solid #00f59b" : "";
+    if (both) payMatches++;
+  });
+  document.querySelectorAll(".pt-recon-bk-row").forEach(function (tr) {
+    var rId = tr.getAttribute("data-booking-id") || "";
+    var rTxs = tr.getAttribute("data-tx-refs") || "";
+    var both = (!qId || rId === qId) && (!qTx || rTxs.indexOf(qTx) !== -1);
+    tr.style.display = both ? "" : "none";
+    tr.style.outline = (both && qId && qTx) ? "2px solid #00f59b" : "";
+    if (both) { bkMatches++; if (!firstMatchedBkRow) firstMatchedBkRow = tr; }
+  });
+  if (vBox) {
+    if (qId && qTx && payMatches > 0 && bkMatches > 0) {
+      vBox.style.color = "#00f59b";
+      vBox.innerHTML = "✅ 2-FACTOR RECONCILIATION VERIFIED (TRUE): Booking #" + qId + " AND Transaction Ref " + qTx.toUpperCase() + " matched across Table 1 (" + payMatches + " receipt) &amp; Table 2 (" + bkMatches + " booking).";
+    } else if (!qId || !qTx) {
+      vBox.style.color = "#ffb703";
+      vBox.innerHTML = "⚠️ PARTIAL FILTER: Provide BOTH Booking ID # and Transaction Reference for strict 2-factor verification (Receipts: " + payMatches + ", Bookings: " + bkMatches + ").";
+    } else {
+      vBox.style.color = "#ff4d6d";
+      vBox.innerHTML = "❌ 2-FACTOR MISMATCH (FALSE): Booking #" + qId + " + Ref " + qTx.toUpperCase() + " did NOT match across both tables.";
+    }
+  }
+  if (scrollToTarget && firstMatchedBkRow) firstMatchedBkRow.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+</script>
 </body>
 </html>
