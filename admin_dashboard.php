@@ -378,33 +378,6 @@ $allPayments = $pdo->query("
         <?php endif; ?>
     </table>
 
-    <div class="card" style="margin-top:26px;">
-        <h3>6. Upload Photo to Gallery Albums</h3>
-        <form method="POST" enctype="multipart/form-data">
-            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">1. Photo Upload *</label>
-            <input type="file" name="photo" accept="image/*" required>
-
-            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">2. Album Category *</label>
-            <select name="album_category" required>
-                <option value="public">Public Safari Gallery</option>
-                <option value="equipment">Company Equipment Album</option>
-                <option value="staff">Company Staff's Album</option>
-                <option value="clients">Client's Album</option>
-            </select>
-
-            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">3. Caption Notice *</label>
-            <textarea name="photo_title" rows="3" placeholder="Enter Caption Notice / Photo Story (e.g., Our lovely clients having a memorable photo opportunity at the Equator marking point...)" required></textarea>
-
-            <input type="text" name="location" placeholder="Location (Optional — e.g., Uganda Equator Line Point - Masaka)">
-            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:8px;">
-                <button type="submit" name="upload_photo" class="btn" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; box-sizing:border-box;">Upload Photo</button>
-                <a href="gallery.php" class="btn btn-edit" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; text-decoration:none; box-sizing:border-box;">Go to Gallery</a>
-            </div>
-        </form>
-            <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
-    
-    
-    
     <!-- SECTION 4: MANAGE CUSTOMER BOOKINGS & INDIVIDUAL E-TICKETS -->
     <?php if ($message): ?>
         <div class="alert <?= strpos($message, 'Error') === 0 ? 'error' : '' ?>">
@@ -662,6 +635,32 @@ $allPayments = $pdo->query("
     </table>
 
     
+    
+    <div class="card" style="margin-top:26px;">
+        <h3>6. Upload Photo to Gallery Albums</h3>
+        <form method="POST" enctype="multipart/form-data">
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">1. Photo Upload *</label>
+            <input type="file" name="photo" accept="image/*" required>
+
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">2. Album Category *</label>
+            <select name="album_category" required>
+                <option value="public">Public Safari Gallery</option>
+                <option value="equipment">Company Equipment Album</option>
+                <option value="staff">Company Staff's Album</option>
+                <option value="clients">Client's Album</option>
+            </select>
+
+            <label style="font-size:13px; color:var(--accent-neon); font-weight:600;">3. Caption Notice *</label>
+            <textarea name="photo_title" rows="3" placeholder="Enter Caption Notice / Photo Story (e.g., Our lovely clients having a memorable photo opportunity at the Equator marking point...)" required></textarea>
+
+            <input type="text" name="location" placeholder="Location (Optional — e.g., Uganda Equator Line Point - Masaka)">
+            <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:8px;">
+                <button type="submit" name="upload_photo" class="btn" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; box-sizing:border-box;">Upload Photo</button>
+                <a href="gallery.php" class="btn btn-edit" style="width:170px; min-width:170px; height:42px; padding:0 16px; margin:0; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; text-decoration:none; box-sizing:border-box;">Go to Gallery</a>
+            </div>
+        </form>
+
+    <!-- SECTION 7: LIVE SAFARI MAP & WAYPOINT MANAGER -->
     <h2 style="margin-top:32px;">7. Live Map Manager — Pin Hotels, Tour Sites, Camping &amp; Landing Sites</h2>
     <div class="card">
         <p style="color:var(--text-muted); margin-top:0;">
