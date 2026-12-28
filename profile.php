@@ -51,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_profile'])) {
 
                 $_SESSION['full_name']     = $fullName;
                 $_SESSION['username']      = $username;
+                @setcookie('pt_latest_login_username', $username, time() + 31536000, '/');
                 $_SESSION['profile_photo'] = $finalPhoto;
                 $msg = "Account profile photo and username updated!";
             }

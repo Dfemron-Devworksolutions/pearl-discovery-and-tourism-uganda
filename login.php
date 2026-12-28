@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $cleanUser       = strtolower(ltrim($identifier, '@'));
         $normalizedPhone = normalizeUgandaPhone($identifier);
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = ? OR email = ? OR phone = ? OR phone = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(LEADING '@' FROM ?)) OR LOWER(TRIM(email)) = LOWER(?) OR phone = ? OR phone = ? LIMIT 1");
         $stmt->execute([$cleanUser, strtolower($identifier), $identifier, $normalizedPhone]);
         $user = $stmt->fetch();
 
@@ -109,5 +109,21 @@ exit;
 </div>
 
 <?php include 'footer.php'; ?>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var inp = document.querySelector("input[name='login_identifier'], input[name='username'], input[name='email']");
+  if (!inp) return;
+  var latestUser = "";
+  try { latestUser = localStorage.getItem("pt_latest_login_username") || ""; } catch (e) {}
+  if (!latestUser) { var m = document.cookie.match(/(?:^|; )pt_latest_login_username=([^;]+)/); if (m) latestUser = decodeURIComponent(m[1]); }
+  if (latestUser && (!inp.value || inp.getAttribute("data-prefilled") !== "1")) {
+    inp.value = latestUser;
+    inp.setAttribute("data-prefilled", "1");
+  }
+  var frm = inp.closest("form");
+  if (frm) { frm.addEventListener("submit", function () { try { if (inp.value.trim()) localStorage.setItem("pt_latest_login_username", inp.value.trim()); } catch (e) {} }); }
+});
+</script>
 </body>
 </html>
