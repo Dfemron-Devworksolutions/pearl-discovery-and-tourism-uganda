@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $cleanUser       = strtolower(ltrim($identifier, '@'));
         $normalizedPhone = normalizeUgandaPhone($identifier);
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(LEADING '@' FROM ?)) OR LOWER(TRIM(email)) = LOWER(?) OR phone = ? OR phone = ? LIMIT 1");
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(LEADING '@' FROM COALESCE(username, ''))) = ? OR LOWER(TRIM(email)) = LOWER(?) OR phone = ? OR phone = ? LIMIT 1");
         $stmt->execute([$cleanUser, strtolower($identifier), $identifier, $normalizedPhone]);
         $user = $stmt->fetch();
 
@@ -71,7 +71,13 @@ exit;
 <?php include 'navbar.php'; ?>
 
 <div class="container" style="max-width:460px;">
-    <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+    <style>
+.login-close-x { position:absolute; top:16px; right:16px; background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-size:15px; font-weight:800; line-height:1; cursor:pointer; transition:all 0.18s ease; z-index:5; }
+.login-close-x:hover { background:#ef4444; border-color:#ffffff; box-shadow:0 0 14px rgba(239,68,68,0.75); transform:scale(1.08); }
+.login-close-x:active { transform:scale(0.95); }
+</style>
+    <div class="card" style="position:relative; background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+        <button type="button" class="login-close-x" onclick="var c=this.closest('.card');if(c){c.style.transition='opacity 0.08s ease,transform 0.08s ease';c.style.opacity='0';c.style.transform='scale(0.97)';}if(document.referrer&&document.referrer.indexOf(window.location.host)!==-1&&window.history.length>1){window.history.back();}else{window.location.replace('index.php');}" title="Close Login Form">X</button>
         <h2 style="margin-top:0;">🔐 Member &amp; Tourist Login</h2>
         <p style="color:var(--text-muted);">Sign in using your registered <strong>Username</strong>, <strong>Email Address</strong>, or <strong>Mobile Phone Number</strong>.</p>
 
