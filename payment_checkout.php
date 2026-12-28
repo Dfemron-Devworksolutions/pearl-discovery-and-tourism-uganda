@@ -116,6 +116,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
     }
 
     if (!$error) {
+        $isMomoMethod = (stripos($paymentMethod, 'Mobile Money') !== false || stripos($paymentMethod, 'Airtel Money') !== false);
+        $hasProofFile = (!empty($_FILES['payment_proof']['name']) && is_uploaded_file($_FILES['payment_proof']['tmp_name'] ?? ''));
+        if ($isMomoMethod && !$hasProofFile) {
+            $error = "Error: For Mobile Money payments, please click 'Proceed to Mobile Money Prompt' to complete the live MTN MoMo / Airtel Money prompt (or upload a valid receipt screenshot).";
+        } elseif (!$isMomoMethod && $txRef === '' && !$hasProofFile) {
+            $error = "Error: Please enter your Bank / Card / PayPal Transaction Reference ID or upload a payment receipt before submitting.";
+        }
+    }
+
+    if (!$error) {
         if ($txRef === '') {
             $txRef = generatePdtuTransactionRef($pdo, $bookingId);
         } else {
@@ -315,7 +325,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_payment'])) {
       </div>
     </div><div id="ckPaypalPanel" style="display:none; background:#0b1310; border:1px solid #a78bfa; border-radius:8px; padding:11px; margin:10px 0; font-size:12.5px;">PayPal / SWIFT Merchant: <strong>billing@pearldiscoverytourism.ug</strong> / <code>payments@pearltrails.ug</code></div><div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-top:8px;"><div><label><strong>3. Transaction Reference / ID</strong> (Leave blank to auto-generate)</label><input type="text" name="transaction_ref" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="Auto-generates PDTU-XXXX-TX00001-BK<?= str_pad((string)$bookingId, 5, '0', STR_PAD_LEFT) ?> if blank" style="margin:0;"></div><div><label><strong>4. Upload Screenshot / Bank Receipt</strong> (JPG, PNG, WEBP, PDF)</label><input type="file" name="payment_proof" accept=".jpg,.jpeg,.png,.webp,.pdf" style="margin:0; padding:7px 10px; background:#0b1310; border:1px solid #1e332b; border-radius:8px; color:#f0fdf4;"></div></div><div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:100%; margin-top:16px;">
       <button type="button" id="ckLaunchMomoBtn" onclick="launchCheckoutMomoPrompt()" class="btn" style="width:100%; height:46px; margin:0; padding:6px 10px; font-size:13px; font-weight:800; background:#ffb703; color:#0b1310; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#128241; Proceed to Mobile Money Prompt &rarr;</button>
-      <button type="submit" name="submit_payment" class="btn" style="width:100%; height:46px; margin:0; padding:6px 10px; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#10003; Confirm &amp; Submit Payment</button>
+      <button type="submit" id="ckConfirmSubmitBtn" name="submit_payment" class="btn" style="width:100%; height:46px; margin:0; padding:6px 10px; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">&#10003; Confirm &amp; Submit Payment</button>
       <a href="index.php" class="btn btn-edit" style="width:100%; height:46px; margin:0; padding:6px 10px; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; box-sizing:border-box;">&larr; Back to Packages</a>
     </div>
 </form></div>
@@ -350,11 +360,49 @@ function updateLiveCheckoutAmount() {
     const badge = document.getElementById('ckLiveAmountBadge');
     if (badge) badge.textContent = 'USD ' + usd.toFixed(2) + ' (UGX ' + ugx.toLocaleString() + ')';
 }
+function enforceCheckoutButtonMutualLock() {
+    var dd = document.getElementById('checkoutMethodDropdown');
+    var momoBtn = document.getElementById('ckLaunchMomoBtn');
+    var subBtn  = document.getElementById('ckConfirmSubmitBtn');
+    if (!dd || !momoBtn || !subBtn) return;
+    var val = String(dd.value || '').toLowerCase();
+    var isMomo = (val.indexOf('mobile money') !== -1 || val.indexOf('airtel money') !== -1);
+
+    if (isMomo) {
+        // Mobile Money active -> Activate MoMo Prompt button, DEACTIVATE Confirm & Submit button
+        momoBtn.disabled = false;
+        momoBtn.style.opacity = '1';
+        momoBtn.style.pointerEvents = 'auto';
+        momoBtn.style.cursor = 'pointer';
+        momoBtn.title = 'Launch MTN MoMo / Airtel Money Prompt';
+
+        subBtn.disabled = true;
+        subBtn.style.opacity = '0.32';
+        subBtn.style.pointerEvents = 'none';
+        subBtn.style.cursor = 'not-allowed';
+        subBtn.title = 'Deactivated for Mobile Money — click Proceed to Mobile Money Prompt instead';
+    } else {
+        // Other Payment Method (Visa/Card, Bank EFT, PayPal) -> DEACTIVATE MoMo Prompt button, Activate Confirm & Submit button
+        momoBtn.disabled = true;
+        momoBtn.style.opacity = '0.32';
+        momoBtn.style.pointerEvents = 'none';
+        momoBtn.style.cursor = 'not-allowed';
+        momoBtn.title = 'Deactivated for Card / Bank EFT / PayPal — use Confirm & Submit Payment';
+
+        subBtn.disabled = false;
+        subBtn.style.opacity = '1';
+        subBtn.style.pointerEvents = 'auto';
+        subBtn.style.cursor = 'pointer';
+        subBtn.title = 'Submit verified Card / Bank EFT / PayPal payment';
+    }
+}
+document.addEventListener('DOMContentLoaded', enforceCheckoutButtonMutualLock);
 function pickCheckoutMethod(val) {
     const dd = document.getElementById('checkoutMethodDropdown');
     if (dd) { dd.value = val; switchCheckoutMethodPanels(); }
 }
 function switchCheckoutMethodPanels() {
+    enforceCheckoutButtonMutualLock();
     const dd = document.getElementById('checkoutMethodDropdown');
     if (!dd) return;
     const v = dd.value || '';
