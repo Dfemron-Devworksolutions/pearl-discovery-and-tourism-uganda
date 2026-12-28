@@ -1,4 +1,4 @@
-<style id="pt-global-theme-css">
+﻿<style id="pt-global-theme-css">
 /* Theme Variables */
 :root {
   --bg-dark: #0b1310;
