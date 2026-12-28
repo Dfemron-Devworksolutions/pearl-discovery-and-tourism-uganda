@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 .reg-close-x:active { transform:scale(0.95); }
 </style>
     <div class="card" style="position:relative; background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
-        <button type="button" class="reg-close-x" onclick="window.location.href='index.php'" title="Close Registration Form">X</button>
+        <button type="button" class="reg-close-x" onclick="var c=this.closest('.card');if(c){c.style.transition='opacity 0.08s ease,transform 0.08s ease';c.style.opacity='0';c.style.transform='scale(0.97)';}if(document.referrer&&document.referrer.indexOf(window.location.host)!==-1&&window.history.length>1){window.history.back();}else{window.location.replace('index.php');}" title="Close Registration Form">X</button>
         <h2 style="margin-top:0; text-align:center;">Tourist &amp; Client Registration</h2>
         <p style="color:var(--text-muted); text-align:left;">Create your account with a unique <strong>Username</strong>, <strong>Profile Picture</strong>, and your <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
 
