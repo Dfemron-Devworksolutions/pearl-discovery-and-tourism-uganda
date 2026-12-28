@@ -159,7 +159,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['register_user'])) {
 <?php include 'navbar.php'; ?>
 
 <div class="container" style="max-width:760px;">
-    <div class="card" style="background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+    <style>
+.reg-close-x { position:absolute; top:16px; right:16px; background:#dc2626; border:1.5px solid #fca5a5; color:#ffffff; width:34px; height:34px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; font-size:15px; font-weight:800; line-height:1; cursor:pointer; transition:all 0.18s ease; z-index:5; }
+.reg-close-x:hover { background:#ef4444; border-color:#ffffff; box-shadow:0 0 14px rgba(239,68,68,0.75); transform:scale(1.08); }
+.reg-close-x:active { transform:scale(0.95); }
+</style>
+    <div class="card" style="position:relative; background:#13201b; border:1px solid var(--border-color); border-radius:12px; padding:24px;">
+        <button type="button" class="reg-close-x" onclick="window.location.href='index.php'" title="Close Registration Form">X</button>
         <h2 style="margin-top:0; text-align:center;">Tourist &amp; Client Registration</h2>
         <p style="color:var(--text-muted); text-align:left;">Create your account with a unique <strong>Username</strong>, <strong>Profile Picture</strong>, and your <strong>Email Address</strong> or <strong>Mobile Phone Number</strong>.</p>
 
